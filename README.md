@@ -1,33 +1,99 @@
-# FreeBlock v0.1 (Day 1) — MIT 3D World Assets, WebGPU Viewer & World-Craft Skill
+<div align="center">
 
-**FreeBlock** is an open-source, modular 3D living-world street block built for the modern web (Three.js + WebGPU/WebGL2).
+<a href="https://github.com/ZeshenTian/freeblock/releases/download/v0.1/freeblock-teaser-en.mp4">
+  <img src="docs/media/freeblock-hero-en.jpg" alt="FreeBlock — Open-Source 3D Living World in the Browser" width="100%" />
+</a>
 
-**Day 1 (`v0.1`)** opens the entire foundational 3D architectural asset pack (100% original Blender-to-WebGPU `.glb` modules, **MIT License**), an interactive browser asset inspector with full-district simple free roam, and our reusable 3D world skill [`skills/web-3d-world/SKILL.md`](skills/web-3d-world/SKILL.md).
+# FreeBlock
+
+**An open-source, modular 3D living-world street block running right in your browser (Three.js + WebGPU / WebGL2).**
+
+**English** · [简体中文](README.zh-CN.md)
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Three.js WebGPU](https://img.shields.io/badge/Three.js-WebGPU%20%2F%20WebGL2-black.svg)](#quick-start)
+[![Current Drop](https://img.shields.io/badge/Release-Day%201%20%C2%B7%20v0.1-brightgreen.svg)](#day-1-v01--todays-drop)
+[![Watch Teaser](https://img.shields.io/badge/%E2%96%B6%20Watch%2020s%20Teaser-MP4-ff2e63.svg)](https://github.com/ZeshenTian/freeblock/releases/download/v0.1/freeblock-teaser-en.mp4)
+
+</div>
 
 ---
 
-## What's Included / 本日包含
+## What is FreeBlock?
 
-- **4 Original MIT 3D Modules (`16.63 MB` total, Meshopt + WebP PBR)**:
-  - `mod_base_street.glb` (`7.83 MB`) — Compact 45 m street corridor with named shop slots & overpass
-  - `mod_convenience_store.glb` (`3.31 MB`) — Walk-in 24/7 convenience store interior
-  - `mod_bank_lobby.glb` (`2.11 MB`) — Walk-in neoclassical bank lobby interior
-  - `mod_afterglow_bar.glb` (`3.38 MB`) — Walk-in neon bar interior & patio
-- **Browser 3D Inspector + Simple Free Roam**:
-  - Inspect each module in 360° orbit (`Textured` / `Clay` / `Wireframe` + Turntable)
-  - Switch to **Full District** and enable **Free Roam** (`WASD` + Drag Look) to walk down the street
-- **Reusable World-Craft Skill**:
-  - [`skills/web-3d-world/SKILL.md`](skills/web-3d-world/SKILL.md) — Reusable MIT skill for building modular Blender + Three.js (WebGPU/WebGL2) 3D worlds.
+Most browser 3D worlds are either flat box prototypes or closed-source demos you can't learn from or reuse. **FreeBlock** is a full 3D living-world street block—with walk-in shops, wet-street neon reflections, auto-navigation, interactive props, drivable vehicles, and autonomous AI citizens—**open-sourced step by step, one usable piece per day**.
 
-## Quick Start / 快速运行
+Every release lives on its own branch (`day1`, `day2`, ..., `dayX`) and rolls forward into `main`, so you can grab just the layer you need or follow the entire build from zero.
 
-```sh
+### Visual Preview
+
+<p align="center">
+  <img src="docs/media/atmosphere-demo.gif" alt="Real-time atmosphere & wet street reflections" width="49%" />
+  <img src="docs/media/street-dusk.jpg" alt="Dusk wet street with neon reflections" width="49%" />
+</p>
+
+<p align="center">
+  <em>Left: Real-time atmosphere & lighting presets on one single PBR geometry set · Right: Wet dusk street lookdev in WebGPU</em>
+</p>
+
+> 🎬 **Watch the full 20-second teaser video:** [FreeBlock Teaser (1080p MP4)](https://github.com/ZeshenTian/freeblock/releases/download/v0.1/freeblock-teaser-en.mp4)
+
+### Open-Source Roadmap (`day1` → `day21`)
+
+| Phase | Days | What Unlocks | Branch |
+| --- | --- | --- | --- |
+| **Part 1 · Build the World** | Day 1 – 3 | Original MIT 3D world assets, browser viewer, Lego modular slots, real-time atmosphere workbench | `day1` ✅ → `day3` |
+| **Part 2 · Move Through It** | Day 4 – 5 | Auto floor/obstacle scanner + A* pathfinding, smooth curb physics & Ghost Mode flying | `day4` → `day5` |
+| **Part 3 · Make It Interactive** | Day 6 – 10 | Markerless 3D affordance detector, 14 interactive fixtures, drivable cars & traffic AI, first autonomous NPC | `day6` → `day10` |
+| **Part 4 · Living Citizens** | Day 11 – 21 | Character Studio (looks + soul), 28 street mocap clips, interruptible streaming voice, 14-citizen community at 60 FPS | `day11` → `day21` |
+
+---
+
+## Day 1 (`v0.1`) — Today's Drop
+
+Branch: [`day1`](https://github.com/ZeshenTian/freeblock/tree/day1) · Tag: [`v0.1`](https://github.com/ZeshenTian/freeblock/releases/tag/v0.1) · **100% Original MIT License · Zero API Keys Needed**
+
+<p align="center">
+  <a href="https://github.com/ZeshenTian/freeblock/releases/download/v0.1/day1-walkthrough-16x9.mp4">
+    <img src="docs/media/day1-street.jpg" alt="Day 1 — FreeBlock Street & Walk-in Shops" width="100%" />
+  </a>
+</p>
+
+<p align="center">
+  <img src="docs/media/day1-contact-sheet.jpg" alt="Day 1 multi-angle contact sheet" width="100%" />
+</p>
+
+<p align="center">
+  🎬 <a href="https://github.com/ZeshenTian/freeblock/releases/download/v0.1/day1-walkthrough-16x9.mp4"><strong>Watch Day 1 Walkthrough Video (1080p MP4)</strong></a>
+</p>
+
+### What's Included in Day 1
+
+1. **4 Original MIT 3D `.glb` Modules (`16.63 MB` total, Meshopt + WebP PBR)**
+   - `mod_base_street.glb` (`7.83 MB`) — Compact 45 m street corridor with named shop slots & elevated overpass
+   - `mod_convenience_store.glb` (`3.31 MB`) — Walk-in 24/7 convenience store interior
+   - `mod_bank_lobby.glb` (`2.11 MB`) — Walk-in neoclassical bank lobby interior
+   - `mod_afterglow_bar.glb` (`3.38 MB`) — Walk-in neon bar interior & street patio
+2. **Zero-Key Browser 3D Viewer & Simple Free Roam**
+   - 360° single-module inspection (`Textured` / `Clay` / `Wireframe` + Turntable)
+   - Full-district assembly view + **Free Roam** (`WASD` + Drag Look)
+3. **Reusable Open-Source AI Skill: [`web-3d-world`](skills/web-3d-world/SKILL.md)**
+   - Drop [`skills/web-3d-world/`](skills/web-3d-world/SKILL.md) into your AI coding agent (Claude Code, Codex, Antigravity, Cursor, etc.) to build modular Blender + Three.js WebGPU worlds without falling into UV collapse, lighting stalls, or boxy prototypes.
+
+### Quick Start
+
+```bash
+git clone https://github.com/ZeshenTian/freeblock.git
+cd freeblock
 npm ci
 npm run dev
 ```
 
-Open `http://127.0.0.1:4173/` (add `?backend=webgl2` to test WebGL2 fallback, or `?lang=zh` for Chinese UI).
+Then open the local URL printed in your terminal (default `localhost:4173`).
+Optional URL params: `?backend=webgl2` to test WebGL2 fallback, `?lang=zh` for Chinese UI.
 
-## License / 开源协议
+---
 
-All code, documentation, skills, and 3D `.glb` assets in FreeBlock v0.1 are released under the [MIT License](LICENSE). See [ASSETS.md](ASSETS.md) for full asset details.
+## License
+
+All code, documentation, skills, and 3D `.glb` assets in Day 1 (`v0.1`) are released under the [MIT License](LICENSE). See [ASSETS.md](ASSETS.md) for the full asset manifest.
