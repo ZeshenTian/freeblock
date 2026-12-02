@@ -27,13 +27,36 @@
 
 ### 实机画面预览
 
-<p align="center">
-  <img src="docs/media/atmosphere-demo.gif" alt="单套几何实时切换氛围与湿路倒影" width="49%" />
-  <img src="docs/media/street-dusk.jpg" alt="黄昏湿街霓虹倒影实机截图" width="49%" />
-</p>
+<table>
+  <tr>
+    <td width="50%">
+      <img src="docs/media/street-dusk.jpg" alt="黄昏湿街霓虹倒影实机截图" width="100%" />
+      <p align="center"><em>主街全景 — WebGPU 黄昏湿路与霓虹倒影</em></p>
+    </td>
+    <td width="50%">
+      <img src="docs/media/scene-convenience-store.jpg" alt="可走入 24/7 便利店室内" width="100%" />
+      <p align="center"><em>24/7 便利店 — 可走入室内货架与咖啡吧台</em></p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="docs/media/scene-bank-lobby.jpg" alt="可走入 First Reserve 银行大堂" width="100%" />
+      <p align="center"><em>First Reserve 银行大堂 — 新古典柱廊与柜台</em></p>
+    </td>
+    <td width="50%">
+      <img src="docs/media/scene-afterglow-bar.jpg" alt="可走入 Afterglow 霓虹酒吧" width="100%" />
+      <p align="center"><em>Afterglow 霓虹酒吧 — 吧台、卡座与调酒师</em></p>
+    </td>
+  </tr>
+</table>
+
+### 居民换装与角色工作台预览 *（第二章开源）*
 
 <p align="center">
-  <em>左：同一套 PBR 模型实时切换天气与氛围 · 右：WebGPU 黄昏湿路霓虹倒影实机效果</em>
+  <img src="docs/media/character-studio.jpg" alt="FreeBlock 居民换装台 — 3D 形体五官、穿搭与人设工作台" width="100%" />
+</p>
+<p align="center">
+  <em>内置 3D 角色工作室 — 实时调节形体五官、更换发型穿搭、配置性格与记忆卡片，一键应用到街区。</em>
 </p>
 
 > 🎬 **观看 20 秒完整实机预告片**：[FreeBlock 中文预告片（1080p MP4）](https://github.com/ZeshenTian/freeblock/releases/download/v0.1/freeblock-teaser-zh.mp4)

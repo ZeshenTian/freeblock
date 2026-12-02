@@ -27,13 +27,36 @@ Every release lives on its own branch (`day1`, `day2`, ..., `dayX`) and rolls fo
 
 ### Visual Preview
 
-<p align="center">
-  <img src="docs/media/atmosphere-demo.gif" alt="Real-time atmosphere & wet street reflections" width="49%" />
-  <img src="docs/media/street-dusk.jpg" alt="Dusk wet street with neon reflections" width="49%" />
-</p>
+<table>
+  <tr>
+    <td width="50%">
+      <img src="docs/media/street-dusk.jpg" alt="Dusk wet street with neon reflections" width="100%" />
+      <p align="center"><em>Main Street — Wet dusk neon reflections in WebGPU</em></p>
+    </td>
+    <td width="50%">
+      <img src="docs/media/scene-convenience-store.jpg" alt="Walk-in 24/7 Convenience Store" width="100%" />
+      <p align="center"><em>24/7 Convenience Store — Walk-in interior &amp; espresso counter</em></p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="docs/media/scene-bank-lobby.jpg" alt="Walk-in First Reserve Bank Lobby" width="100%" />
+      <p align="center"><em>First Reserve Bank — Neoclassical lobby &amp; teller hall</em></p>
+    </td>
+    <td width="50%">
+      <img src="docs/media/scene-afterglow-bar.jpg" alt="Walk-in Afterglow Neon Bar" width="100%" />
+      <p align="center"><em>Afterglow Bar — Neon lounge, booths &amp; bartender</em></p>
+    </td>
+  </tr>
+</table>
+
+### Character Studio Preview *(Chapter 2)*
 
 <p align="center">
-  <em>Left: Real-time atmosphere & lighting presets on one single PBR geometry set · Right: Wet dusk street lookdev in WebGPU</em>
+  <img src="docs/media/character-studio.jpg" alt="FreeBlock Character Studio — 3D body, face, wardrobe & soul workbench" width="100%" />
+</p>
+<p align="center">
+  <em>Built-in 3D Citizen Workbench — real-time body/face sliders, modular wardrobe, personality &amp; memory cards, applied straight to the street.</em>
 </p>
 
 > 🎬 **Watch the full 20-second teaser video:** [FreeBlock Teaser (1080p MP4)](https://github.com/ZeshenTian/freeblock/releases/download/v0.1/freeblock-teaser-en.mp4)
