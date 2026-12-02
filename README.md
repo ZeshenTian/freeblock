@@ -38,14 +38,16 @@ Every release lives on its own branch (`day1`, `day2`, ..., `dayX`) and rolls fo
 
 > 🎬 **Watch the full 20-second teaser video:** [FreeBlock Teaser (1080p MP4)](https://github.com/ZeshenTian/freeblock/releases/download/v0.1/freeblock-teaser-en.mp4)
 
-### Open-Source Roadmap (`day1` → `day21`)
+### 30-Day Open-Source Roadmap (`day1` → `day30`)
 
-| Phase | Days | What Unlocks | Branch |
+| Chapter | Days | What Unlocks | Branch |
 | --- | --- | --- | --- |
-| **Part 1 · Build the World** | Day 1 – 3 | Original MIT 3D world assets, browser viewer, Lego modular slots, real-time atmosphere workbench | `day1` ✅ → `day3` |
-| **Part 2 · Move Through It** | Day 4 – 5 | Auto floor/obstacle scanner + A* pathfinding, smooth curb physics & Ghost Mode flying | `day4` → `day5` |
-| **Part 3 · Make It Interactive** | Day 6 – 10 | Markerless 3D affordance detector, 14 interactive fixtures, drivable cars & traffic AI, first autonomous NPC | `day6` → `day10` |
-| **Part 4 · Living Citizens** | Day 11 – 21 | Character Studio (looks + soul), 28 street mocap clips, interruptible streaming voice, 14-citizen community at 60 FPS | `day11` → `day21` |
+| **Chapter 1 · Build the World** | Day 1 – 10 | MIT 3D world assets & viewer, Lego modular slots, real-time atmosphere workbench, auto-nav & A*, curb physics & Ghost Mode, markerless affordance detector, 14 interactive fixtures, drivable cars & traffic AI, first autonomous NPC | `day1` ✅ → `day10` |
+| **Chapter 2 · Living Citizens** | Day 11 – 21 | Character Studio (looks + soul), 28 street mocap clips, interruptible streaming voice & lip-sync, sub-100ms street reflexes, 5-tier social graph & social rules, 14-citizen community at 60 FPS | `day11` → `day21` |
+| **Chapter 3 · Emergent Stories & Live Director** *(Preview 🔮)* | Day 22 – 30 | **Coming next:** A live world director that turns the living block into an emergent story sandbox—rumors rippling across citizens, multi-character memory chains, playable street scenarios, and shareable world seeds (`Share Seed #42 · Meet the same citizens`) | `day22` → `day30` |
+
+> 💬 **Feedback & Ideas Welcome!**
+> This is a 30-day open build and we're shaping upcoming chapters in the open. Have ideas for **Chapter 3** scenarios, want a specific 3D module, or hit any snag running Day 1? [Open an Issue](https://github.com/ZeshenTian/freeblock/issues) and tell us what you want to see next!
 
 ---
 
