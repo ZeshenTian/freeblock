@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FreeBlock v0.1 — MIT 3D World Assets &amp; WebGPU Viewer</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <canvas id="viewport" aria-label="FreeBlock 3D Asset Viewport"></canvas>
+
+  <header class="hud-top" data-hud>
+    <div class="brand-card">
+      <div class="brand-row">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <strong class="brand-name">FreeBlock</strong>
+        <span class="version-pill">v0.1 · MIT</span>
+        <span id="backend-pill" class="backend-pill">Init…</span>
+      </div>
+      <p id="subtitle-text" class="brand-sub">
+        4 Modular Blender-to-WebGPU Architectural GLBs (16.63 MB) · Orbit &amp; Free Roam
+      </p>
+    </div>
+
+    <div class="stats-card" aria-live="off">
+      <div class="stats-header">
+        <code id="stat-file">mod_base_street.glb</code>
+        <button id="lang-btn" type="button" class="lang-btn" aria-label="Switch language">EN / 中文</button>
+      </div>
+      <dl class="stats-grid">
+        <div><dt data-i18n="size">Size</dt><dd id="stat-size">—</dd></div>
+        <div><dt data-i18n="triangles">Triangles</dt><dd id="stat-tris">—</dd></div>
+        <div><dt data-i18n="meshes">Meshes</dt><dd id="stat-meshes">—</dd></div>
+        <div><dt data-i18n="materials">Materials</dt><dd id="stat-mats">—</dd></div>
+      </dl>
+    </div>
+  </header>
+
+  <div id="loading-panel" class="loading-panel" data-hud>
+    <div class="loading-row">
+      <label id="loading-label" for="asset-progress">Loading 3D module…</label>
+      <span id="loading-pct">0%</span>
+    </div>
+    <progress id="asset-progress" max="100" value="0"></progress>
+  </div>
+
+  <div id="inspector-toolbar" class="hud-toolbar" role="toolbar" aria-label="3D Asset Inspector Controls" data-hud>
+    <div role="group" aria-label="3D Modules" class="tool-group">
+      <button type="button" data-module="mod_base_street" aria-pressed="true">
+        <span data-i18n="mod_street">Base Street</span><small>7.83 MB</small>
+      </button>
+      <button type="button" data-module="mod_convenience_store" aria-pressed="false">
+        <span data-i18n="mod_store">24/7 Store</span><small>3.31 MB</small>
+      </button>
+      <button type="button" data-module="mod_bank_lobby" aria-pressed="false">
+        <span data-i18n="mod_bank">Bank Lobby</span><small>2.11 MB</small>
+      </button>
+      <button type="button" data-module="mod_afterglow_bar" aria-pressed="false">
+        <span data-i18n="mod_bar">Afterglow Bar</span><small>3.38 MB</small>
+      </button>
+      <button type="button" data-module="all_district" aria-pressed="false">
+        <span data-i18n="mod_all">Full District</span><small>16.63 MB</small>
+      </button>
+    </div>
+
+    <span role="separator" aria-orientation="vertical" class="tool-sep"></span>
+
+    <div role="group" aria-label="Shading Mode" class="tool-group">
+      <button type="button" data-shade="lit" aria-pressed="true" data-i18n="shade_lit">Textured</button>
+      <button type="button" data-shade="clay" aria-pressed="false" data-i18n="shade_clay">Clay</button>
+      <button type="button" data-shade="wireframe" aria-pressed="false" data-i18n="shade_wire">Wireframe</button>
+    </div>
+
+    <span role="separator" aria-orientation="vertical" class="tool-sep"></span>
+
+    <div role="group" aria-label="Navigation Controls" class="tool-group">
+      <button type="button" id="roam-btn" aria-pressed="false" data-i18n="roam">Free Roam (WASD)</button>
+      <button type="button" id="turntable-btn" aria-pressed="false" data-i18n="turntable">Turntable</button>
+      <button type="button" id="reset-cam-btn" data-i18n="reset_cam">Reset View</button>
+    </div>
+  </div>
+
+  <p id="a11y-status" role="status" class="sr-only"></p>
+  <script type="module" src="/dist/app.js"></script>
+</body>
+</html>
