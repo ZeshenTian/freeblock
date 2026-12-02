@@ -2,17 +2,21 @@
 // Uses L0 single-source dispose-assets.js and street-slots.json.
 import {
   AgXToneMapping,
+  BackSide,
   Color,
   DataTexture,
   DataUtils,
   DirectionalLight,
   EquirectangularReflectionMapping,
+  Float32BufferAttribute,
   FogExp2,
   Group,
   HalfFloatType,
   HemisphereLight,
   LinearFilter,
   LinearSRGBColorSpace,
+  Matrix4,
+  Mesh,
   MeshBasicMaterial,
   MeshPhysicalMaterial,
   MeshStandardMaterial,
@@ -23,6 +27,7 @@ import {
   REVISION,
   RGBAFormat,
   Scene,
+  SphereGeometry,
   SRGBColorSpace,
   Vector3,
 } from 'three';
@@ -123,6 +128,138 @@ if (params.get('hud') === '0' || params.get('capture') === '1') {
   document.body.dataset.clean = '1';
 }
 
+const MODULE_INTERIOR_LIGHTS = {
+  mod_convenience_store: [
+    [[-1.65, 2.75, -2.2], 0xfff1dc, 10.5, 19],
+    [[1.65, 2.75, -4.6], 0xebf5ff, 10.5, 21],
+    [[-1.3, 2.45, -5.5], 0xffd084, 6.8, 11],
+  ],
+  mod_bank_lobby: [
+    [[0, 3.8, -4.4], 0xffd494, 15.0, 25],
+    [[-2.6, 2.9, -6.7], 0xffd286, 8.8, 19],
+    [[2.6, 2.9, -6.7], 0xffd286, 8.8, 19],
+  ],
+  mod_afterglow_bar: [
+    [[-2.0, 2.35, -4.5], 0xffa642, 9.5, 13],
+    [[1.85, 2.2, -6.4], 0xff9436, 8.0, 11],
+    [[-1.7, 2.7, -6.8], 0xff2e93, 8.5, 10],
+    [[0.0, 2.6, -2.4], 0xffbc7d, 5.5, 10],
+  ],
+};
+
+function buildDaylightSky(sunPos) {
+  const geometry = new SphereGeometry(320, 40, 20);
+  const positions = geometry.attributes.position;
+  const colors = new Float32BufferAttribute(new Float32Array(positions.count * 3), 3);
+  const zenith = new Color('#1e66cc');
+  const horizon = new Color('#c9e1f6');
+  const glow = new Color('#ffe4b8');
+  const sunDir = sunPos.clone().normalize();
+  const dir = new Vector3();
+  const c = new Color();
+  for (let i = 0; i < positions.count; i++) {
+    dir.fromBufferAttribute(positions, i).normalize();
+    const alt = Math.max(0, dir.y);
+    const sunAlign = Math.max(0, dir.dot(sunDir)) ** 2.4;
+    c.copy(horizon).lerp(zenith, alt ** 0.55);
+    const halo = Math.exp(-5.0 * alt) * (0.22 + 0.78 * sunAlign) * 0.42;
+    colors.setXYZ(i, c.r + glow.r * halo, c.g + glow.g * halo, c.b + glow.b * halo);
+  }
+  geometry.setAttribute('color', colors);
+  const mesh = new Mesh(
+    geometry,
+    new MeshBasicMaterial({ vertexColors: true, side: BackSide, depthWrite: false, fog: false }),
+  );
+  mesh.name = 'Daylight sky dome';
+  mesh.frustumCulled = false;
+  mesh.renderOrder = -20;
+  return mesh;
+}
+
+function openBankDoors(assembly) {
+  if (!assembly || assembly.userData.__doorsOpened) return;
+  assembly.updateWorldMatrix(true, true);
+  const hingeZ = -0.42;
+  const makeHinge = (x, z, yaw) =>
+    new Matrix4()
+      .makeTranslation(x, 0, z)
+      .multiply(new Matrix4().makeRotationY(yaw))
+      .multiply(new Matrix4().makeTranslation(-x, 0, -z));
+  const swing = [makeHinge(-0.99, hingeZ, Math.PI / 2), makeHinge(0.99, hingeZ, -Math.PI / 2)];
+  const invModule = assembly.matrixWorld.clone().invert();
+  const p = new Vector3();
+  const axis = new Vector3();
+  assembly.traverse(node => {
+    if (!node.isMesh) return;
+    let match = false;
+    for (let cur = node; cur && cur !== assembly; cur = cur.parent) {
+      if (/^(front_facade_wall|glass_storefront_front)$/.test(cur.name)) {
+        match = true;
+        break;
+      }
+    }
+    if (!match) return;
+    const geom = node.geometry;
+    const pos = geom.getAttribute('position');
+    if (!pos) return;
+    const norm = geom.getAttribute('normal');
+    const tang = geom.getAttribute('tangent');
+    const toMod = invModule.clone().multiply(node.matrixWorld);
+    const fromMod = toMod.clone().invert();
+    const mats = swing.map(m => fromMod.clone().multiply(m).multiply(toMod));
+    const nextPos = new Float32BufferAttribute(new Float32Array(pos.count * 3), 3);
+    const nextNorm = norm && new Float32BufferAttribute(new Float32Array(norm.count * 3), 3);
+    const nextTang = tang && new Float32BufferAttribute(new Float32Array(tang.count * 4), 4);
+    let moved = false;
+    for (let i = 0; i < pos.count; i++) {
+      p.fromBufferAttribute(pos, i).applyMatrix4(toMod);
+      const isLeaf =
+        Math.abs(p.x) <= 0.995 && p.y >= 0.011 && p.y <= 2.734 && Math.abs(p.z - hingeZ) < 0.108;
+      const xform = isLeaf ? mats[p.x < 0 ? 0 : 1] : null;
+      p.fromBufferAttribute(pos, i);
+      if (xform) {
+        p.applyMatrix4(xform);
+        moved = true;
+      }
+      nextPos.setXYZ(i, p.x, p.y, p.z);
+      if (norm) {
+        axis.fromBufferAttribute(norm, i);
+        if (xform) axis.transformDirection(xform);
+        nextNorm.setXYZ(i, axis.x, axis.y, axis.z);
+      }
+      if (tang) {
+        axis.fromBufferAttribute(tang, i);
+        if (xform) axis.transformDirection(xform);
+        nextTang.setXYZW(i, axis.x, axis.y, axis.z, tang.getW(i));
+      }
+    }
+    if (!moved) return;
+    geom.setAttribute('position', nextPos);
+    if (norm) geom.setAttribute('normal', nextNorm);
+    if (tang) geom.setAttribute('tangent', nextTang);
+    geom.computeBoundingBox();
+    geom.computeBoundingSphere();
+  });
+  assembly.userData.__doorsOpened = true;
+}
+
+function openModuleDoors(modId, root) {
+  if (!root || root.userData.__doorsOpened) return;
+  if (modId === 'mod_bank_lobby') {
+    openBankDoors(root);
+    return;
+  }
+  for (const [name, yaw] of Object.entries({
+    door_left: Math.PI / 2,
+    door_right: -Math.PI / 2,
+    bar_entrance_door: Math.PI / 2,
+  })) {
+    const door = root.getObjectByName(name);
+    if (door) door.rotateY(yaw);
+  }
+  root.userData.__doorsOpened = true;
+}
+
 function buildStudioEnvironment(renderer) {
   const width = 256;
   const height = 128;
@@ -138,13 +275,13 @@ function buildStudioEnvironment(renderer) {
       const elev = (y + 0.5) / height - 0.5;
       let r; let g; let b;
       if (elev >= 0) {
-        const horizon = Math.exp(-4.2 * elev);
-        r = 0.24 + 0.42 * horizon + 0.95 * warmKey * horizon + 0.12 * coolRim;
-        g = 0.34 + 0.36 * horizon + 0.68 * warmKey * horizon + 0.35 * coolRim;
-        b = 0.58 + 0.28 * horizon + 0.32 * warmKey * horizon + 0.52 * coolRim;
+        const horizon = Math.exp(-3.8 * elev);
+        r = 0.28 + 0.56 * horizon + 1.15 * warmKey * horizon + 0.14 * coolRim;
+        g = 0.44 + 0.48 * horizon + 0.85 * warmKey * horizon + 0.34 * coolRim;
+        b = 0.78 + 0.32 * horizon + 0.42 * warmKey * horizon + 0.52 * coolRim;
       } else {
-        const bounce = 0.14 + 0.12 * Math.exp(elev * 10);
-        r = bounce * 0.95; g = bounce * 0.98; b = bounce * 1.12;
+        const bounce = 0.18 + 0.16 * Math.exp(elev * 9);
+        r = bounce * 1.02; g = bounce * 0.98; b = bounce * 0.96;
       }
       const idx = (y * width + x) * 4;
       pixels[idx] = half(r); pixels[idx + 1] = half(g); pixels[idx + 2] = half(b); pixels[idx + 3] = halfOne;
@@ -273,33 +410,32 @@ async function main() {
   backendPill.dataset.gpu = backend;
 
   const scene = new Scene();
-  scene.background = new Color('#0c1220');
-  scene.fog = new FogExp2('#0c1220', 0.0022);
+  scene.background = new Color('#b8d4ee');
+  scene.fog = new FogExp2('#c6dcf0', 0.00085);
 
   const envRt = buildStudioEnvironment(renderer);
   scene.environment = null;
   scene.environmentNode = pmremTexture(envRt.texture);
-  scene.environmentIntensity = 0.65;
+  scene.environmentIntensity = 0.54;
 
-  const sun = new DirectionalLight('#ffe2ba', 3.4);
-  sun.position.set(22, 34, 24);
+  const sun = new DirectionalLight('#ffe6be', 5.0);
+  sun.position.set(24, 34, 22);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.025;
-  Object.assign(sun.shadow.camera, { left: -36, right: 36, top: 36, bottom: -36, near: 2, far: 140 });
+  Object.assign(sun.shadow.camera, { left: -38, right: 38, top: 38, bottom: -38, near: 2, far: 140 });
   sun.shadow.autoUpdate = false;
   sun.shadow.needsUpdate = true;
   scene.add(sun);
 
-  const hemi = new HemisphereLight('#7ab6ff', '#28232d', 0.55);
+  const skyDome = buildDaylightSky(sun.position);
+  scene.add(skyDome);
+
+  const hemi = new HemisphereLight('#8ec5ff', '#3a322d', 0.46);
   scene.add(hemi);
 
-  const interiorLight = new PointLight('#ffdcb0', 18, 16, 1.6);
-  interiorLight.position.set(0, 2.8, -3.5);
-  scene.add(interiorLight);
-
-  const camera = new PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 320);
+  const camera = new PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 380);
   camera.rotation.order = 'YXZ';
   const controls = new OrbitControls(camera, canvas);
   controls.enableDamping = true;
@@ -320,6 +456,7 @@ async function main() {
   let activeShade = 'lit';
   let turntable = false;
   let freeRoam = false;
+  let manualCamera = false;
   let roamYaw = 0;
   let roamPitch = 0;
   let draggingRoam = false;
@@ -336,11 +473,12 @@ async function main() {
     const root = new Group();
     root.name = `inspect_${modId}`;
     root.add(gltf.scene);
+    const applyDerivatives = useDerivativeNormals && modId === 'mod_base_street';
     const materialCache = new WeakMap();
     root.traverse(node => {
       if (!node.isMesh) return;
       const mats = [].concat(node.material).map(m => {
-        if (!materialCache.has(m)) materialCache.set(m, upgradeWebGpuNormalMaterial(m, useDerivativeNormals));
+        if (!materialCache.has(m)) materialCache.set(m, upgradeWebGpuNormalMaterial(m, applyDerivatives));
         return materialCache.get(m);
       });
       const resolved = Array.isArray(node.material) ? mats : mats[0];
@@ -349,6 +487,12 @@ async function main() {
       node.castShadow = true;
       node.receiveShadow = true;
     });
+    openModuleDoors(modId, root);
+    for (const [pos, hex, intensity, distance] of MODULE_INTERIOR_LIGHTS[modId] || []) {
+      const pt = new PointLight(hex, intensity, distance, 1.7);
+      pt.position.fromArray(pos);
+      root.add(pt);
+    }
     const entry = { id: modId, root, scenes: gltf.scenes };
     moduleCache.set(modId, entry);
     return entry;
@@ -368,6 +512,7 @@ async function main() {
   }
 
   function setFreeRoam(enabled) {
+    manualCamera = false;
     freeRoam = Boolean(enabled);
     controls.enabled = !freeRoam;
     if (freeRoam) {
@@ -382,6 +527,8 @@ async function main() {
   }
 
   function applyCameraFor(modId) {
+    manualCamera = false;
+    controls.enabled = !freeRoam;
     const cfg = MODULE_CATALOG[modId].camera;
     camera.fov = cfg.fov;
     camera.updateProjectionMatrix();
@@ -517,6 +664,34 @@ async function main() {
   const right = new Vector3();
   let lastTime = performance.now();
 
+  function smoothBoxWeight(pos, minX, maxX, minZ, maxZ, maxY, feather = 1.4) {
+    if (pos.y > maxY + feather) return 0;
+    const dx = Math.max(minX - pos.x, 0, pos.x - maxX);
+    const dz = Math.max(minZ - pos.z, 0, pos.z - maxZ);
+    const dy = Math.max(0, pos.y - maxY);
+    const dist = Math.hypot(dx, dz, dy);
+    const t = Math.max(0, Math.min(1, 1 - dist / feather));
+    return t * t * (3 - 2 * t);
+  }
+
+  function updateInteriorExposure() {
+    if (activeModuleId !== 'all_district') {
+      scene.environmentIntensity = 0.54;
+      hemi.intensity = 0.46;
+      renderer.toneMappingExposure = 1.06;
+      return;
+    }
+    const p = camera.position;
+    const wStore = smoothBoxWeight(p, -15.8, -9.2, -6.5, 1.5, 3.4, 1.6);
+    const wBank = smoothBoxWeight(p, -18.3, -9.3, -17.5, -6.5, 5.2, 1.6);
+    const wBar = smoothBoxWeight(p, 9.3, 17.8, -7.0, 1.5, 3.5, 1.6);
+    const wSum = Math.min(1, wStore + wBank + wBar);
+    const ext = 1 - wSum;
+    scene.environmentIntensity = 0.54 * ext + 0.28 * wStore + 0.30 * wBank + 0.14 * wBar;
+    hemi.intensity = 0.46 * ext + 0.26 * wStore + 0.28 * wBank + 0.12 * wBar;
+    renderer.toneMappingExposure = 1.06 * ext + 1.04 * wStore + 1.06 * wBank + 1.14 * wBar;
+  }
+
   window.__freeblock = {
     version: '0.1.0',
     stage: 'day01',
@@ -524,8 +699,27 @@ async function main() {
     backend,
     selectModule,
     setShading: applyShading,
+    setShadingMode: applyShading,
     setFreeRoam,
     getCameraPosition: () => camera.position.toArray(),
+    setCameraPose(pos, target, fov) {
+      manualCamera = true;
+      freeRoam = false;
+      controls.enabled = false;
+      if (Number.isFinite(fov) && camera.fov !== fov) {
+        camera.fov = fov;
+        camera.updateProjectionMatrix();
+      }
+      camera.position.fromArray(pos);
+      controls.target.fromArray(target);
+      camera.lookAt(controls.target);
+      camera.updateMatrixWorld(true);
+      updateInteriorExposure();
+    },
+    renderOnce() {
+      updateInteriorExposure();
+      renderer.render(scene, camera);
+    },
     roamStep(dt, moveF = 1, moveR = 0) {
       if (!freeRoam) setFreeRoam(true);
       const speed = 5.0 * Math.min(0.1, Math.max(0, dt));
@@ -539,6 +733,8 @@ async function main() {
       renderer.setAnimationLoop(null);
       controls.dispose();
       for (const entry of moduleCache.values()) disposeModelAssets(entry.scenes);
+      skyDome.geometry.dispose();
+      skyDome.material.dispose();
       clayMat.dispose();
       wireMat.dispose();
       envRt.dispose();
@@ -560,10 +756,11 @@ async function main() {
         camera.position.addScaledVector(fwd, moveF * speed);
         camera.position.addScaledVector(right, moveR * speed);
       }
-    } else {
+    } else if (!manualCamera) {
       if (turntable) displayGroup.rotation.y += dt * 0.45;
       controls.update();
     }
+    updateInteriorExposure();
     renderer.render(scene, camera);
   });
 }
