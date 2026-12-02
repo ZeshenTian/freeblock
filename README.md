@@ -6,7 +6,7 @@
 
 # FreeBlock
 
-**An open-source, modular 3D living-world street block running right in your browser (Three.js + WebGPU / WebGL2).**
+**An open-source, modular 3D living-world street block running right in your browser.**
 
 **English** · [简体中文](README.zh-CN.md)
 
@@ -21,21 +21,19 @@
 
 ## What is FreeBlock?
 
-Most browser 3D worlds are either flat box prototypes or closed-source demos you can't learn from or reuse. **FreeBlock** is a full 3D living-world street block—with walk-in shops, wet-street neon reflections, auto-navigation, interactive props, drivable vehicles, and autonomous AI citizens—**open-sourced step by step, one usable piece per day**.
+**FreeBlock** is an open, playable 3D street block right in your browser—roam freely, step into shops, drive the avenue, stir up rumors with AI citizens, and make the neighborhood your own. We're open-sourcing the entire world step by step, one usable drop a day, so anyone can play, remix, or reuse any piece.
 
-Every release lives on its own branch (`day1`, `day2`, ..., `dayX`) and rolls forward into `main`, so you can grab just the layer you need or follow the entire build from zero.
-
-### Visual Preview
+### Preview
 
 <table>
   <tr>
     <td width="50%">
-      <img src="docs/media/street-dusk.jpg" alt="Dusk wet street with neon reflections" width="100%" />
+      <img src="docs/media/street-dusk.jpg" alt="Main Street at dusk with wet neon reflections" width="100%" />
       <p align="center"><em>Main Street — Wet dusk neon reflections in WebGPU</em></p>
     </td>
     <td width="50%">
-      <img src="docs/media/scene-convenience-store.jpg" alt="Walk-in 24/7 Convenience Store" width="100%" />
-      <p align="center"><em>24/7 Convenience Store — Walk-in interior &amp; espresso counter</em></p>
+      <img src="docs/media/scene-convenience-store.jpg" alt="Walk-in 24/7 Convenience Store interior" width="100%" />
+      <p align="center"><em>24/7 Convenience Store — Walk-in aisles &amp; checkout counter</em></p>
     </td>
   </tr>
   <tr>
@@ -44,33 +42,88 @@ Every release lives on its own branch (`day1`, `day2`, ..., `dayX`) and rolls fo
       <p align="center"><em>First Reserve Bank — Neoclassical lobby &amp; teller hall</em></p>
     </td>
     <td width="50%">
-      <img src="docs/media/scene-afterglow-bar.jpg" alt="Walk-in Afterglow Neon Bar" width="100%" />
+      <img src="docs/media/scene-afterglow-bar.jpg" alt="Walk-in Afterglow Neon Bar interior" width="100%" />
       <p align="center"><em>Afterglow Bar — Neon lounge, booths &amp; bartender</em></p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="docs/media/gameplay-rumor.jpg" alt="Spreading rumors to AI citizens on Mercer Street" width="100%" />
+      <p align="center"><em>Rumor Mill — Plant a rumor on the street and watch AI citizens spread it</em></p>
+    </td>
+    <td width="50%">
+      <img src="docs/media/gameplay-driving.jpg" alt="Driving down wet neon-lit Mercer Street" width="100%" />
+      <p align="center"><em>Night Drive — Cruise wet neon avenues alongside live traffic &amp; citizens</em></p>
     </td>
   </tr>
 </table>
 
-### Character Studio Preview *(Chapter 2)*
-
 <p align="center">
-  <img src="docs/media/character-studio.jpg" alt="FreeBlock Character Studio — 3D body, face, wardrobe & soul workbench" width="100%" />
+  <img src="docs/media/character-studio.jpg" alt="FreeBlock Character Studio — Modular 3D outfits and Hair &amp; Wardrobe workbench" width="100%" />
 </p>
 <p align="center">
-  <em>Built-in 3D Citizen Workbench — real-time body/face sliders, modular wardrobe, personality &amp; memory cards, applied straight to the street.</em>
+  <em>Character Studio — Real-time 3D body, face, hair, modular outfits, color dyes &amp; persona cards applied straight to the street.</em>
 </p>
 
 > 🎬 **Watch the full 20-second teaser video:** [FreeBlock Teaser (1080p MP4)](https://github.com/ZeshenTian/freeblock/releases/download/v0.1/freeblock-teaser-en.mp4)
 
-### 30-Day Open-Source Roadmap (`day1` → `day30`)
+### 30-Day Open-Source Roadmap
 
-| Chapter | Days | What Unlocks | Branch |
-| --- | --- | --- | --- |
-| **Chapter 1 · Build the World** | Day 1 – 10 | MIT 3D world assets & viewer, Lego modular slots, real-time atmosphere workbench, auto-nav & A*, curb physics & Ghost Mode, markerless affordance detector, 14 interactive fixtures, drivable cars & traffic AI, first autonomous NPC | `day1` ✅ → `day10` |
-| **Chapter 2 · Living Citizens** | Day 11 – 21 | Character Studio (looks + soul), 28 street mocap clips, interruptible streaming voice & lip-sync, sub-100ms street reflexes, 5-tier social graph & social rules, 14-citizen community at 60 FPS | `day11` → `day21` |
-| **Chapter 3 · Emergent Stories & Live Director** *(Preview 🔮)* | Day 22 – 30 | **Coming next:** A live world director that turns the living block into an emergent story sandbox—rumors rippling across citizens, multi-character memory chains, playable street scenarios, and shareable world seeds (`Share Seed #42 · Meet the same citizens`) | `day22` → `day30` |
+| Chapter | Days | Key Milestones |
+| --- | --- | --- |
+| **Chapter 1 · Build the World** | Day 1 – 10 | Modular MIT 3D world & WebGPU lookdev (`M1`) · Auto-nav & physics movement (`M2`) · Interactive fixtures, drivable cars & first autonomous NPC (`M3`) |
+| **Chapter 2 · Living Citizens** | Day 11 – 21 | Character Studio for looks & soul (`M4`) · Street mocap, streaming voice & `<0.1s` reflexes (`M5`) · Social graph, community rules & 14-citizen 60 FPS block (`M6`) |
+| **Chapter 3 · Emergent Stories & Live Director** *(Preview 🔮)* | Day 22 – 30 | **Coming next:** Live world director, rippling street rumors, multi-character memory chains, playable street scenarios & shareable world seeds |
 
 > 💬 **Feedback & Ideas Welcome!**
 > This is a 30-day open build and we're shaping upcoming chapters in the open. Have ideas for **Chapter 3** scenarios, want a specific 3D module, or hit any snag running Day 1? [Open an Issue](https://github.com/ZeshenTian/freeblock/issues) and tell us what you want to see next!
+
+### Daily Drop Schedule
+
+Every drop lands on its own branch (`day1`, `day2`, ...) and rolls forward into `main`.
+
+#### Chapter 1 · Build the World (`Day 1 – 10`)
+
+| Day | Status | What Drops | Branch |
+| --- | --- | --- | --- |
+| **Day 1** | ✅ Live | MIT 3D world assets (4 `.glb` modules), browser 3D viewer & `web-3d-world` AI Skill | [`day1`](https://github.com/ZeshenTian/freeblock/tree/day1) |
+| **Day 2** | 🔜 Coming Soon | Modular Lego street slots, hot-swap shop loader & open doorways | — |
+| **Day 3** | 🔜 Coming Soon | One-click WebGPU lookdev pipeline, 5 atmosphere presets & live JSON recipe workbench | — |
+| **Day 4** | 🔜 Coming Soon | Auto 3D floor detection, room scanner & A* walk-grid generator | — |
+| **Day 5** | 🔜 Coming Soon | Curb-tolerant physics walking & one-key Ghost Mode free-fly camera | — |
+| **Day 6** | 🔜 Coming Soon | Markerless 3D affordance detector (seats & 8-direction approach anchors) | — |
+| **Day 7** | 🔜 Coming Soon | Custom interactive fixture registry & 14 built-in street props | — |
+| **Day 8** | 🔜 Coming Soon | Drivable player vehicle, multi-lane street traffic AI, headlights & horn | — |
+| **Day 9** | 🔜 Coming Soon | Coming Soon *(flexible community slot)* | — |
+| **Day 10** | 🔜 Coming Soon | Complete walk/fly/drive/interact world foundation + first autonomous NPC | — |
+
+<details>
+<summary><strong>Chapter 2 · Living Citizens (Day 11 – 21)</strong> — click to expand</summary>
+
+| Day | Status | What Drops | Branch |
+| --- | --- | --- | --- |
+| **Day 11** | 🔜 Coming Soon | Character Soul Workbench: portable character cards, personality traits & autonomous fixture usage | — |
+| **Day 12** | 🔜 Coming Soon | Modular 3D Appearance Workbench (body morphs, modular wardrobe & color dyes) | — |
+| **Day 13** | 🔜 Coming Soon | Full Character Studio (`v0.5`): Appearance + Soul + presets & randomizer | — |
+| **Day 14** | 🔜 Coming Soon | In-world real-time 3D dressing camera & live street makeover | — |
+| **Day 15** | 🔜 Coming Soon | 28-clip street locomotion & gesture library + layered blending & eye tracking | — |
+| **Day 16** | 🔜 Coming Soon | Streaming sentence voice, barge-in interrupt & 52-blendshape lip-sync | — |
+| **Day 17** | 🔜 Coming Soon | `<0.1s` street reflexes, anti-overlap 3D bubbles & full-body interaction demo | — |
+| **Day 18** | 🔜 Coming Soon | 5-tier community relationship graph & anti-OOC personality guard | — |
+| **Day 19** | 🔜 Coming Soon | Extensible social attributes & rules plugin contract *(flexible slot)* | — |
+| **Day 20** | 🔜 Coming Soon | Social rules emergent showcase & replay *(flexible slot)* | — |
+| **Day 21** | 🔜 Coming Soon | 14-citizen 60 FPS living community (`v0.7`) & full bilingual UI | — |
+
+</details>
+
+<details>
+<summary><strong>Chapter 3 · Emergent Stories &amp; Live Director (Day 22 – 30)</strong> — Coming Soon 🔮</summary>
+
+| Day | Status | What Drops | Branch |
+| --- | --- | --- | --- |
+| **Day 22 – 30** | 🔜 Coming Soon | Live world director, rumor propagation across citizens, multi-character memory chains, playable street scenarios & shareable world seeds (`Share Seed #42`) | — |
+
+</details>
 
 ---
 
