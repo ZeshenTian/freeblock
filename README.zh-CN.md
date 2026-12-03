@@ -19,6 +19,20 @@
 
 ---
 
+## 快速运行
+
+```bash
+git clone https://github.com/ZeshenTian/freeblock.git
+cd freeblock
+npm ci
+npm run dev
+```
+
+启动后打开终端里显示的本地地址即可体验（默认端口 `4173`）。
+可选 URL 参数：`?mode=slots`（Day 2 默认乐高工作台）、`?mode=inspector`（Day 1 资产检视）、`?backend=webgl2` 强制体验 WebGL2 回退、`?lang=zh` 切换中文界面、`?hud=0` 隐藏界面用于录屏。
+
+---
+
 ## FreeBlock 是什么？
 
 **FreeBlock** 是一座直接在浏览器里就能自由逛、进店、开车、跟 AI 市民整活的 3D 活街区沙盒。我们会把整座世界按天逐块开源，每天都能直接跑起来，任何人都能自由游玩、魔改或拿去复用。
@@ -67,24 +81,13 @@
 
 > 🎬 **观看 20 秒完整实机预告片**：[FreeBlock 中文预告片（1080p MP4）](https://github.com/ZeshenTian/freeblock/releases/download/v0.1/freeblock-teaser-zh.mp4)
 
-### 30 天逐日开源路线图
-
-| 篇章 | 天数 | 核心里程碑 |
-| --- | --- | --- |
-| **第一章 · 造出世界** | Day 1 – 10 | 原创 MIT 3D 街区与 WebGPU 氛围管线（`M1`）· 自动寻路与物理移动（`M2`）· 交互物件、可驾驶车流与首个自主 NPC（`M3`） |
-| **第二章 · 活的市民** | Day 11 – 21 | 角色外貌与灵魂工作台（`M4`）· 街头动捕、流式语音与 `<0.1s` 街头反射（`M5`）· 社区关系网、社会规则与 14 人同屏 60 FPS（`M6`） |
-| **第三章 · 涌现剧情与世界导演** *（预告 🔮）* | Day 22 – 30 | **敬请期待：** 动态世界导演、传闻扩散与添油加醋、跨角色记忆连锁反应、可玩街区剧场，以及可分享的随机种子世界 |
-
-> 💬 **欢迎提出意见与脑洞！**
-> 这是一场持续 30 天的公开开源计划。你最期待哪一天的模块？对 **第三章（Chapter 3）** 的剧情/玩法有什么想法？或者运行 Day 1 时遇到任何问题？欢迎直接提 [GitHub Issue](https://github.com/ZeshenTian/freeblock/issues)，大家的建议会直接影响后续几天的打磨与第三章的设计！
-
 ---
 
 ## 最新更新
 
 ### Day 2（`v0.1.5`）— 乐高街区槽位工作台 & 独立复用模块 `slot-loader.js`
 
-对应分支：[`day2`](https://github.com/ZeshenTian/freeblock/tree/day2) · 完整说明：[Day 2 更新详情](docs/drops/day-02.zh-CN.md) · **100% 原创 MIT 协议 · 无需任何 API Key**
+对应分支：[`day2`](https://github.com/ZeshenTian/freeblock/tree/day2) · 详情：[Day 2](docs/drops/day-02.zh-CN.md) · **100% 原创 MIT 协议 · 无需任何 API Key**
 
 1. **零代码「乐高槽位工作台」（默认打开即玩）**
    - **全息空槽位视觉**：一键清空全部店铺，3 个发光青色全息线框槽位、角落支架与实时尺寸标牌（如 `8.0 × 7.0 × 3.4m`）清晰呈现。
@@ -105,34 +108,29 @@
    await slotLoader.mountModule('slot_convenience_store', '/worlds/assets/mercer/mod_convenience_store.glb');
    ```
 
-> 想看往期每日内容（如 Day 1 的 4 套资产、演示视频与 `web-3d-world` AI Skill）？直接在下方 [逐日开源进度表](#逐日开源进度表) 里点开对应日期的详情页即可。
+> 想看往期每日内容（如 [Day 1](docs/drops/day-01.zh-CN.md) 的 4 套资产、演示视频与 `web-3d-world` AI Skill）？直接在下方 [30 天逐日开源路线图](#30-天逐日开源路线图) 里点开对应日期即可。
 
 ---
 
-## 快速运行
+## 30 天逐日开源路线图
 
-```bash
-git clone https://github.com/ZeshenTian/freeblock.git
-cd freeblock
-npm ci
-npm run dev
-```
+每天的开源内容都会落在独立分支（`day1`、`day2`、…），配有专属详情页，并同步合入 `main`。
 
-启动后打开终端里显示的本地地址即可体验（默认端口 `4173`）。
-可选 URL 参数：`?mode=slots`（Day 2 默认乐高工作台）、`?mode=inspector`（Day 1 资产检视）、`?backend=webgl2` 强制体验 WebGL2 回退、`?lang=zh` 切换中文界面、`?hud=0` 隐藏界面用于录屏。
+| 篇章 | 天数 | 核心里程碑 |
+| --- | --- | --- |
+| **第一章 · 造出世界** | Day 1 – 10 | 原创 MIT 3D 街区与 WebGPU 氛围管线（`M1`）· 自动寻路与物理移动（`M2`）· 交互物件、可驾驶车流与首个自主 NPC（`M3`） |
+| **第二章 · 活的市民** | Day 11 – 21 | 角色外貌与灵魂工作台（`M4`）· 街头动捕、流式语音与 `<0.1s` 街头反射（`M5`）· 社区关系网、社会规则与 14 人同屏 60 FPS（`M6`） |
+| **第三章 · 涌现剧情与世界导演** *（预告 🔮）* | Day 22 – 30 | **敬请期待：** 动态世界导演、传闻扩散与添油加醋、跨角色记忆连锁反应、可玩街区剧场，以及可分享的随机种子世界 |
 
----
-
-## 逐日开源进度表
-
-每天的开源内容都会落在独立分支（`day1`、`day2`、…），配有一份专属更新详情页，并同步合入 `main`。
+> 💬 **欢迎提出意见与脑洞！**
+> 这是一场持续 30 天的公开开源计划。你最期待哪一天的模块？对 **第三章（Chapter 3）** 的剧情/玩法有什么想法？或者运行遇到任何问题？欢迎直接提 [GitHub Issue](https://github.com/ZeshenTian/freeblock/issues)，大家的建议会直接影响后续几天的打磨与第三章的设计！
 
 ### 第一章 · 造出世界（`Day 1 – 10`）
 
 | 天数 | 状态 | 当日开源内容 | 更新详情 | 分支 |
 | --- | --- | --- | --- | --- |
-| **Day 1** | ✅ 已开源 | 原创 MIT 3D 世界资产（4 套 `.glb` 模块）、免 Key 3D 查看器与 `web-3d-world` AI Skill | [查看详情](docs/drops/day-01.zh-CN.md) | [`day1`](https://github.com/ZeshenTian/freeblock/tree/day1) |
-| **Day 2** | ✅ 已开源 | 乐高式街区店铺槽位工作台、独立 `slot-loader.js`、程序化彩蛋与自定义 `.glb` 自动贴合 | [查看详情](docs/drops/day-02.zh-CN.md) | [`day2`](https://github.com/ZeshenTian/freeblock/tree/day2) |
+| **Day 1** | ✅ 已开源 | 原创 MIT 3D 世界资产（4 套 `.glb` 模块）、免 Key 3D 查看器与 `web-3d-world` AI Skill | [Day 1](docs/drops/day-01.zh-CN.md) | [`day1`](https://github.com/ZeshenTian/freeblock/tree/day1) |
+| **Day 2** | ✅ 已开源 | 乐高式街区店铺槽位工作台、独立 `slot-loader.js`、程序化彩蛋与自定义 `.glb` 自动贴合 | [Day 2](docs/drops/day-02.zh-CN.md) | [`day2`](https://github.com/ZeshenTian/freeblock/tree/day2) |
 | **Day 3** | 🔜 即将开源 | 一键 WebGPU 渲染与氛围管线、5 套天气预设与实时调参工作台 | — | — |
 | **Day 4** | 🔜 即将开源 | 任意 3D 场景自动地板检测、房间扫描与 A* 行走网格生成 | — | — |
 | **Day 5** | 🔜 即将开源 | 越马路牙子物理步行系统与一键 Ghost Mode 自由飞行镜头 | — | — |

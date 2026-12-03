@@ -19,6 +19,20 @@
 
 ---
 
+## Quick Start
+
+```bash
+git clone https://github.com/ZeshenTian/freeblock.git
+cd freeblock
+npm ci
+npm run dev
+```
+
+Then open the local URL printed in your terminal (default `localhost:4173`).
+Optional URL params: `?mode=slots` (Day 2 default), `?mode=inspector` (Day 1 viewer), `?backend=webgl2` to test WebGL2 fallback, `?lang=zh` for Chinese UI, `?hud=0` for clean recording view.
+
+---
+
 ## What is FreeBlock?
 
 **FreeBlock** is an open, playable 3D street block right in your browser—roam freely, step into shops, drive the avenue, stir up rumors with AI citizens, and make the neighborhood your own. We're open-sourcing the entire world step by step, one usable drop a day, so anyone can play, remix, or reuse any piece.
@@ -67,24 +81,13 @@
 
 > 🎬 **Watch the full 20-second teaser video:** [FreeBlock Teaser (1080p MP4)](https://github.com/ZeshenTian/freeblock/releases/download/v0.1/freeblock-teaser-en.mp4)
 
-### 30-Day Open-Source Roadmap
-
-| Chapter | Days | Key Milestones |
-| --- | --- | --- |
-| **Chapter 1 · Build the World** | Day 1 – 10 | Modular MIT 3D world & WebGPU lookdev (`M1`) · Auto-nav & physics movement (`M2`) · Interactive fixtures, drivable cars & first autonomous NPC (`M3`) |
-| **Chapter 2 · Living Citizens** | Day 11 – 21 | Character Studio for looks & soul (`M4`) · Street mocap, streaming voice & `<0.1s` reflexes (`M5`) · Social graph, community rules & 14-citizen 60 FPS block (`M6`) |
-| **Chapter 3 · Emergent Stories & Live Director** *(Preview 🔮)* | Day 22 – 30 | **Coming next:** Live world director, rippling street rumors, multi-character memory chains, playable street scenarios & shareable world seeds |
-
-> 💬 **Feedback & Ideas Welcome!**
-> This is a 30-day open build and we're shaping upcoming chapters in the open. Have ideas for **Chapter 3** scenarios, want a specific 3D module, or hit any snag running Day 1? [Open an Issue](https://github.com/ZeshenTian/freeblock/issues) and tell us what you want to see next!
-
 ---
 
 ## What's New
 
 ### Day 2 (`v0.1.5`) — Lego Street Slots Workbench & Standalone `slot-loader.js`
 
-Branch: [`day2`](https://github.com/ZeshenTian/freeblock/tree/day2) · Full notes: [Day 2 Drop Notes](docs/drops/day-02.md) · **100% Original MIT License · Zero API Keys Needed**
+Branch: [`day2`](https://github.com/ZeshenTian/freeblock/tree/day2) · Details: [Day 2](docs/drops/day-02.md) · **100% Original MIT License · Zero API Keys Needed**
 
 1. **Interactive Lego Street Slots Workbench (Default Mode)**
    - **Holographic Empty Slots**: Clear all slots to reveal glowing cyan wireframe alcoves, corner brackets, and live dimensions (`8.0 × 7.0 × 3.4m`).
@@ -105,34 +108,29 @@ Branch: [`day2`](https://github.com/ZeshenTian/freeblock/tree/day2) · Full note
    await slotLoader.mountModule('slot_convenience_store', '/worlds/assets/mercer/mod_convenience_store.glb');
    ```
 
-> Looking for earlier drops (e.g., Day 1 assets, walkthrough video & `web-3d-world` AI Skill)? Browse every drop's dedicated page in the [Daily Drop Schedule](#daily-drop-schedule) below.
+> Looking for earlier drops (e.g., [Day 1](docs/drops/day-01.md) assets, walkthrough video & `web-3d-world` AI Skill)? Browse every drop in the [30-Day Open-Source Roadmap](#30-day-open-source-roadmap) below.
 
 ---
 
-## Quick Start
+## 30-Day Open-Source Roadmap
 
-```bash
-git clone https://github.com/ZeshenTian/freeblock.git
-cd freeblock
-npm ci
-npm run dev
-```
+Every drop lands on its own branch (`day1`, `day2`, ...) with a dedicated page, and rolls forward into `main`.
 
-Then open the local URL printed in your terminal (default `localhost:4173`).
-Optional URL params: `?mode=slots` (Day 2 default), `?mode=inspector` (Day 1 viewer), `?backend=webgl2` to test WebGL2 fallback, `?lang=zh` for Chinese UI, `?hud=0` for clean recording view.
+| Chapter | Days | Key Milestones |
+| --- | --- | --- |
+| **Chapter 1 · Build the World** | Day 1 – 10 | Modular MIT 3D world & WebGPU lookdev (`M1`) · Auto-nav & physics movement (`M2`) · Interactive fixtures, drivable cars & first autonomous NPC (`M3`) |
+| **Chapter 2 · Living Citizens** | Day 11 – 21 | Character Studio for looks & soul (`M4`) · Street mocap, streaming voice & `<0.1s` reflexes (`M5`) · Social graph, community rules & 14-citizen 60 FPS block (`M6`) |
+| **Chapter 3 · Emergent Stories & Live Director** *(Preview 🔮)* | Day 22 – 30 | **Coming next:** Live world director, rippling street rumors, multi-character memory chains, playable street scenarios & shareable world seeds |
 
----
-
-## Daily Drop Schedule
-
-Every drop lands on its own branch (`day1`, `day2`, ...) with a dedicated drop-notes page, and rolls forward into `main`.
+> 💬 **Feedback & Ideas Welcome!**
+> This is a 30-day open build and we're shaping upcoming chapters in the open. Have ideas for **Chapter 3** scenarios, want a specific 3D module, or hit any snag? [Open an Issue](https://github.com/ZeshenTian/freeblock/issues) and tell us what you want to see next!
 
 ### Chapter 1 · Build the World (`Day 1 – 10`)
 
 | Day | Status | What Drops | Details | Branch |
 | --- | --- | --- | --- | --- |
-| **Day 1** | ✅ Live | MIT 3D world assets (4 `.glb` modules), browser 3D viewer & `web-3d-world` AI Skill | [Day 1 Notes](docs/drops/day-01.md) | [`day1`](https://github.com/ZeshenTian/freeblock/tree/day1) |
-| **Day 2** | ✅ Live | Modular Lego street slots workbench, standalone `slot-loader.js`, procedural Easter Eggs & custom `.glb` auto-fit | [Day 2 Notes](docs/drops/day-02.md) | [`day2`](https://github.com/ZeshenTian/freeblock/tree/day2) |
+| **Day 1** | ✅ Live | MIT 3D world assets (4 `.glb` modules), browser 3D viewer & `web-3d-world` AI Skill | [Day 1](docs/drops/day-01.md) | [`day1`](https://github.com/ZeshenTian/freeblock/tree/day1) |
+| **Day 2** | ✅ Live | Modular Lego street slots workbench, standalone `slot-loader.js`, procedural Easter Eggs & custom `.glb` auto-fit | [Day 2](docs/drops/day-02.md) | [`day2`](https://github.com/ZeshenTian/freeblock/tree/day2) |
 | **Day 3** | 🔜 Coming Soon | One-click WebGPU lookdev pipeline, 5 atmosphere presets & live JSON recipe workbench | — | — |
 | **Day 4** | 🔜 Coming Soon | Auto 3D floor detection, room scanner & A* walk-grid generator | — | — |
 | **Day 5** | 🔜 Coming Soon | Curb-tolerant physics walking & one-key Ghost Mode free-fly camera | — | — |
