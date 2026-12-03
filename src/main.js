@@ -95,9 +95,9 @@ const MODULE_CATALOG = {
 };
 
 const SLOT_LABELS = {
-  slot_convenience_store: { en: '24/7 Store Slot', zh: '24/7 便利店槽位', shortEn: '24/7 STORE SLOT' },
-  slot_bank_lobby: { en: 'Bank Lobby Slot', zh: '银行大堂槽位', shortEn: 'BANK LOBBY SLOT' },
-  slot_afterglow_bar: { en: 'Afterglow Bar Slot', zh: '余晖酒馆槽位', shortEn: 'AFTERGLOW SLOT' },
+  slot_convenience_store: { en: 'Slot 1', zh: '槽位 1', shortEn: 'SLOT 1' },
+  slot_bank_lobby: { en: 'Slot 2', zh: '槽位 2', shortEn: 'SLOT 2' },
+  slot_afterglow_bar: { en: 'Slot 3', zh: '槽位 3', shortEn: 'SLOT 3' },
 };
 
 const SLOT_CAMERAS = {
@@ -118,10 +118,11 @@ const SLOT_PRESETS = [
 
 const I18N = {
   en: {
-    subtitle_slots: 'Lego Street Slots · Hot-Swap Shops, Procedural Easter Eggs & Custom .glb Auto-Fit',
-    subtitle_inspector: '4 Modular Blender-to-WebGPU Architectural GLBs (16.63 MB) · Orbit & Free Roam',
-    mode_slots: 'Lego Slots (Day 2)',
-    mode_inspector: 'Asset Inspector (Day 1)',
+    mode_slots: 'Slots',
+    mode_inspector: 'Inspector',
+    workbench_title: 'Street Slots',
+    open_workbench: 'Slots',
+    adjust_slot: 'Adjust',
     size: 'Size',
     triangles: 'Triangles',
     meshes: 'Meshes',
@@ -134,18 +135,16 @@ const I18N = {
     shade_lit: 'Textured',
     shade_clay: 'Clay',
     shade_wire: 'Wireframe',
-    roam: 'Free Roam (WASD)',
+    roam: 'Roam',
     turntable: 'Turntable',
-    reset_cam: 'Reset View',
+    reset_cam: 'Reset',
     loading: 'Loading 3D module…',
-    slots_actions: 'Street Actions',
     overview_cam: 'Overview',
     cube_assemble: '3D Cube Assemble',
-    empty_all: 'Empty All',
-    snap_all: 'Snap All',
+    empty_all: 'Empty',
+    snap_all: 'Snap',
     shuffle: 'Shuffle',
-    export_json: 'Export JSON',
-    slots_list_title: '3 Street Slots · Click or Drop .glb',
+    export_json: 'Export',
     auto_fit: 'Auto-Fit',
     rotate_90: 'Rotate 90°',
     tweak_rot: 'Angle',
@@ -153,19 +152,20 @@ const I18N = {
     tweak_z: 'Offset Z',
     tweak_scale: 'Scale',
     drop_title: 'Drop .glb to snap into selected slot',
-    upload_glb: 'GLB…',
+    upload_glb: 'Upload .glb',
     empty_badge: 'Empty',
     egg_cube_short: 'Cyber Cube',
-    egg_vend_short: 'Vending Hub',
+    egg_vend_short: 'Vending',
     toast_exported: 'Exported street-slots.json',
     toast_fitted: 'Auto-fitted to slot bounds',
     toast_invalid_file: 'Please drop a .glb or .gltf file',
   },
   zh: {
-    subtitle_slots: '乐高街区槽位工作台 · 热插拔店铺、程序化彩蛋与自定义 .glb 自动贴合',
-    subtitle_inspector: '4 个原创 MIT 模块化街区与室内 GLB 资产（16.63 MB）· 环绕检视与简易漫游',
-    mode_slots: '乐高槽位 (Day 2)',
-    mode_inspector: '资产检视 (Day 1)',
+    mode_slots: '槽位',
+    mode_inspector: '检视',
+    workbench_title: '街区槽位',
+    open_workbench: '槽位',
+    adjust_slot: '微调',
     size: '体积',
     triangles: '三角面',
     meshes: '网格数',
@@ -178,29 +178,27 @@ const I18N = {
     shade_lit: '实体贴图',
     shade_clay: '灰白模',
     shade_wire: '线框拓扑',
-    roam: '自由漫游 (WASD)',
-    turntable: '自动环绕',
-    reset_cam: '重置视角',
+    roam: '漫游',
+    turntable: '环绕',
+    reset_cam: '重置',
     loading: '正在加载 3D 模块…',
-    slots_actions: '全街快捷操作',
-    overview_cam: '全景视角',
+    overview_cam: '全景',
     cube_assemble: '3D 魔方旋转拼装',
-    empty_all: '清空全部',
-    snap_all: '一键全街拼装',
-    shuffle: '随机混搭',
-    export_json: '导出 street-slots.json',
-    slots_list_title: '3 个店铺槽位 · 点按切换或拖入 .glb',
-    auto_fit: '自动适应槽位',
+    empty_all: '清空',
+    snap_all: '还原',
+    shuffle: '混搭',
+    export_json: '导出',
+    auto_fit: '自动贴合',
     rotate_90: '旋转 90°',
     tweak_rot: '角度',
     tweak_x: '左右 X',
     tweak_z: '前后 Z',
     tweak_scale: '缩放',
     drop_title: '松开鼠标即可自动对齐装入当前槽位',
-    upload_glb: '导入 GLB',
-    empty_badge: '空槽位',
+    upload_glb: '导入 .glb',
+    empty_badge: '空',
     egg_cube_short: '赛博魔方',
-    egg_vend_short: '贩卖机站',
+    egg_vend_short: '贩卖机',
     toast_exported: '已导出 street-slots.json',
     toast_fitted: '已按槽位尺寸自动居中贴地对齐',
     toast_invalid_file: '请拖入 .glb 或 .gltf 模型文件',
@@ -649,6 +647,14 @@ async function main() {
   const progressEl = document.getElementById('asset-progress');
   const pctEl = document.getElementById('loading-pct');
   const backendPill = document.getElementById('backend-pill');
+  const langLabelEl = document.getElementById('lang-label');
+  const dockCollapseBtn = document.getElementById('dock-collapse-btn');
+  const dockReopenBtn = document.getElementById('dock-reopen-btn');
+  const btnToggleAdjust = document.getElementById('btn-toggle-adjust');
+  const tweakBody = document.getElementById('tweak-body');
+  const btnToggleStats = document.getElementById('btn-toggle-stats');
+  const statsDrawer = document.getElementById('stats-drawer');
+  let dockCollapsed = false;
   const statFile = document.getElementById('stat-file');
   const statSize = document.getElementById('stat-size');
   const statTris = document.getElementById('stat-tris');
@@ -710,8 +716,10 @@ async function main() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
   document.body.dataset.backend = backend;
-  backendPill.textContent = backend;
-  backendPill.dataset.gpu = backend;
+  if (backendPill) {
+    backendPill.textContent = backend;
+    backendPill.dataset.gpu = backend;
+  }
 
   const scene = new Scene();
   scene.background = new Color('#b8d4ee');
@@ -1640,28 +1648,31 @@ async function main() {
     slotCardsEl.innerHTML = '';
 
     for (const st of slots) {
-      const card = document.createElement('div');
-      card.className = `slot-card${st.slotId === selectedSlotId ? ' is-selected' : ''}`;
-      card.dataset.slotCard = st.slotId;
+      const row = document.createElement('div');
+      row.className = `slot-row${st.slotId === selectedSlotId ? ' is-selected' : ''}`;
+      row.dataset.slotCard = st.slotId;
 
       const dims = st.spec.dimensions;
       const head = document.createElement('div');
-      head.className = 'slot-card-head';
+      head.className = 'slot-row-head';
       head.addEventListener('click', () => focusSlot(st.slotId));
 
-      const left = document.createElement('div');
-      const title = document.createElement('div');
-      title.className = 'slot-card-name';
+      const titleWrap = document.createElement('div');
+      titleWrap.className = 'slot-row-title-wrap';
+      const title = document.createElement('span');
+      title.className = 'slot-row-name';
       title.textContent = getSlotDisplayName(st.slotId);
-      const dimsEl = document.createElement('div');
-      dimsEl.className = 'slot-card-dims';
-      dimsEl.textContent = `${dims.width.toFixed(1)} × ${dims.depth.toFixed(1)} × ${dims.height.toFixed(1)}m`;
-      left.append(title, dimsEl);
+      const currentName = document.createElement('span');
+      currentName.className = 'slot-row-current';
+      currentName.textContent = st.mounted
+        ? (getPresetLabel(st.moduleId) || st.label || st.moduleId)
+        : t('empty_badge');
+      titleWrap.append(title, currentName);
 
-      const badge = document.createElement('span');
-      badge.className = `slot-status-pill${st.mounted ? '' : ' is-empty'}`;
-      badge.textContent = st.mounted ? (getPresetLabel(st.moduleId) || st.label || st.moduleId) : t('empty_badge');
-      head.append(left, badge);
+      const dimsEl = document.createElement('span');
+      dimsEl.className = 'slot-row-dims';
+      dimsEl.textContent = `${dims.width.toFixed(0)}×${dims.depth.toFixed(0)}m`;
+      head.append(titleWrap, dimsEl);
 
       const ctrlRow = document.createElement('div');
       ctrlRow.className = 'slot-controls-row';
@@ -1689,8 +1700,11 @@ async function main() {
 
       const uploadBtn = document.createElement('button');
       uploadBtn.type = 'button';
-      uploadBtn.className = 'mini-btn';
-      uploadBtn.textContent = t('upload_glb');
+      uploadBtn.className = 'slot-upload-btn';
+      uploadBtn.title = t('upload_glb');
+      uploadBtn.setAttribute('aria-label', `${t('upload_glb')} · ${getSlotDisplayName(st.slotId)}`);
+      uploadBtn.innerHTML =
+        '<span class="icon-box" aria-hidden="true"><re-icon icon="upload" weight="outline" size="18" stroke-width="1.5" decorative></re-icon></span>';
       uploadBtn.addEventListener('click', () => {
         selectedSlotId = st.slotId;
         pendingUploadSlotId = st.slotId;
@@ -1700,7 +1714,7 @@ async function main() {
       ctrlRow.append(select, uploadBtn);
 
       const quickRow = document.createElement('div');
-      quickRow.className = 'slot-quick-row';
+      quickRow.className = 'slot-intent-actions';
       const quickDefs = [
         { id: st.spec.moduleId, label: currentLang === 'zh' ? '原装' : 'Native' },
         { id: 'egg_cyber_cube', label: t('egg_cube_short') },
@@ -1710,6 +1724,7 @@ async function main() {
       for (const q of quickDefs) {
         const b = document.createElement('button');
         b.type = 'button';
+        b.className = 'slot-chip-btn';
         b.textContent = q.label;
         const active = (q.id === 'empty' && !st.mounted) || (st.mounted && st.moduleId === q.id);
         b.setAttribute('aria-pressed', String(active));
@@ -1720,17 +1735,17 @@ async function main() {
         quickRow.appendChild(b);
       }
 
-      // Per-card drag & drop support.
-      card.addEventListener('dragover', e => {
+      // Per-row drag & drop support.
+      row.addEventListener('dragover', e => {
         e.preventDefault();
         e.stopPropagation();
-        card.classList.add('is-dragover');
+        row.classList.add('is-dragover');
       });
-      card.addEventListener('dragleave', () => card.classList.remove('is-dragover'));
-      card.addEventListener('drop', e => {
+      row.addEventListener('dragleave', () => row.classList.remove('is-dragover'));
+      row.addEventListener('drop', e => {
         e.preventDefault();
         e.stopPropagation();
-        card.classList.remove('is-dragover');
+        row.classList.remove('is-dragover');
         dropOverlay.hidden = true;
         const file = e.dataTransfer?.files?.[0];
         if (file) {
@@ -1739,8 +1754,8 @@ async function main() {
         }
       });
 
-      card.append(head, ctrlRow, quickRow);
-      slotCardsEl.appendChild(card);
+      row.append(head, ctrlRow, quickRow);
+      slotCardsEl.appendChild(row);
     }
     syncTweakPanel();
   }
@@ -1902,14 +1917,29 @@ async function main() {
     currentLang = lang === 'zh' ? 'zh' : 'en';
     document.documentElement.lang = currentLang;
     const dict = I18N[currentLang];
-    document.getElementById('subtitle-text').textContent =
-      appMode === 'slots' ? dict.subtitle_slots : dict.subtitle_inspector;
+    const subtitleEl = document.getElementById('subtitle-text');
+    if (subtitleEl) {
+      subtitleEl.textContent = appMode === 'slots' ? dict.subtitle_slots : dict.subtitle_inspector;
+    }
+    if (langLabelEl) {
+      langLabelEl.textContent = currentLang === 'en' ? '中文' : 'EN';
+    }
     document.getElementById('loading-label').textContent = dict.loading;
     document.querySelectorAll('[data-i18n]').forEach(el => {
       const key = el.dataset.i18n;
       if (dict[key]) el.textContent = dict[key];
     });
     if (slotsInitialized) syncSlotsUI();
+  }
+
+  function syncDockVisibility() {
+    if (appMode !== 'slots') {
+      slotsWorkbench.hidden = true;
+      if (dockReopenBtn) dockReopenBtn.hidden = true;
+      return;
+    }
+    slotsWorkbench.hidden = dockCollapsed;
+    if (dockReopenBtn) dockReopenBtn.hidden = !dockCollapsed;
   }
 
   async function setMode(nextMode, { startEmpty = false } = {}) {
@@ -1924,10 +1954,10 @@ async function main() {
     turntable = false;
     document.getElementById('turntable-btn').setAttribute('aria-pressed', 'false');
 
-      if (appMode === 'slots') {
+    if (appMode === 'slots') {
       inspectorGroup.visible = false;
       inspectorToolbar.hidden = true;
-      slotsWorkbench.hidden = false;
+      syncDockVisibility();
       slotLoader.rootGroup.visible = true;
       worldPivotGroup.rotation.y = 0;
       await initSlotsWorld({ startEmpty });
@@ -1939,7 +1969,7 @@ async function main() {
       setDioramaMode(false);
       dismissCubeOrbit({ instant: true });
       slotLoader.rootGroup.visible = false;
-      slotsWorkbench.hidden = true;
+      syncDockVisibility();
       inspectorToolbar.hidden = false;
       inspectorGroup.visible = true;
       await selectModule(params.get('module') || activeModuleId);
@@ -1960,6 +1990,35 @@ async function main() {
   document.getElementById('lang-btn').addEventListener('click', () => {
     applyLanguage(currentLang === 'en' ? 'zh' : 'en');
   });
+
+  if (dockCollapseBtn) {
+    dockCollapseBtn.addEventListener('click', () => {
+      dockCollapsed = true;
+      syncDockVisibility();
+    });
+  }
+  if (dockReopenBtn) {
+    dockReopenBtn.addEventListener('click', () => {
+      dockCollapsed = false;
+      syncDockVisibility();
+    });
+  }
+  if (btnToggleAdjust && tweakBody) {
+    btnToggleAdjust.addEventListener('click', () => {
+      const next = btnToggleAdjust.getAttribute('aria-expanded') !== 'true';
+      btnToggleAdjust.setAttribute('aria-expanded', String(next));
+      tweakBody.hidden = !next;
+      if (next) tweakBody.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+  }
+  if (btnToggleStats && statsDrawer) {
+    btnToggleStats.addEventListener('click', () => {
+      const next = btnToggleStats.getAttribute('aria-expanded') !== 'true';
+      btnToggleStats.setAttribute('aria-expanded', String(next));
+      statsDrawer.hidden = !next;
+      if (next) statsDrawer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+  }
 
   // Day 2 Workbench buttons.
   document.getElementById('btn-cube-assemble').addEventListener('click', () => { void playCubeShowcase(); });
