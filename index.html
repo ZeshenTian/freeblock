@@ -3,28 +3,46 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>FreeBlock v0.1 — MIT 3D World Assets &amp; WebGPU Viewer</title>
+  <title>FreeBlock v0.1.5 (Day 2) — Lego Street Slots &amp; WebGPU Viewer</title>
   <link rel="stylesheet" href="/style.css" />
 </head>
-<body>
-  <canvas id="viewport" aria-label="FreeBlock 3D Asset Viewport"></canvas>
+<body data-mode="slots">
+  <canvas id="viewport" aria-label="FreeBlock 3D Viewport"></canvas>
+
+  <div id="drop-overlay" class="drop-overlay" hidden aria-hidden="true">
+    <div class="drop-overlay-card">
+      <strong data-i18n="drop_title">Drop .glb to snap into selected slot</strong>
+      <p id="drop-target-label">24/7 Store Slot</p>
+    </div>
+  </div>
 
   <header class="hud-top" data-hud>
-    <div class="brand-card">
-      <div class="brand-row">
-        <span class="brand-dot" aria-hidden="true"></span>
-        <strong class="brand-name">FreeBlock</strong>
-        <span class="version-pill">v0.1 · MIT</span>
-        <span id="backend-pill" class="backend-pill">Init…</span>
+    <div class="brand-cluster">
+      <div class="brand-card">
+        <div class="brand-row">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <strong class="brand-name">FreeBlock</strong>
+          <span class="version-pill">v0.1.5 · Day 2 · MIT</span>
+          <span id="backend-pill" class="backend-pill">Init…</span>
+        </div>
+        <p id="subtitle-text" class="brand-sub">
+          Lego Street Slots · Hot-Swap Shops, Procedural Easter Eggs &amp; Custom .glb Auto-Fit
+        </p>
       </div>
-      <p id="subtitle-text" class="brand-sub">
-        4 Modular Blender-to-WebGPU Architectural GLBs (16.63 MB) · Orbit &amp; Free Roam
-      </p>
+
+      <div class="mode-switcher" role="tablist" aria-label="Workspace Mode">
+        <button id="mode-slots-btn" type="button" role="tab" data-mode-btn="slots" aria-selected="true" data-i18n="mode_slots">
+          Lego Slots (Day 2)
+        </button>
+        <button id="mode-inspector-btn" type="button" role="tab" data-mode-btn="inspector" aria-selected="false" data-i18n="mode_inspector">
+          Asset Inspector (Day 1)
+        </button>
+      </div>
     </div>
 
     <div class="stats-card" aria-live="off">
       <div class="stats-header">
-        <code id="stat-file">mod_base_street.glb</code>
+        <code id="stat-file">street-slots.json</code>
         <button id="lang-btn" type="button" class="lang-btn" aria-label="Switch language">EN / 中文</button>
       </div>
       <dl class="stats-grid">
@@ -44,7 +62,67 @@
     <progress id="asset-progress" max="100" value="0"></progress>
   </div>
 
-  <div id="inspector-toolbar" class="hud-toolbar" role="toolbar" aria-label="3D Asset Inspector Controls" data-hud>
+  <!-- Day 2: Lego Street Slots Workbench -->
+  <aside id="slots-workbench" class="slots-dock" aria-label="Lego Street Slots Workbench" data-hud>
+    <div class="dock-section">
+      <div class="dock-title-row">
+        <span class="dock-kicker" data-i18n="slots_actions">Street Actions</span>
+        <button id="slots-overview-btn" type="button" class="mini-btn" data-i18n="overview_cam">Overview</button>
+      </div>
+      <div class="action-grid">
+        <button id="btn-empty-all" type="button" data-i18n="empty_all">Empty All</button>
+        <button id="btn-snap-all" type="button" class="accent-btn" data-i18n="snap_all">Snap All</button>
+        <button id="btn-shuffle" type="button" data-i18n="shuffle">Shuffle</button>
+        <button id="btn-export-json" type="button" data-i18n="export_json">Export JSON</button>
+        <button id="slots-roam-btn" type="button" class="span-2" aria-pressed="false" data-i18n="roam">Free Roam (WASD)</button>
+      </div>
+    </div>
+
+    <div class="dock-section">
+      <div class="dock-title-row">
+        <span class="dock-kicker" data-i18n="slots_list_title">3 Street Slots · Click or Drop .glb</span>
+      </div>
+      <div id="slot-cards" class="slot-cards"></div>
+    </div>
+
+    <div id="slot-tweak-panel" class="dock-section tweak-section">
+      <div class="dock-title-row">
+        <span class="dock-kicker" id="tweak-slot-title">24/7 Store Slot</span>
+        <div class="tweak-quick">
+          <button id="btn-autofit" type="button" class="mini-btn accent-btn" data-i18n="auto_fit">Auto-Fit</button>
+          <button id="btn-rot90" type="button" class="mini-btn" data-i18n="rotate_90">Rotate 90°</button>
+        </div>
+      </div>
+
+      <div class="slider-list">
+        <label class="slider-row">
+          <span data-i18n="tweak_rot">Angle</span>
+          <input id="slider-rot" type="range" min="0" max="355" step="5" value="0" />
+          <output id="val-rot">0°</output>
+        </label>
+        <label class="slider-row">
+          <span data-i18n="tweak_x">Offset X</span>
+          <input id="slider-x" type="range" min="-2.5" max="2.5" step="0.05" value="0" />
+          <output id="val-x">0.00m</output>
+        </label>
+        <label class="slider-row">
+          <span data-i18n="tweak_z">Offset Z</span>
+          <input id="slider-z" type="range" min="-2.5" max="2.5" step="0.05" value="0" />
+          <output id="val-z">0.00m</output>
+        </label>
+        <label class="slider-row">
+          <span data-i18n="tweak_scale">Scale</span>
+          <input id="slider-scale" type="range" min="0.4" max="1.6" step="0.02" value="1" />
+          <output id="val-scale">1.00×</output>
+        </label>
+      </div>
+    </div>
+
+    <input id="glb-file-input" type="file" accept=".glb,.gltf" hidden />
+  </aside>
+
+  <!-- Day 1: Asset Inspector Toolbar (preserved 100%) -->
+  <div id="inspector-toolbar" class="hud-toolbar" role="toolbar" aria-label="3D Asset Inspector Controls" data-hud hidden>
     <div role="group" aria-label="3D Modules" class="tool-group">
       <button type="button" data-module="mod_base_street" aria-pressed="true">
         <span data-i18n="mod_street">Base Street</span><small>7.83 MB</small>
@@ -80,6 +158,7 @@
     </div>
   </div>
 
+  <div id="toast" class="toast" hidden role="status" aria-live="polite" data-hud></div>
   <p id="a11y-status" role="status" class="sr-only"></p>
   <script type="module" src="/dist/app.js"></script>
 </body>

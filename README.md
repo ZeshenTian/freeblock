@@ -12,7 +12,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Three.js WebGPU](https://img.shields.io/badge/Three.js-WebGPU%20%2F%20WebGL2-black.svg)](#quick-start)
-[![Current Drop](https://img.shields.io/badge/Release-Day%201%20%C2%B7%20v0.1-brightgreen.svg)](#day-1-v01--todays-drop)
+[![Current Drop](https://img.shields.io/badge/Release-Day%202%20%C2%B7%20v0.1.5-brightgreen.svg)](#day-2-v015--todays-drop)
 [![Watch Teaser](https://img.shields.io/badge/%E2%96%B6%20Watch%2020s%20Teaser-MP4-ff2e63.svg)](https://github.com/ZeshenTian/freeblock/releases/download/v0.1/freeblock-teaser-en.mp4)
 
 </div>
@@ -87,7 +87,7 @@ Every drop lands on its own branch (`day1`, `day2`, ...) and rolls forward into 
 | Day | Status | What Drops | Branch |
 | --- | --- | --- | --- |
 | **Day 1** | ✅ Live | MIT 3D world assets (4 `.glb` modules), browser 3D viewer & `web-3d-world` AI Skill | [`day1`](https://github.com/ZeshenTian/freeblock/tree/day1) |
-| **Day 2** | 🔜 Coming Soon | Modular Lego street slots, hot-swap shop loader & open doorways | — |
+| **Day 2** | ✅ Live | Modular Lego street slots workbench, standalone `slot-loader.js`, procedural Easter Eggs & custom `.glb` auto-fit | [`day2`](https://github.com/ZeshenTian/freeblock/tree/day2) |
 | **Day 3** | 🔜 Coming Soon | One-click WebGPU lookdev pipeline, 5 atmosphere presets & live JSON recipe workbench | — |
 | **Day 4** | 🔜 Coming Soon | Auto 3D floor detection, room scanner & A* walk-grid generator | — |
 | **Day 5** | 🔜 Coming Soon | Curb-tolerant physics walking & one-key Ghost Mode free-fly camera | — |
@@ -127,7 +127,33 @@ Every drop lands on its own branch (`day1`, `day2`, ...) and rolls forward into 
 
 ---
 
-## Day 1 (`v0.1`) — Today's Drop
+## Day 2 (`v0.1.5`) — Today's Drop
+
+**Lego Street Slots Workbench & Standalone `slot-loader.js` · 100% Original MIT License · Zero API Keys Needed**
+
+### What's New in Day 2
+
+1. **Interactive Lego Street Slots Workbench (Default Mode)**
+   - **Holographic Empty Slots**: Clear all slots to reveal glowing cyan wireframe alcoves, corner brackets, and live dimensions (`8.0 × 7.0 × 3.4m`).
+   - **Spin-and-Snap Drop Physics**: Hot-swapping any shop spins the outgoing module out (releasing GPU memory cleanly) and snaps the new module down from above with a spring bounce and landing shockwave pulse.
+   - **Cross-Slot Swapping & 2 Zero-KB Procedural Easter Eggs**: Swap any built-in shop into any slot with automatic scaling, or snap in the **Cyber Cube Gallery** and **Neon Vending Hub** (pure Three.js procedural geometry, `0 KB` external assets).
+   - **Drag & Drop Custom `.glb` Auto-Fit**: Drop any local `.glb` file directly onto the viewport or a slot card—`autoFitToSlot()` automatically grounds (`minY = 0`), centers, and uniformly scales it into the slot. Fine-tune angle/offset/scale and export an updated `street-slots.json`.
+   - **Seamless Mode Switch**: Toggle between **Lego Slots (Day 2)** and **Asset Inspector (Day 1)** anytime from the top pill, or walk right inside any mounted shop with **Free Roam (`WASD`)**.
+
+2. **5-Line Reusable `StreetSlotLoader` ([`client/world/slot-loader.js`](client/world/slot-loader.js))**
+   Drop FreeBlock's Lego street assembly into any Three.js WebGPU / WebGL2 project with zero UI coupling (full spec in [`docs/SLOTS.md`](docs/SLOTS.md)):
+
+   ```js
+   import { StreetSlotLoader } from './client/world/slot-loader.js';
+
+   const slotLoader = new StreetSlotLoader();
+   scene.add(await slotLoader.loadBaseStreet());
+   await slotLoader.mountModule('slot_convenience_store', '/worlds/assets/mercer/mod_convenience_store.glb');
+   ```
+
+---
+
+## Day 1 (`v0.1`) — Foundation Drop
 
 Branch: [`day1`](https://github.com/ZeshenTian/freeblock/tree/day1) · Tag: [`v0.1`](https://github.com/ZeshenTian/freeblock/releases/tag/v0.1) · **100% Original MIT License · Zero API Keys Needed**
 
@@ -168,10 +194,10 @@ npm run dev
 ```
 
 Then open the local URL printed in your terminal (default `localhost:4173`).
-Optional URL params: `?backend=webgl2` to test WebGL2 fallback, `?lang=zh` for Chinese UI.
+Optional URL params: `?mode=slots` (Day 2 default), `?mode=inspector` (Day 1 viewer), `?backend=webgl2` to test WebGL2 fallback, `?lang=zh` for Chinese UI, `?hud=0` for clean recording view.
 
 ---
 
 ## License
 
-All code, documentation, skills, and 3D `.glb` assets in Day 1 (`v0.1`) are released under the [MIT License](LICENSE). See [ASSETS.md](ASSETS.md) for the full asset manifest.
+All code, documentation, skills, and 3D `.glb` assets in Day 1 – Day 2 (`v0.1.5`) are released under the [MIT License](LICENSE). See [ASSETS.md](ASSETS.md) and [docs/SLOTS.md](docs/SLOTS.md) for the asset & slot specifications.

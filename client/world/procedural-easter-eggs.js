@@ -446,6 +446,17 @@ export function createCyberCubeEasterEgg(slotSpec) {
   backWall.position.set(0, floorH + (usableH - floorH) / 2, -depth + pad + 0.08);
   root.add(backWall);
 
+  // Subtle dark interior side panels so no sky leaks through the side alcoves.
+  for (const side of [-1, 1]) {
+    const sidePanel = markShadows(new Mesh(new BoxGeometry(0.1, usableH - floorH, usableD * 0.72), obsidianMat));
+    sidePanel.position.set(
+      side * (usableW / 2 - 0.07),
+      floorH + (usableH - floorH) / 2,
+      -depth + pad + (usableD * 0.72) / 2,
+    );
+    root.add(sidePanel);
+  }
+
   // 4 sleek exhibition corner pillars + top portal frame.
   const pillarW = 0.22;
   const pillarPositions = [

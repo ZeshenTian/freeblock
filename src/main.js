@@ -1,18 +1,25 @@
-// FreeBlock Day 1 (v0.1) — 3D Asset Inspector & Simple Full-Street Free Roam.
-// Uses L0 single-source dispose-assets.js and street-slots.json.
+// FreeBlock Day 2 (v0.1.5) — Lego Street Slots Workbench + Day 1 Asset Inspector.
+// Reuses standalone StreetSlotLoader, procedural easter eggs, disposeModelAssets & street-slots.json.
 import {
   AgXToneMapping,
+  AdditiveBlending,
   BackSide,
+  BoxGeometry,
+  CanvasTexture,
   Color,
   DataTexture,
   DataUtils,
   DirectionalLight,
+  DoubleSide,
+  EdgesGeometry,
   EquirectangularReflectionMapping,
   Float32BufferAttribute,
   FogExp2,
   Group,
   HalfFloatType,
   HemisphereLight,
+  LineBasicMaterial,
+  LineSegments,
   LinearFilter,
   LinearSRGBColorSpace,
   Matrix4,
@@ -22,10 +29,12 @@ import {
   MeshStandardMaterial,
   PCFShadowMap,
   PerspectiveCamera,
+  PlaneGeometry,
   PointLight,
   RepeatWrapping,
   REVISION,
   RGBAFormat,
+  RingGeometry,
   Scene,
   SphereGeometry,
   SRGBColorSpace,
@@ -42,6 +51,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { disposeModelAssets } from '../client/world/dispose-assets.js';
+import { StreetSlotLoader } from '../client/world/slot-loader.js';
+import { EASTER_EGG_CATALOG } from '../client/world/procedural-easter-eggs.js';
 import slotsManifest from '../client/world/mercer/assets/street-slots.json' with { type: 'json' };
 
 const MODULE_CATALOG = {
@@ -82,9 +93,34 @@ const MODULE_CATALOG = {
   },
 };
 
+const SLOT_LABELS = {
+  slot_convenience_store: { en: '24/7 Store Slot', zh: '24/7 便利店槽位', shortEn: '24/7 STORE SLOT' },
+  slot_bank_lobby: { en: 'Bank Lobby Slot', zh: '银行大堂槽位', shortEn: 'BANK LOBBY SLOT' },
+  slot_afterglow_bar: { en: 'Afterglow Bar Slot', zh: '余晖酒馆槽位', shortEn: 'AFTERGLOW SLOT' },
+};
+
+const SLOT_CAMERAS = {
+  overview: { pos: [1.4, 7.2, 18.8], target: [0.6, 2.5, -8.2], fov: 46 },
+  slot_convenience_store: { pos: [3.2, 2.6, 2.6], target: [-10.2, 1.85, -2.5], fov: 44 },
+  slot_bank_lobby: { pos: [4.8, 3.2, -5.2], target: [-10.6, 2.5, -12.0], fov: 45 },
+  slot_afterglow_bar: { pos: [-3.4, 2.6, 2.8], target: [10.4, 1.85, -2.75], fov: 44 },
+};
+
+const SLOT_PRESETS = [
+  { id: 'empty', type: 'empty', labelEn: 'Empty (Hologram)', labelZh: '空槽位（全息框）' },
+  { id: 'mod_convenience_store', type: 'glb', url: MODULE_CATALOG.mod_convenience_store.url, labelEn: '24/7 Store', labelZh: '24/7 便利店' },
+  { id: 'mod_bank_lobby', type: 'glb', url: MODULE_CATALOG.mod_bank_lobby.url, labelEn: 'Bank Lobby', labelZh: '银行大堂' },
+  { id: 'mod_afterglow_bar', type: 'glb', url: MODULE_CATALOG.mod_afterglow_bar.url, labelEn: 'Afterglow Bar', labelZh: '余晖酒馆' },
+  { id: 'egg_cyber_cube', type: 'egg', labelEn: EASTER_EGG_CATALOG.egg_cyber_cube.labelEn, labelZh: EASTER_EGG_CATALOG.egg_cyber_cube.labelZh },
+  { id: 'egg_vending_hub', type: 'egg', labelEn: EASTER_EGG_CATALOG.egg_vending_hub.labelEn, labelZh: EASTER_EGG_CATALOG.egg_vending_hub.labelZh },
+];
+
 const I18N = {
   en: {
-    subtitle: '4 Modular Blender-to-WebGPU Architectural GLBs (16.63 MB) · Orbit & Free Roam',
+    subtitle_slots: 'Lego Street Slots · Hot-Swap Shops, Procedural Easter Eggs & Custom .glb Auto-Fit',
+    subtitle_inspector: '4 Modular Blender-to-WebGPU Architectural GLBs (16.63 MB) · Orbit & Free Roam',
+    mode_slots: 'Lego Slots (Day 2)',
+    mode_inspector: 'Asset Inspector (Day 1)',
     size: 'Size',
     triangles: 'Triangles',
     meshes: 'Meshes',
@@ -101,9 +137,33 @@ const I18N = {
     turntable: 'Turntable',
     reset_cam: 'Reset View',
     loading: 'Loading 3D module…',
+    slots_actions: 'Street Actions',
+    overview_cam: 'Overview',
+    empty_all: 'Empty All',
+    snap_all: 'Snap All',
+    shuffle: 'Shuffle',
+    export_json: 'Export JSON',
+    slots_list_title: '3 Street Slots · Click or Drop .glb',
+    auto_fit: 'Auto-Fit',
+    rotate_90: 'Rotate 90°',
+    tweak_rot: 'Angle',
+    tweak_x: 'Offset X',
+    tweak_z: 'Offset Z',
+    tweak_scale: 'Scale',
+    drop_title: 'Drop .glb to snap into selected slot',
+    upload_glb: 'GLB…',
+    empty_badge: 'Empty',
+    egg_cube_short: 'Cyber Cube',
+    egg_vend_short: 'Vending Hub',
+    toast_exported: 'Exported street-slots.json',
+    toast_fitted: 'Auto-fitted to slot bounds',
+    toast_invalid_file: 'Please drop a .glb or .gltf file',
   },
   zh: {
-    subtitle: '4 个原创 MIT 模块化街区与室内 GLB 资产（16.63 MB）· 环绕检视与简易漫游',
+    subtitle_slots: '乐高街区槽位工作台 · 热插拔店铺、程序化彩蛋与自定义 .glb 自动贴合',
+    subtitle_inspector: '4 个原创 MIT 模块化街区与室内 GLB 资产（16.63 MB）· 环绕检视与简易漫游',
+    mode_slots: '乐高槽位 (Day 2)',
+    mode_inspector: '资产检视 (Day 1)',
     size: '体积',
     triangles: '三角面',
     meshes: '网格数',
@@ -120,6 +180,27 @@ const I18N = {
     turntable: '自动环绕',
     reset_cam: '重置视角',
     loading: '正在加载 3D 模块…',
+    slots_actions: '全街快捷操作',
+    overview_cam: '全景视角',
+    empty_all: '清空全部',
+    snap_all: '一键全街拼装',
+    shuffle: '随机混搭',
+    export_json: '导出 street-slots.json',
+    slots_list_title: '3 个店铺槽位 · 点按切换或拖入 .glb',
+    auto_fit: '自动适应槽位',
+    rotate_90: '旋转 90°',
+    tweak_rot: '角度',
+    tweak_x: '左右 X',
+    tweak_z: '前后 Z',
+    tweak_scale: '缩放',
+    drop_title: '松开鼠标即可自动对齐装入当前槽位',
+    upload_glb: '导入 GLB',
+    empty_badge: '空槽位',
+    egg_cube_short: '赛博魔方',
+    egg_vend_short: '贩卖机站',
+    toast_exported: '已导出 street-slots.json',
+    toast_fitted: '已按槽位尺寸自动居中贴地对齐',
+    toast_invalid_file: '请拖入 .glb 或 .gltf 模型文件',
   },
 };
 
@@ -359,7 +440,7 @@ function measureModelStats(root) {
   let meshes = 0;
   const materials = new Set();
   root.traverse(node => {
-    if (!node.isMesh || !node.visible) return;
+    if (!node.isMesh || !node.visible || node.userData.__ignoreStats) return;
     meshes++;
     const geom = node.geometry;
     if (geom?.index) triangles += geom.index.count / 3;
@@ -367,6 +448,196 @@ function measureModelStats(root) {
     for (const mat of [].concat(node.material || [])) materials.add(mat);
   });
   return { triangles: Math.round(triangles), meshes, materials: materials.size };
+}
+
+// Build a crisp glowing cyan holographic wireframe + corner brackets + dimension sign for an empty slot.
+function buildSlotHologram(spec) {
+  const { width, depth, height } = spec.dimensions;
+  const group = new Group();
+  group.name = `hologram_${spec.id}`;
+  group.userData.__ignoreStats = true;
+
+  const markIgnore = obj => {
+    obj.userData.__ignoreStats = true;
+    return obj;
+  };
+
+  // Semi-transparent holographic volume shell.
+  const shellGeo = new BoxGeometry(width - 0.06, height - 0.06, depth - 0.06);
+  const shellMat = new MeshBasicMaterial({
+    color: 0x22f3e6,
+    transparent: true,
+    opacity: 0.11,
+    side: DoubleSide,
+    depthWrite: false,
+  });
+  const shell = markIgnore(new Mesh(shellGeo, shellMat));
+  shell.position.set(0, height / 2, -depth / 2);
+  group.add(shell);
+
+  // Crisp glowing wireframe edges + thicker 3D edge beams so 1080p renders look sharp on Metal/WebGPU.
+  const lineMat = new LineBasicMaterial({ color: 0x5ffcf2, transparent: true, opacity: 0.85 });
+  const edges = markIgnore(new LineSegments(new EdgesGeometry(shellGeo), lineMat));
+  edges.position.copy(shell.position);
+  group.add(edges);
+
+  const beamMat = new MeshBasicMaterial({
+    color: 0x4bf8ec,
+    transparent: true,
+    opacity: 0.88,
+    blending: AdditiveBlending,
+    depthWrite: false,
+  });
+  const hw = width / 2 - 0.04;
+  const hh = height - 0.04;
+  const hd = depth - 0.04;
+  const beamT = 0.045;
+
+  // Front face & perimeter glowing rails.
+  const railW = new BoxGeometry(width - 0.06, beamT, beamT);
+  for (const [y, z] of [[0.03, -0.04], [hh, -0.04], [0.03, -hd], [hh, -hd]]) {
+    const m = markIgnore(new Mesh(railW, beamMat));
+    m.position.set(0, y, z);
+    group.add(m);
+  }
+  const railH = new BoxGeometry(beamT, height - 0.06, beamT);
+  for (const [x, z] of [[-hw, -0.04], [hw, -0.04], [-hw, -hd], [hw, -hd]]) {
+    const m = markIgnore(new Mesh(railH, beamMat));
+    m.position.set(x, height / 2, z);
+    group.add(m);
+  }
+  const railD = new BoxGeometry(beamT, beamT, depth - 0.06);
+  for (const [x, y] of [[-hw, 0.03], [hw, 0.03], [-hw, hh], [hw, hh]]) {
+    const m = markIgnore(new Mesh(railD, beamMat));
+    m.position.set(x, y, -depth / 2);
+    group.add(m);
+  }
+
+  // 8 bright highlight corner L-brackets.
+  const bracketMat = new MeshBasicMaterial({
+    color: 0xb8fffb,
+    transparent: true,
+    opacity: 0.96,
+    blending: AdditiveBlending,
+    depthWrite: false,
+  });
+  const bLen = Math.min(0.75, width * 0.11, height * 0.22);
+  const bThick = 0.095;
+  const bxGeo = new BoxGeometry(bLen, bThick, bThick);
+  const byGeo = new BoxGeometry(bThick, bLen, bThick);
+  const bzGeo = new BoxGeometry(bThick, bThick, bLen);
+
+  for (const sx of [-1, 1]) {
+    for (const sy of [0, 1]) {
+      for (const sz of [0, 1]) {
+        const cx = sx * hw;
+        const cy = sy === 0 ? 0.05 : hh;
+        const cz = sz === 0 ? -0.05 : -hd;
+        const dirY = sy === 0 ? 1 : -1;
+        const dirZ = sz === 0 ? -1 : 1;
+
+        const mx = markIgnore(new Mesh(bxGeo, bracketMat));
+        mx.position.set(cx - sx * (bLen / 2), cy, cz);
+        group.add(mx);
+
+        const my = markIgnore(new Mesh(byGeo, bracketMat));
+        my.position.set(cx, cy + dirY * (bLen / 2), cz);
+        group.add(my);
+
+        const mz = markIgnore(new Mesh(bzGeo, bracketMat));
+        mz.position.set(cx, cy, cz + dirZ * (bLen / 2));
+        group.add(mz);
+      }
+    }
+  }
+
+  // Glowing floor grid pad inside the slot.
+  const padGeo = new PlaneGeometry(width - 0.24, depth - 0.24);
+  const padMat = new MeshBasicMaterial({
+    color: 0x26f5e6,
+    transparent: true,
+    opacity: 0.16,
+    side: DoubleSide,
+    depthWrite: false,
+  });
+  const pad = markIgnore(new Mesh(padGeo, padMat));
+  pad.rotation.x = -Math.PI / 2;
+  pad.position.set(0, 0.035, -depth / 2);
+  group.add(pad);
+
+  // Floating holographic dimension label facing street (+Z).
+  const canvas = document.createElement('canvas');
+  canvas.width = 768;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = 'rgba(7, 16, 26, 0.78)';
+    ctx.fillRect(10, 10, 748, 236);
+    ctx.strokeStyle = '#49f8eb';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(10, 10, 748, 236);
+
+    const shortLabel = SLOT_LABELS[spec.id]?.shortEn || spec.id.toUpperCase();
+    ctx.font = '800 50px system-ui, -apple-system, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#dffffc';
+    ctx.fillText(shortLabel, 384, 86);
+
+    ctx.font = '700 44px ui-monospace, SFMono-Regular, monospace';
+    ctx.fillStyle = '#49f8eb';
+    ctx.fillText(`${width.toFixed(1)} × ${depth.toFixed(1)} × ${height.toFixed(1)}m`, 384, 168);
+  }
+  const badgeTex = new CanvasTexture(canvas);
+  badgeTex.colorSpace = SRGBColorSpace;
+  const badgeW = Math.min(width * 0.62, 4.6);
+  const badgeH = badgeW / 3;
+  const badgeMat = new MeshBasicMaterial({
+    map: badgeTex,
+    transparent: true,
+    opacity: 0.94,
+    side: DoubleSide,
+    depthWrite: false,
+  });
+  const badge = markIgnore(new Mesh(new PlaneGeometry(badgeW, badgeH), badgeMat));
+  badge.position.set(0, Math.min(height * 0.56, 2.35), -0.14);
+  group.add(badge);
+
+  // Soft cyan hologram spill light when slot is open.
+  const holoLight = new PointLight(0x2ef2e8, 5.5, 11, 1.8);
+  holoLight.position.set(0, height * 0.5, -depth * 0.35);
+  group.add(holoLight);
+
+  group.userData.updatePulse = (elapsed, selected) => {
+    const wave = 0.5 + 0.5 * Math.sin(elapsed * 3.1);
+    const boost = selected ? 1.32 : 1.0;
+    shellMat.opacity = (0.08 + wave * 0.085) * boost;
+    beamMat.opacity = Math.min(1, (0.68 + wave * 0.28) * boost);
+    padMat.opacity = (0.12 + wave * 0.1) * boost;
+    badge.position.y = Math.min(height * 0.56, 2.35) + Math.sin(elapsed * 2.2) * 0.07;
+    holoLight.intensity = (4.2 + wave * 3.0) * boost;
+  };
+
+  return group;
+}
+
+function easeOutCubic(t) {
+  return 1 - Math.pow(1 - t, 3);
+}
+
+function easeInOutCubic(t) {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+// Damped spring overshoot curve for crisp "snap-click" Lego landing feel.
+function springLandingY(t) {
+  if (t >= 1) return 0;
+  if (t < 0.58) {
+    const u = t / 0.58;
+    return (1 - u * u * u);
+  }
+  const b = (t - 0.58) / 0.42;
+  return Math.abs(Math.sin(b * Math.PI * 1.5)) * 0.13 * (1 - b);
 }
 
 async function main() {
@@ -381,20 +652,50 @@ async function main() {
   const statMeshes = document.getElementById('stat-meshes');
   const statMats = document.getElementById('stat-mats');
   const statusEl = document.getElementById('a11y-status');
+  const toastEl = document.getElementById('toast');
+  const slotsWorkbench = document.getElementById('slots-workbench');
+  const inspectorToolbar = document.getElementById('inspector-toolbar');
+  const slotCardsEl = document.getElementById('slot-cards');
+  const dropOverlay = document.getElementById('drop-overlay');
+  const dropTargetLabel = document.getElementById('drop-target-label');
+  const fileInput = document.getElementById('glb-file-input');
+  const tweakSlotTitle = document.getElementById('tweak-slot-title');
+  const sliderRot = document.getElementById('slider-rot');
+  const sliderX = document.getElementById('slider-x');
+  const sliderZ = document.getElementById('slider-z');
+  const sliderScale = document.getElementById('slider-scale');
+  const valRot = document.getElementById('val-rot');
+  const valX = document.getElementById('val-x');
+  const valZ = document.getElementById('val-z');
+  const valScale = document.getElementById('val-scale');
 
   let currentLang = params.get('lang') === 'zh' ? 'zh' : 'en';
-  function applyLanguage(lang) {
-    currentLang = lang === 'zh' ? 'zh' : 'en';
-    document.documentElement.lang = currentLang;
-    const dict = I18N[currentLang];
-    document.getElementById('subtitle-text').textContent = dict.subtitle;
-    document.getElementById('loading-label').textContent = dict.loading;
-    document.querySelectorAll('[data-i18n]').forEach(el => {
-      const key = el.dataset.i18n;
-      if (dict[key]) el.textContent = dict[key];
-    });
+  const requestedMode = params.get('mode');
+  let appMode = requestedMode === 'inspector' || (!requestedMode && params.has('module'))
+    ? 'inspector'
+    : 'slots';
+
+  function t(key) {
+    return I18N[currentLang]?.[key] || I18N.en[key] || key;
   }
-  applyLanguage(currentLang);
+
+  let toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toastEl.hidden = true; }, 2200);
+  }
+
+  function getSlotDisplayName(slotId) {
+    return SLOT_LABELS[slotId]?.[currentLang] || slotId;
+  }
+
+  function getPresetLabel(presetId) {
+    const found = SLOT_PRESETS.find(p => p.id === presetId);
+    if (!found) return presetId;
+    return currentLang === 'zh' ? found.labelZh : found.labelEn;
+  }
 
   const forceWebGL = params.get('backend') === 'webgl2';
   const { canvas, renderer, backend } = await initRenderer(initialCanvas, forceWebGL);
@@ -447,14 +748,309 @@ async function main() {
   const clayMat = new MeshStandardMaterial({ color: 0xd9dee6, roughness: 0.85, metalness: 0.05 });
   const wireMat = new MeshBasicMaterial({ color: 0x49d4c3, wireframe: true });
 
+  // Shared helper to prepare any loaded/created GLB object for WebGPU lighting & walk-in doors.
+  function prepareStreetObject(root, { moduleId, isBaseStreet = false, storeOriginalMats = null }) {
+    const applyDerivatives = useDerivativeNormals && isBaseStreet;
+    const materialCache = new WeakMap();
+    root.traverse(node => {
+      if (!node.isMesh) return;
+      const mats = [].concat(node.material).map(m => {
+        if (!materialCache.has(m)) materialCache.set(m, upgradeWebGpuNormalMaterial(m, applyDerivatives));
+        return materialCache.get(m);
+      });
+      const resolved = Array.isArray(node.material) ? mats : mats[0];
+      node.material = resolved;
+      if (storeOriginalMats) storeOriginalMats.set(node, resolved);
+      node.castShadow = true;
+      node.receiveShadow = true;
+    });
+    if (moduleId) {
+      openModuleDoors(moduleId, root);
+      if (!root.userData.__interiorLightsAdded && MODULE_INTERIOR_LIGHTS[moduleId]) {
+        for (const [pos, hex, intensity, distance] of MODULE_INTERIOR_LIGHTS[moduleId]) {
+          const pt = new PointLight(hex, intensity, distance, 1.7);
+          pt.position.fromArray(pos);
+          root.add(pt);
+        }
+        root.userData.__interiorLightsAdded = true;
+      }
+    }
+  }
+
+  // =========================================================================
+  // Day 1 Asset Inspector State & Scene Group
+  // =========================================================================
   const moduleCache = new Map();
   const originalMats = new Map();
-  const displayGroup = new Group();
-  scene.add(displayGroup);
+  const inspectorGroup = new Group();
+  inspectorGroup.name = 'day1_inspector_group';
+  inspectorGroup.visible = false;
+  scene.add(inspectorGroup);
 
   let activeModuleId = 'mod_base_street';
   let activeShade = 'lit';
   let turntable = false;
+  let selectModuleToken = 0;
+
+  // =========================================================================
+  // Day 2 Lego Street Slots State, Loader, Holograms & Animations
+  // =========================================================================
+  let slotsInitialized = false;
+  let selectedSlotId = 'slot_convenience_store';
+  let pendingUploadSlotId = 'slot_convenience_store';
+
+  const slotHolograms = new Map();
+  const activeLandingAnims = new Map(); // slotId -> { elapsed, duration, animGroup, pulseFired, anchor, spec }
+  const activeExitAnims = []; // { slotId, holder, elapsed, duration, dispose }
+  const activePulseRings = []; // { mesh, mat, elapsed, duration, maxScale }
+
+  const slotLoader = new StreetSlotLoader({
+    manifest: slotsManifest,
+    gltfLoader: loader,
+    emptyDisplay: 'hologram',
+    onPrepareObject(obj, ctx) {
+      prepareStreetObject(obj, {
+        moduleId: ctx.moduleId,
+        isBaseStreet: ctx.kind === 'base_street',
+      });
+    },
+    onChange() {
+      syncSlotsUI();
+      updateSlotsStats();
+      sun.shadow.needsUpdate = true;
+    },
+  });
+  slotLoader.rootGroup.visible = false;
+  scene.add(slotLoader.rootGroup);
+
+  function spawnLandingPulse(anchor, spec) {
+    const radius = Math.max(spec.dimensions.width, spec.dimensions.depth) * 0.42;
+    const ringGeo = new RingGeometry(radius * 0.72, radius, 48);
+    const ringMat = new MeshBasicMaterial({
+      color: 0x38f8e8,
+      transparent: true,
+      opacity: 0.92,
+      side: DoubleSide,
+      blending: AdditiveBlending,
+      depthWrite: false,
+    });
+    const ring = new Mesh(ringGeo, ringMat);
+    ring.userData.__ignoreStats = true;
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.set(0, 0.08, -spec.dimensions.depth / 2);
+    ring.scale.setScalar(0.3);
+    anchor.add(ring);
+    activePulseRings.push({ mesh: ring, mat: ringMat, elapsed: 0, duration: 0.56, maxScale: 1.65 });
+  }
+
+  function flushExitAnimsForSlot(slotId) {
+    for (let i = activeExitAnims.length - 1; i >= 0; i--) {
+      if (activeExitAnims[i].slotId === slotId) {
+        const ex = activeExitAnims[i];
+        ex.holder.parent?.remove(ex.holder);
+        ex.dispose();
+        activeExitAnims.splice(i, 1);
+      }
+    }
+  }
+
+  function startExitAnimation({ slotId, object, dispose, pivotGroup }, animate) {
+    flushExitAnimsForSlot(slotId);
+    if (!animate) {
+      dispose();
+      return;
+    }
+    const spec = slotLoader.getSlotState(slotId).spec;
+    const holder = new Group();
+    holder.name = `exit_anim_${slotId}`;
+    const innerOffset = new Group();
+    innerOffset.position.set(0, 0, spec.dimensions.depth / 2);
+    innerOffset.add(object);
+    holder.add(innerOffset);
+    pivotGroup.add(holder);
+    activeExitAnims.push({ slotId, holder, elapsed: 0, duration: 0.38, dispose });
+  }
+
+  function startLandingAnimation(slotId, animate) {
+    const st = slotLoader.getSlotState(slotId);
+    const animGroup = st.animGroup;
+    if (!animate) {
+      activeLandingAnims.delete(slotId);
+      animGroup.position.set(0, 0, 0);
+      animGroup.rotation.set(0, 0, 0);
+      animGroup.scale.setScalar(1);
+      return;
+    }
+    animGroup.position.set(0, 4.8, 0);
+    animGroup.rotation.set(0, Math.PI * 1.5, 0);
+    animGroup.scale.setScalar(0.84);
+    activeLandingAnims.set(slotId, {
+      elapsed: 0,
+      duration: 0.68,
+      animGroup,
+      pulseFired: false,
+      anchor: st.anchor,
+      spec: st.spec,
+    });
+  }
+
+  function syncHologramVisibility() {
+    if (!slotsInitialized) return;
+    for (const st of slotLoader.getSlots()) {
+      const holo = slotHolograms.get(st.slotId);
+      if (holo) holo.visible = !st.mounted;
+    }
+  }
+
+  async function initSlotsWorld({ startEmpty = false } = {}) {
+    if (slotsInitialized) return;
+    loadingPanel.hidden = false;
+    progressEl.value = 18;
+    pctEl.textContent = '18%';
+
+    await slotLoader.loadBaseStreet();
+    progressEl.value = 52;
+    pctEl.textContent = '52%';
+
+    for (const st of slotLoader.getSlots()) {
+      const holo = buildSlotHologram(st.spec);
+      holo.visible = true;
+      st.anchor.add(holo);
+      slotHolograms.set(st.slotId, holo);
+    }
+
+    slotsInitialized = true;
+    if (!startEmpty) {
+      const slots = slotLoader.getSlots();
+      for (let i = 0; i < slots.length; i++) {
+        const s = slots[i];
+        await slotLoader.mountModule(s.slotId, s.spec.moduleUrl, {
+          moduleId: s.spec.moduleId,
+          label: getPresetLabel(s.spec.moduleId),
+          autoFit: false,
+        });
+        const pct = Math.round(52 + ((i + 1) / slots.length) * 48);
+        progressEl.value = pct;
+        pctEl.textContent = `${pct}%`;
+      }
+    } else {
+      progressEl.value = 100;
+      pctEl.textContent = '100%';
+    }
+
+    syncHologramVisibility();
+    syncSlotsUI();
+    updateSlotsStats();
+    sun.shadow.needsUpdate = true;
+    loadingPanel.hidden = true;
+  }
+
+  async function mountSlotPreset(slotId, presetId, { animate = true } = {}) {
+    if (!slotsInitialized) await initSlotsWorld({ startEmpty: true });
+    const onDetach = info => startExitAnimation(info, animate);
+
+    if (presetId === 'empty') {
+      activeLandingAnims.delete(slotId);
+      const st = slotLoader.unmountSlot(slotId, { onDetach, restoreProxy: false });
+      st.animGroup.position.set(0, 0, 0);
+      st.animGroup.rotation.set(0, 0, 0);
+      st.animGroup.scale.setScalar(1);
+      syncHologramVisibility();
+      return st;
+    }
+
+    const preset = SLOT_PRESETS.find(p => p.id === presetId);
+    if (!preset) throw new RangeError(`Unknown slot preset: ${presetId}`);
+
+    let state;
+    if (preset.type === 'glb') {
+      const spec = slotLoader.getSlotState(slotId).spec;
+      const isNative = preset.id === spec.moduleId;
+      state = await slotLoader.mountModule(slotId, preset.url, {
+        moduleId: preset.id,
+        label: getPresetLabel(preset.id),
+        autoFit: !isNative,
+        alignZ: isNative ? 'center' : 'front',
+        onDetach,
+      });
+    } else if (preset.type === 'egg') {
+      const egg = EASTER_EGG_CATALOG[preset.id];
+      state = await slotLoader.mountModule(slotId, egg.create, {
+        moduleId: egg.id,
+        label: currentLang === 'zh' ? egg.labelZh : egg.labelEn,
+        autoFit: false,
+        onDetach,
+      });
+    }
+
+    syncHologramVisibility();
+    startLandingAnimation(slotId, animate);
+    return state;
+  }
+
+  async function mountCustomFile(slotId, file, { animate = true } = {}) {
+    if (!slotsInitialized) await initSlotsWorld({ startEmpty: true });
+    if (!file || !/\.(glb|gltf)$/i.test(file.name || '')) {
+      showToast(t('toast_invalid_file'));
+      return null;
+    }
+    const onDetach = info => startExitAnimation(info, animate);
+    const state = await slotLoader.mountModule(slotId, file, {
+      autoFit: true,
+      alignZ: 'center',
+      onDetach,
+    });
+    syncHologramVisibility();
+    startLandingAnimation(slotId, animate);
+    showToast(`${file.name} → ${getSlotDisplayName(slotId)}`);
+    return state;
+  }
+
+  async function emptyAllSlots({ animate = true } = {}) {
+    if (!slotsInitialized) await initSlotsWorld({ startEmpty: true });
+    for (const st of slotLoader.getSlots()) {
+      await mountSlotPreset(st.slotId, 'empty', { animate });
+    }
+  }
+
+  async function snapAllNative({ animate = true } = {}) {
+    if (!slotsInitialized) await initSlotsWorld({ startEmpty: true });
+    for (const st of slotLoader.getSlots()) {
+      await mountSlotPreset(st.slotId, st.spec.moduleId, { animate });
+    }
+  }
+
+  async function shuffleSlots({ animate = true } = {}) {
+    if (!slotsInitialized) await initSlotsWorld({ startEmpty: true });
+    const pool = ['mod_convenience_store', 'mod_bank_lobby', 'mod_afterglow_bar', 'egg_cyber_cube', 'egg_vending_hub'];
+    const used = new Set();
+    for (const st of slotLoader.getSlots()) {
+      const choices = pool.filter(id => id !== st.moduleId && !used.has(id));
+      const pick = choices[Math.floor(Math.random() * choices.length)] || pool[0];
+      used.add(pick);
+      await mountSlotPreset(st.slotId, pick, { animate });
+    }
+  }
+
+  function downloadExportManifest() {
+    const manifestObj = slotLoader.exportManifest();
+    const jsonText = JSON.stringify(manifestObj, null, 2);
+    const blob = new Blob([jsonText], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'street-slots.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(t('toast_exported'));
+    return manifestObj;
+  }
+
+  // =========================================================================
+  // Smooth Camera Easing & Free Roam State
+  // =========================================================================
   let freeRoam = false;
   let manualCamera = false;
   let roamYaw = 0;
@@ -463,6 +1059,189 @@ async function main() {
   let lastPointer = { x: 0, y: 0 };
   const keys = new Set();
 
+  let cameraTween = null; // { fromPos, toPos, fromTarget, toTarget, fromFov, toFov, elapsed, duration }
+
+  function easeCameraTo({ pos, target, fov = 46 }, { instant = false, duration = 0.65 } = {}) {
+    manualCamera = false;
+    if (freeRoam) setFreeRoam(false);
+    controls.enabled = true;
+    if (instant) {
+      cameraTween = null;
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+      camera.position.fromArray(pos);
+      controls.target.fromArray(target);
+      camera.lookAt(controls.target);
+      controls.update();
+      return;
+    }
+    cameraTween = {
+      fromPos: camera.position.clone(),
+      toPos: new Vector3().fromArray(pos),
+      fromTarget: controls.target.clone(),
+      toTarget: new Vector3().fromArray(target),
+      fromFov: camera.fov,
+      toFov: fov,
+      elapsed: 0,
+      duration,
+    };
+  }
+
+  function focusSlot(slotId, instant = false) {
+    selectedSlotId = slotId;
+    syncSlotsUI();
+    const camCfg = SLOT_CAMERAS[slotId] || SLOT_CAMERAS.overview;
+    easeCameraTo(camCfg, { instant });
+  }
+
+  function focusOverview(instant = false) {
+    easeCameraTo(SLOT_CAMERAS.overview, { instant });
+  }
+
+  // =========================================================================
+  // Workbench UI Rendering & Event Sync
+  // =========================================================================
+  function syncTweakPanel() {
+    if (!slotsInitialized) return;
+    const st = slotLoader.getSlotState(selectedSlotId);
+    tweakSlotTitle.textContent = getSlotDisplayName(selectedSlotId);
+    const { rotYDeg, offsetX, offsetZ, scaleMultiplier } = st.transform;
+    sliderRot.value = String(Math.round(rotYDeg));
+    sliderX.value = offsetX.toFixed(2);
+    sliderZ.value = offsetZ.toFixed(2);
+    sliderScale.value = scaleMultiplier.toFixed(2);
+    valRot.textContent = `${Math.round(rotYDeg)}°`;
+    valX.textContent = `${offsetX.toFixed(2)}m`;
+    valZ.textContent = `${offsetZ.toFixed(2)}m`;
+    valScale.textContent = `${scaleMultiplier.toFixed(2)}×`;
+    dropTargetLabel.textContent = getSlotDisplayName(selectedSlotId);
+  }
+
+  function syncSlotsUI() {
+    if (!slotsInitialized) return;
+    const slots = slotLoader.getSlots();
+    slotCardsEl.innerHTML = '';
+
+    for (const st of slots) {
+      const card = document.createElement('div');
+      card.className = `slot-card${st.slotId === selectedSlotId ? ' is-selected' : ''}`;
+      card.dataset.slotCard = st.slotId;
+
+      const dims = st.spec.dimensions;
+      const head = document.createElement('div');
+      head.className = 'slot-card-head';
+      head.addEventListener('click', () => focusSlot(st.slotId));
+
+      const left = document.createElement('div');
+      const title = document.createElement('div');
+      title.className = 'slot-card-name';
+      title.textContent = getSlotDisplayName(st.slotId);
+      const dimsEl = document.createElement('div');
+      dimsEl.className = 'slot-card-dims';
+      dimsEl.textContent = `${dims.width.toFixed(1)} × ${dims.depth.toFixed(1)} × ${dims.height.toFixed(1)}m`;
+      left.append(title, dimsEl);
+
+      const badge = document.createElement('span');
+      badge.className = `slot-status-pill${st.mounted ? '' : ' is-empty'}`;
+      badge.textContent = st.mounted ? (getPresetLabel(st.moduleId) || st.label || st.moduleId) : t('empty_badge');
+      head.append(left, badge);
+
+      const ctrlRow = document.createElement('div');
+      ctrlRow.className = 'slot-controls-row';
+
+      const select = document.createElement('select');
+      select.className = 'slot-select';
+      select.setAttribute('aria-label', getSlotDisplayName(st.slotId));
+      for (const preset of SLOT_PRESETS) {
+        const opt = document.createElement('option');
+        opt.value = preset.id;
+        opt.textContent = currentLang === 'zh' ? preset.labelZh : preset.labelEn;
+        select.appendChild(opt);
+      }
+      if (st.mounted && !SLOT_PRESETS.some(p => p.id === st.moduleId)) {
+        const customOpt = document.createElement('option');
+        customOpt.value = st.moduleId;
+        customOpt.textContent = `GLB: ${st.label || st.moduleId}`;
+        select.appendChild(customOpt);
+      }
+      select.value = st.mounted ? st.moduleId : 'empty';
+      select.addEventListener('change', () => {
+        selectedSlotId = st.slotId;
+        void mountSlotPreset(st.slotId, select.value, { animate: true });
+      });
+
+      const uploadBtn = document.createElement('button');
+      uploadBtn.type = 'button';
+      uploadBtn.className = 'mini-btn';
+      uploadBtn.textContent = t('upload_glb');
+      uploadBtn.addEventListener('click', () => {
+        selectedSlotId = st.slotId;
+        pendingUploadSlotId = st.slotId;
+        fileInput.value = '';
+        fileInput.click();
+      });
+      ctrlRow.append(select, uploadBtn);
+
+      const quickRow = document.createElement('div');
+      quickRow.className = 'slot-quick-row';
+      const quickDefs = [
+        { id: st.spec.moduleId, label: currentLang === 'zh' ? '原装' : 'Native' },
+        { id: 'egg_cyber_cube', label: t('egg_cube_short') },
+        { id: 'egg_vending_hub', label: t('egg_vend_short') },
+        { id: 'empty', label: t('empty_badge') },
+      ];
+      for (const q of quickDefs) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = q.label;
+        const active = (q.id === 'empty' && !st.mounted) || (st.mounted && st.moduleId === q.id);
+        b.setAttribute('aria-pressed', String(active));
+        b.addEventListener('click', () => {
+          selectedSlotId = st.slotId;
+          void mountSlotPreset(st.slotId, q.id, { animate: true });
+        });
+        quickRow.appendChild(b);
+      }
+
+      // Per-card drag & drop support.
+      card.addEventListener('dragover', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        card.classList.add('is-dragover');
+      });
+      card.addEventListener('dragleave', () => card.classList.remove('is-dragover'));
+      card.addEventListener('drop', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        card.classList.remove('is-dragover');
+        dropOverlay.hidden = true;
+        const file = e.dataTransfer?.files?.[0];
+        if (file) {
+          selectedSlotId = st.slotId;
+          void mountCustomFile(st.slotId, file, { animate: true });
+        }
+      });
+
+      card.append(head, ctrlRow, quickRow);
+      slotCardsEl.appendChild(card);
+    }
+    syncTweakPanel();
+  }
+
+  function updateSlotsStats() {
+    if (appMode !== 'slots' || !slotsInitialized) return;
+    const stats = measureModelStats(slotLoader.rootGroup);
+    const mountedCount = slotLoader.getSlots().filter(s => s.mounted).length;
+    statFile.textContent = `street-slots.json (${mountedCount}/3)`;
+    statSize.textContent = '16.63 MB';
+    statTris.textContent = stats.triangles.toLocaleString('en-US');
+    statMeshes.textContent = String(stats.meshes);
+    statMats.textContent = String(stats.materials);
+  }
+
+  // =========================================================================
+  // Day 1 Inspector Functions (Preserved intact)
+  // =========================================================================
   async function loadSingleModule(modId) {
     if (moduleCache.has(modId)) return moduleCache.get(modId);
     const meta = MODULE_CATALOG[modId];
@@ -473,26 +1252,11 @@ async function main() {
     const root = new Group();
     root.name = `inspect_${modId}`;
     root.add(gltf.scene);
-    const applyDerivatives = useDerivativeNormals && modId === 'mod_base_street';
-    const materialCache = new WeakMap();
-    root.traverse(node => {
-      if (!node.isMesh) return;
-      const mats = [].concat(node.material).map(m => {
-        if (!materialCache.has(m)) materialCache.set(m, upgradeWebGpuNormalMaterial(m, applyDerivatives));
-        return materialCache.get(m);
-      });
-      const resolved = Array.isArray(node.material) ? mats : mats[0];
-      node.material = resolved;
-      originalMats.set(node, resolved);
-      node.castShadow = true;
-      node.receiveShadow = true;
+    prepareStreetObject(root, {
+      moduleId: modId,
+      isBaseStreet: modId === 'mod_base_street',
+      storeOriginalMats: originalMats,
     });
-    openModuleDoors(modId, root);
-    for (const [pos, hex, intensity, distance] of MODULE_INTERIOR_LIGHTS[modId] || []) {
-      const pt = new PointLight(hex, intensity, distance, 1.7);
-      pt.position.fromArray(pos);
-      root.add(pt);
-    }
     const entry = { id: modId, root, scenes: gltf.scenes };
     moduleCache.set(modId, entry);
     return entry;
@@ -500,7 +1264,7 @@ async function main() {
 
   function applyShading(shade) {
     activeShade = shade;
-    displayGroup.traverse(node => {
+    inspectorGroup.traverse(node => {
       if (!node.isMesh) return;
       if (shade === 'clay') node.material = clayMat;
       else if (shade === 'wireframe') node.material = wireMat;
@@ -513,6 +1277,7 @@ async function main() {
 
   function setFreeRoam(enabled) {
     manualCamera = false;
+    cameraTween = null;
     freeRoam = Boolean(enabled);
     controls.enabled = !freeRoam;
     if (freeRoam) {
@@ -524,10 +1289,12 @@ async function main() {
       camera.rotation.set(roamPitch, roamYaw, 0, 'YXZ');
     }
     document.getElementById('roam-btn').setAttribute('aria-pressed', String(freeRoam));
+    document.getElementById('slots-roam-btn').setAttribute('aria-pressed', String(freeRoam));
   }
 
   function applyCameraFor(modId) {
     manualCamera = false;
+    cameraTween = null;
     controls.enabled = !freeRoam;
     const cfg = MODULE_CATALOG[modId].camera;
     camera.fov = cfg.fov;
@@ -540,23 +1307,30 @@ async function main() {
 
   async function selectModule(modId) {
     if (!Object.hasOwn(MODULE_CATALOG, modId)) throw new RangeError(`Unknown module: ${modId}`);
+    const token = ++selectModuleToken;
     activeModuleId = modId;
     loadingPanel.hidden = false;
     progressEl.value = 15;
     pctEl.textContent = '15%';
 
-    displayGroup.clear();
     const idsToLoad =
       modId === 'all_district'
         ? ['mod_base_street', 'mod_convenience_store', 'mod_bank_lobby', 'mod_afterglow_bar']
         : [modId];
 
+    const loadedEntries = [];
     for (let i = 0; i < idsToLoad.length; i++) {
       const entry = await loadSingleModule(idsToLoad[i]);
+      if (token !== selectModuleToken || appMode !== 'inspector') return null;
+      loadedEntries.push(entry);
       const pct = Math.round(((i + 1) / idsToLoad.length) * 100);
       progressEl.value = pct;
       pctEl.textContent = `${pct}%`;
+    }
 
+    if (token !== selectModuleToken || appMode !== 'inspector') return null;
+    inspectorGroup.clear();
+    for (const entry of loadedEntries) {
       if (modId === 'all_district') {
         const slot = slotsManifest.slots.find(s => s.moduleId === entry.id);
         if (slot) {
@@ -579,16 +1353,16 @@ async function main() {
           if (n.name === 'veh_templates') n.visible = false;
         });
       }
-      displayGroup.add(entry.root);
+      inspectorGroup.add(entry.root);
     }
 
-    displayGroup.updateWorldMatrix(true, true);
+    inspectorGroup.updateWorldMatrix(true, true);
     sun.shadow.needsUpdate = true;
     applyShading(activeShade);
     if (modId !== 'all_district' && freeRoam) setFreeRoam(false);
     if (!freeRoam) applyCameraFor(modId);
 
-    const stats = measureModelStats(displayGroup);
+    const stats = measureModelStats(inspectorGroup);
     const meta = MODULE_CATALOG[modId];
     statFile.textContent = meta.file;
     statSize.textContent = `${(meta.bytes / 1048576).toFixed(2)} MB`;
@@ -604,6 +1378,139 @@ async function main() {
     return { ...stats, backend, moduleId: modId, freeRoam };
   }
 
+  // =========================================================================
+  // Mode & Language Switching
+  // =========================================================================
+  function applyLanguage(lang) {
+    currentLang = lang === 'zh' ? 'zh' : 'en';
+    document.documentElement.lang = currentLang;
+    const dict = I18N[currentLang];
+    document.getElementById('subtitle-text').textContent =
+      appMode === 'slots' ? dict.subtitle_slots : dict.subtitle_inspector;
+    document.getElementById('loading-label').textContent = dict.loading;
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const key = el.dataset.i18n;
+      if (dict[key]) el.textContent = dict[key];
+    });
+    if (slotsInitialized) syncSlotsUI();
+  }
+
+  async function setMode(nextMode, { startEmpty = false } = {}) {
+    appMode = nextMode === 'inspector' ? 'inspector' : 'slots';
+    document.body.dataset.mode = appMode;
+
+    document.querySelectorAll('[data-mode-btn]').forEach(btn => {
+      btn.setAttribute('aria-selected', String(btn.dataset.modeBtn === appMode));
+    });
+
+    if (freeRoam) setFreeRoam(false);
+    turntable = false;
+    document.getElementById('turntable-btn').setAttribute('aria-pressed', 'false');
+
+    if (appMode === 'slots') {
+      inspectorGroup.visible = false;
+      inspectorToolbar.hidden = true;
+      slotsWorkbench.hidden = false;
+      slotLoader.rootGroup.visible = true;
+      await initSlotsWorld({ startEmpty });
+      focusOverview(true);
+      updateSlotsStats();
+    } else {
+      slotLoader.rootGroup.visible = false;
+      slotsWorkbench.hidden = true;
+      inspectorToolbar.hidden = false;
+      inspectorGroup.visible = true;
+      await selectModule(params.get('module') || activeModuleId);
+    }
+
+    applyLanguage(currentLang);
+    sun.shadow.needsUpdate = true;
+    return appMode;
+  }
+
+  // =========================================================================
+  // DOM Event Wiring
+  // =========================================================================
+  document.querySelectorAll('[data-mode-btn]').forEach(btn => {
+    btn.addEventListener('click', () => { void setMode(btn.dataset.modeBtn); });
+  });
+
+  document.getElementById('lang-btn').addEventListener('click', () => {
+    applyLanguage(currentLang === 'en' ? 'zh' : 'en');
+  });
+
+  // Day 2 Workbench buttons.
+  document.getElementById('slots-overview-btn').addEventListener('click', () => focusOverview(false));
+  document.getElementById('btn-empty-all').addEventListener('click', () => { void emptyAllSlots({ animate: true }); });
+  document.getElementById('btn-snap-all').addEventListener('click', () => { void snapAllNative({ animate: true }); });
+  document.getElementById('btn-shuffle').addEventListener('click', () => { void shuffleSlots({ animate: true }); });
+  document.getElementById('btn-export-json').addEventListener('click', () => downloadExportManifest());
+  document.getElementById('slots-roam-btn').addEventListener('click', () => setFreeRoam(!freeRoam));
+
+  document.getElementById('btn-autofit').addEventListener('click', () => {
+    if (!slotsInitialized) return;
+    slotLoader.refitSlot(selectedSlotId, { alignZ: 'center' });
+    syncTweakPanel();
+    showToast(t('toast_fitted'));
+  });
+  document.getElementById('btn-rot90').addEventListener('click', () => {
+    if (!slotsInitialized) return;
+    const cur = slotLoader.getSlotState(selectedSlotId).transform.rotYDeg;
+    slotLoader.setSlotTransform(selectedSlotId, { rotYDeg: cur + 90 });
+    syncTweakPanel();
+  });
+
+  sliderRot.addEventListener('input', () => {
+    slotLoader.setSlotTransform(selectedSlotId, { rotYDeg: Number(sliderRot.value) });
+    syncTweakPanel();
+  });
+  sliderX.addEventListener('input', () => {
+    slotLoader.setSlotTransform(selectedSlotId, { offsetX: Number(sliderX.value) });
+    syncTweakPanel();
+  });
+  sliderZ.addEventListener('input', () => {
+    slotLoader.setSlotTransform(selectedSlotId, { offsetZ: Number(sliderZ.value) });
+    syncTweakPanel();
+  });
+  sliderScale.addEventListener('input', () => {
+    slotLoader.setSlotTransform(selectedSlotId, { scaleMultiplier: Number(sliderScale.value) });
+    syncTweakPanel();
+  });
+
+  fileInput.addEventListener('change', () => {
+    const file = fileInput.files?.[0];
+    if (file) void mountCustomFile(pendingUploadSlotId, file, { animate: true });
+  });
+
+  // Global canvas drag-and-drop for .glb files in Slots mode.
+  let dragDepth = 0;
+  window.addEventListener('dragenter', e => {
+    if (appMode !== 'slots') return;
+    e.preventDefault();
+    dragDepth++;
+    dropTargetLabel.textContent = getSlotDisplayName(selectedSlotId);
+    dropOverlay.hidden = false;
+  });
+  window.addEventListener('dragover', e => {
+    if (appMode !== 'slots') return;
+    e.preventDefault();
+  });
+  window.addEventListener('dragleave', e => {
+    if (appMode !== 'slots') return;
+    e.preventDefault();
+    dragDepth = Math.max(0, dragDepth - 1);
+    if (dragDepth === 0) dropOverlay.hidden = true;
+  });
+  window.addEventListener('drop', e => {
+    if (appMode !== 'slots') return;
+    e.preventDefault();
+    dragDepth = 0;
+    dropOverlay.hidden = true;
+    const file = e.dataTransfer?.files?.[0];
+    if (file) void mountCustomFile(selectedSlotId, file, { animate: true });
+  });
+
+  // Day 1 Inspector buttons.
   document.querySelectorAll('[data-module]').forEach(btn => {
     btn.addEventListener('click', () => { void selectModule(btn.dataset.module); });
   });
@@ -625,11 +1532,10 @@ async function main() {
     if (freeRoam) setFreeRoam(true);
     else applyCameraFor(activeModuleId);
   });
-  document.getElementById('lang-btn').addEventListener('click', () => {
-    applyLanguage(currentLang === 'en' ? 'zh' : 'en');
-  });
 
+  // Pointer & keyboard controls.
   canvas.addEventListener('pointerdown', e => {
+    cameraTween = null;
     if (!freeRoam) return;
     draggingRoam = true;
     lastPointer = { x: e.clientX, y: e.clientY };
@@ -658,11 +1564,14 @@ async function main() {
     renderer.setSize(window.innerWidth, window.innerHeight);
   });
 
-  await selectModule(params.get('module') || 'mod_base_street');
-
+  // =========================================================================
+  // Exposure Blending & Animation Tick
+  // =========================================================================
   const fwd = new Vector3();
   const right = new Vector3();
   let lastTime = performance.now();
+  let simTime = 0;
+  let manualClock = false;
 
   function smoothBoxWeight(pos, minX, maxX, minZ, maxZ, maxY, feather = 1.4) {
     if (pos.y > maxY + feather) return 0;
@@ -670,12 +1579,13 @@ async function main() {
     const dz = Math.max(minZ - pos.z, 0, pos.z - maxZ);
     const dy = Math.max(0, pos.y - maxY);
     const dist = Math.hypot(dx, dz, dy);
-    const t = Math.max(0, Math.min(1, 1 - dist / feather));
-    return t * t * (3 - 2 * t);
+    const tVal = Math.max(0, Math.min(1, 1 - dist / feather));
+    return tVal * tVal * (3 - 2 * tVal);
   }
 
   function updateInteriorExposure() {
-    if (activeModuleId !== 'all_district') {
+    const inFullStreet = appMode === 'slots' || activeModuleId === 'all_district';
+    if (!inFullStreet) {
       scene.environmentIntensity = 0.54;
       hemi.intensity = 0.46;
       renderer.toneMappingExposure = 1.06;
@@ -692,18 +1602,133 @@ async function main() {
     renderer.toneMappingExposure = 1.06 * ext + 1.04 * wStore + 1.06 * wBank + 1.14 * wBar;
   }
 
+  function tickSimulation(dt) {
+    simTime += dt;
+
+    // 1. Update Day 2 holograms, procedural easter eggs, landing & exit animations, and landing pulse rings.
+    if (appMode === 'slots' && slotsInitialized) {
+      for (const st of slotLoader.getSlots()) {
+        const holo = slotHolograms.get(st.slotId);
+        if (holo && holo.visible) {
+          holo.userData.updatePulse?.(simTime, st.slotId === selectedSlotId);
+        }
+        if (st.mounted && st.object?.userData?.animate) {
+          st.object.userData.animate(simTime, dt);
+        }
+      }
+
+      for (const [slotId, anim] of activeLandingAnims.entries()) {
+        anim.elapsed += dt;
+        const p = Math.min(1, anim.elapsed / anim.duration);
+        const yFactor = springLandingY(p);
+        const spinFactor = 1 - easeOutCubic(Math.min(1, p / 0.64));
+        const scaleFactor = 0.84 + 0.16 * easeOutCubic(Math.min(1, p / 0.56));
+
+        anim.animGroup.position.set(0, yFactor * 4.8, 0);
+        anim.animGroup.rotation.set(0, spinFactor * Math.PI * 1.5, 0);
+        anim.animGroup.scale.setScalar(scaleFactor);
+
+        if (!anim.pulseFired && p >= 0.54) {
+          anim.pulseFired = true;
+          spawnLandingPulse(anim.anchor, anim.spec);
+        }
+        if (p >= 1) {
+          anim.animGroup.position.set(0, 0, 0);
+          anim.animGroup.rotation.set(0, 0, 0);
+          anim.animGroup.scale.setScalar(1);
+          activeLandingAnims.delete(slotId);
+          sun.shadow.needsUpdate = true;
+        }
+      }
+
+      for (let i = activeExitAnims.length - 1; i >= 0; i--) {
+        const ex = activeExitAnims[i];
+        ex.elapsed += dt;
+        const p = Math.min(1, ex.elapsed / ex.duration);
+        const e = p * p;
+        ex.holder.position.y = e * 4.4;
+        ex.holder.rotation.y = -e * Math.PI;
+        ex.holder.scale.setScalar(Math.max(0.05, 1 - e * 0.52));
+        if (p >= 1) {
+          ex.holder.parent?.remove(ex.holder);
+          ex.dispose();
+          activeExitAnims.splice(i, 1);
+          updateSlotsStats();
+          sun.shadow.needsUpdate = true;
+        }
+      }
+
+      for (let i = activePulseRings.length - 1; i >= 0; i--) {
+        const pr = activePulseRings[i];
+        pr.elapsed += dt;
+        const p = Math.min(1, pr.elapsed / pr.duration);
+        const ease = easeOutCubic(p);
+        pr.mesh.scale.setScalar(0.3 + ease * (pr.maxScale - 0.3));
+        pr.mat.opacity = Math.max(0, (1 - p) * 0.92);
+        if (p >= 1) {
+          pr.mesh.parent?.remove(pr.mesh);
+          pr.mesh.geometry.dispose();
+          pr.mat.dispose();
+          activePulseRings.splice(i, 1);
+        }
+      }
+    }
+
+    // 2. Camera controls / smooth slot focus tween / free roam.
+    if (freeRoam) {
+      const moveF = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0);
+      const moveR = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
+      if (moveF || moveR) {
+        const speed = (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 8.5 : 4.5) * dt;
+        fwd.set(-Math.sin(roamYaw), 0, -Math.cos(roamYaw)).normalize();
+        right.set(Math.cos(roamYaw), 0, -Math.sin(roamYaw)).normalize();
+        camera.position.addScaledVector(fwd, moveF * speed);
+        camera.position.addScaledVector(right, moveR * speed);
+      }
+    } else if (cameraTween) {
+      cameraTween.elapsed += dt;
+      const p = Math.min(1, cameraTween.elapsed / cameraTween.duration);
+      const k = easeInOutCubic(p);
+      camera.position.lerpVectors(cameraTween.fromPos, cameraTween.toPos, k);
+      controls.target.lerpVectors(cameraTween.fromTarget, cameraTween.toTarget, k);
+      const nextFov = cameraTween.fromFov + (cameraTween.toFov - cameraTween.fromFov) * k;
+      if (Math.abs(camera.fov - nextFov) > 1e-4) {
+        camera.fov = nextFov;
+        camera.updateProjectionMatrix();
+      }
+      camera.lookAt(controls.target);
+      if (p >= 1) {
+        cameraTween = null;
+        controls.update();
+      }
+    } else if (!manualCamera) {
+      if (appMode === 'inspector' && turntable) inspectorGroup.rotation.y += dt * 0.45;
+      controls.update();
+    }
+
+    updateInteriorExposure();
+  }
+
+  // Initial boot.
+  await setMode(appMode, { startEmpty: params.get('empty') === '1' });
+
+  // Backwards-compatible Day 1 debug handle.
   window.__freeblock = {
-    version: '0.1.0',
-    stage: 'day01',
+    version: '0.1.5',
+    stage: 'day02',
     ready: true,
     backend,
-    selectModule,
+    selectModule: async modId => {
+      if (appMode !== 'inspector') await setMode('inspector');
+      return selectModule(modId);
+    },
     setShading: applyShading,
     setShadingMode: applyShading,
     setFreeRoam,
     getCameraPosition: () => camera.position.toArray(),
     setCameraPose(pos, target, fov) {
       manualCamera = true;
+      cameraTween = null;
       freeRoam = false;
       controls.enabled = false;
       if (Number.isFinite(fov) && camera.fov !== fov) {
@@ -732,6 +1757,20 @@ async function main() {
     dispose() {
       renderer.setAnimationLoop(null);
       controls.dispose();
+      for (const ex of activeExitAnims) {
+        ex.holder.parent?.remove(ex.holder);
+        ex.dispose();
+      }
+      activeExitAnims.length = 0;
+      for (const pr of activePulseRings) {
+        pr.mesh.parent?.remove(pr.mesh);
+        pr.mesh.geometry.dispose();
+        pr.mat.dispose();
+      }
+      activePulseRings.length = 0;
+      for (const holo of slotHolograms.values()) disposeModelAssets(holo);
+      slotHolograms.clear();
+      slotLoader.dispose();
       for (const entry of moduleCache.values()) disposeModelAssets(entry.scenes);
       skyDome.geometry.dispose();
       skyDome.material.dispose();
@@ -742,27 +1781,69 @@ async function main() {
     },
   };
 
+  // Day 2 structured debug & automation handle.
+  window.__freeblockDebug = {
+    version: '0.1.5',
+    backend,
+    loader: slotLoader,
+    getMode: () => appMode,
+    setMode,
+    getSlots: () => slotLoader.getSlots().map(s => ({
+      slotId: s.slotId,
+      mounted: s.mounted,
+      moduleId: s.moduleId,
+      label: s.label,
+      autoFitted: s.autoFitted,
+      transform: s.transform,
+      hologramVisible: Boolean(slotHolograms.get(s.slotId)?.visible),
+    })),
+    getSlotState: slotId => slotLoader.getSlotState(slotId),
+    mountPreset: mountSlotPreset,
+    mountFile: mountCustomFile,
+    emptyAll: (animate = true) => emptyAllSlots({ animate }),
+    snapAll: (animate = true) => snapAllNative({ animate }),
+    shuffle: (animate = true) => shuffleSlots({ animate }),
+    selectSlot: (slotId, focus = true) => {
+      selectedSlotId = slotId;
+      syncSlotsUI();
+      if (focus) focusSlot(slotId, false);
+    },
+    focusSlot,
+    focusOverview,
+    autoFitSlot: (slotId, options) => {
+      const st = slotLoader.refitSlot(slotId, options);
+      syncTweakPanel();
+      return st;
+    },
+    setSlotTransform: (slotId, patch) => {
+      const tr = slotLoader.setSlotTransform(slotId, patch);
+      syncTweakPanel();
+      return tr;
+    },
+    exportManifest: () => slotLoader.exportManifest(),
+    setFreeRoam,
+    setCameraPose: window.__freeblock.setCameraPose,
+    getCameraPosition: window.__freeblock.getCameraPosition,
+    setLanguage: applyLanguage,
+    setManualClock(enabled) {
+      manualClock = Boolean(enabled);
+    },
+    stepFrame(dt = 1 / 30) {
+      tickSimulation(dt);
+      renderer.render(scene, camera);
+    },
+    getActiveAnimationCount: () =>
+      activeLandingAnims.size + activeExitAnims.length + activePulseRings.length,
+  };
+
   renderer.setAnimationLoop(() => {
+    if (manualClock) return;
     const now = performance.now();
     const dt = Math.min(0.1, Math.max(0, (now - lastTime) / 1000));
     lastTime = now;
-    if (freeRoam) {
-      const moveF = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0);
-      const moveR = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
-      if (moveF || moveR) {
-        const speed = (keys.has('ShiftLeft') || keys.has('ShiftRight') ? 8.5 : 4.5) * dt;
-        fwd.set(-Math.sin(roamYaw), 0, -Math.cos(roamYaw)).normalize();
-        right.set(Math.cos(roamYaw), 0, -Math.sin(roamYaw)).normalize();
-        camera.position.addScaledVector(fwd, moveF * speed);
-        camera.position.addScaledVector(right, moveR * speed);
-      }
-    } else if (!manualCamera) {
-      if (turntable) displayGroup.rotation.y += dt * 0.45;
-      controls.update();
-    }
-    updateInteriorExposure();
+    tickSimulation(dt);
     renderer.render(scene, camera);
   });
 }
 
-main().catch(err => console.error('[FreeBlock Day 1] Init failed:', err));
+main().catch(err => console.error('[FreeBlock Day 2] Init failed:', err));

@@ -12,7 +12,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Three.js WebGPU](https://img.shields.io/badge/Three.js-WebGPU%20%2F%20WebGL2-black.svg)](#快速运行)
-[![当前进度](https://img.shields.io/badge/Release-Day%201%20%C2%B7%20v0.1-brightgreen.svg)](#day-1v01今日开源内容)
+[![当前进度](https://img.shields.io/badge/Release-Day%202%20%C2%B7%20v0.1.5-brightgreen.svg)](#day-2v015今日开源内容)
 [![观看 20 秒预告片](https://img.shields.io/badge/%E2%96%B6%20%E8%A7%82%E7%9C%8B%2020%E7%A7%92%E9%A2%84%E5%91%8A%E7%89%87-MP4-ff2e63.svg)](https://github.com/ZeshenTian/freeblock/releases/download/v0.1/freeblock-teaser-zh.mp4)
 
 </div>
@@ -87,7 +87,7 @@
 | 天数 | 状态 | 当日开源内容 | 分支 |
 | --- | --- | --- | --- |
 | **Day 1** | ✅ 已开源 | 原创 MIT 3D 世界资产（4 套 `.glb` 模块）、免 Key 3D 查看器与 `web-3d-world` AI Skill | [`day1`](https://github.com/ZeshenTian/freeblock/tree/day1) |
-| **Day 2** | 🔜 即将开源 | 乐高式街区店铺槽位协议、热插拔加载器与自动开门 | — |
+| **Day 2** | ✅ 已开源 | 乐高式街区店铺槽位工作台、独立 `slot-loader.js`、程序化彩蛋与自定义 `.glb` 自动贴合 | [`day2`](https://github.com/ZeshenTian/freeblock/tree/day2) |
 | **Day 3** | 🔜 即将开源 | 一键 WebGPU 渲染与氛围管线、5 套天气预设与实时调参工作台 | — |
 | **Day 4** | 🔜 即将开源 | 任意 3D 场景自动地板检测、房间扫描与 A* 行走网格生成 | — |
 | **Day 5** | 🔜 即将开源 | 越马路牙子物理步行系统与一键 Ghost Mode 自由飞行镜头 | — |
@@ -127,7 +127,33 @@
 
 ---
 
-## Day 1（`v0.1`）今日开源内容
+## Day 2（`v0.1.5`）今日开源内容
+
+**乐高街区槽位工作台 & 独立复用模块 `slot-loader.js` · 100% 原创 MIT 协议 · 无需任何 API Key**
+
+### Day 2 核心亮点
+
+1. **零代码「乐高槽位工作台」（默认打开即玩）**
+   - **全息空槽位视觉**：一键清空全部店铺，3 个发光青色全息线框槽位、角落支架与实时尺寸标牌（如 `8.0 × 7.0 × 3.4m`）清晰呈现。
+   - **旋转落位 + 咔哒回弹动效**：点按热切换店铺时，旧模块旋转升空并安全释放显存，新模块从空中旋转落位带弹簧回弹与青色落地光波。
+   - **跨槽位互换 + 2 个 0 KB 纯代码彩蛋**：3 家店铺支持跨槽位任意互换并自动等比缩放，还内置 **发光赛博魔方馆** 与 **霓虹自动贩卖机小站** 两个纯 Three.js 程序化反差彩蛋（零外部体积）。
+   - **拖入自定义 `.glb` 自动贴合**：把电脑里任意 `.glb` 文件直接拖进画面或槽位卡片，即可自动计算包围盒、贴地居中（`minY = 0`）并严丝合缝缩放进槽位；支持角度/位置/缩放微调并一键导出 `street-slots.json`。
+   - **无缝保留 Day 1 能力**：顶部胶囊随时切回 **资产检视（Day 1）**，也可一键开启 **自由漫游（`WASD`）** 直接推门走进刚拼好的店铺。
+
+2. **5 行代码接入自己的 Three.js 项目（[`client/world/slot-loader.js`](client/world/slot-loader.js)）**
+   零 DOM/UI 耦合，完整槽位坐标与原点规范见 [`docs/SLOTS.md`](docs/SLOTS.md)：
+
+   ```js
+   import { StreetSlotLoader } from './client/world/slot-loader.js';
+
+   const slotLoader = new StreetSlotLoader();
+   scene.add(await slotLoader.loadBaseStreet());
+   await slotLoader.mountModule('slot_convenience_store', '/worlds/assets/mercer/mod_convenience_store.glb');
+   ```
+
+---
+
+## Day 1（`v0.1`）基础资产与查看器
 
 对应分支：[`day1`](https://github.com/ZeshenTian/freeblock/tree/day1) · 版本标签：[`v0.1`](https://github.com/ZeshenTian/freeblock/releases/tag/v0.1) · **100% 原创 MIT 协议 · 无需任何 API Key**
 
@@ -168,10 +194,10 @@ npm run dev
 ```
 
 启动后打开终端里显示的本地地址即可体验（默认端口 `4173`）。
-可选 URL 参数：`?backend=webgl2` 强制体验 WebGL2 回退，`?lang=zh` 切换中文界面。
+可选 URL 参数：`?mode=slots`（Day 2 默认乐高工作台）、`?mode=inspector`（Day 1 资产检视）、`?backend=webgl2` 强制体验 WebGL2 回退、`?lang=zh` 切换中文界面、`?hud=0` 隐藏界面用于录屏。
 
 ---
 
 ## 开源协议
 
-Day 1（`v0.1`）全部代码、文档、Skill 与 3D `.glb` 资产均采用 [MIT License](LICENSE) 开源。完整资产说明见 [ASSETS.md](ASSETS.md)。
+Day 1 – Day 2（`v0.1.5`）全部代码、文档、Skill 与 3D `.glb` 资产均采用 [MIT License](LICENSE) 开源。完整资产与槽位说明见 [ASSETS.md](ASSETS.md) 与 [docs/SLOTS.md](docs/SLOTS.md)。
