@@ -31,6 +31,7 @@ import {
   PerspectiveCamera,
   PlaneGeometry,
   PointLight,
+  Quaternion,
   RepeatWrapping,
   REVISION,
   RGBAFormat,
@@ -51,7 +52,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { disposeModelAssets } from '../client/world/dispose-assets.js';
-import { StreetSlotLoader } from '../client/world/slot-loader.js';
+import { StreetSlotLoader, computeObjectBounds } from '../client/world/slot-loader.js';
 import { EASTER_EGG_CATALOG } from '../client/world/procedural-easter-eggs.js';
 import slotsManifest from '../client/world/mercer/assets/street-slots.json' with { type: 'json' };
 
@@ -139,6 +140,7 @@ const I18N = {
     loading: 'Loading 3D module…',
     slots_actions: 'Street Actions',
     overview_cam: 'Overview',
+    cube_assemble: '3D Cube Assemble',
     empty_all: 'Empty All',
     snap_all: 'Snap All',
     shuffle: 'Shuffle',
@@ -182,6 +184,7 @@ const I18N = {
     loading: '正在加载 3D 模块…',
     slots_actions: '全街快捷操作',
     overview_cam: '全景视角',
+    cube_assemble: '3D 魔方旋转拼装',
     empty_all: '清空全部',
     snap_all: '一键全街拼装',
     shuffle: '随机混搭',
@@ -820,8 +823,522 @@ async function main() {
       sun.shadow.needsUpdate = true;
     },
   });
+  const WORLD_CENTER_Z = -11.5;
+  const worldPivotGroup = new Group();
+  worldPivotGroup.name = 'freeblock_world_pivot';
+  worldPivotGroup.position.set(0, 0, WORLD_CENTER_Z);
+  slotLoader.rootGroup.position.set(0, 0, -WORLD_CENTER_Z);
   slotLoader.rootGroup.visible = false;
-  scene.add(slotLoader.rootGroup);
+  worldPivotGroup.add(slotLoader.rootGroup);
+
+  // Sleek beveled dark floating plinth sized dynamically once base street loads.
+  const dioramaPlinth = new Group();
+  dioramaPlinth.name = 'diorama_floating_plinth';
+  dioramaPlinth.visible = false;
+  dioramaPlinth.userData.__ignoreStats = true;
+  let dioramaPlinthBuilt = false;
+  worldPivotGroup.add(dioramaPlinth);
+  scene.add(worldPivotGroup);
+
+  function ensureDioramaPlinth() {
+    if (dioramaPlinthBuilt || !slotLoader.baseStreetRoot) return;
+    // Measure visible core street block (excluding skyline & far ground plane).
+    const hiddenTmp = [];
+    slotLoader.baseStreetRoot.traverse(n => {
+      if ((n.name === 'far_city_ground_plane' || n.name === 'manhattan_skyline') && n.visible) {
+        n.visible = false;
+        hiddenTmp.push(n);
+      }
+    });
+    const box = computeObjectBounds(slotLoader.baseStreetRoot);
+    for (const n of hiddenTmp) n.visible = true;
+
+    const size = box.getSize(new Vector3());
+    const center = box.getCenter(new Vector3());
+    const pw = Math.min(82, size.x + 2.4);
+    const pd = Math.min(88, size.z + 2.4);
+    const ph = 2.8;
+
+    const plinthBase = new Mesh(
+      new BoxGeometry(pw, ph, pd),
+      new MeshStandardMaterial({ color: 0x0e1524, roughness: 0.35, metalness: 0.72 }),
+    );
+    plinthBase.position.set(center.x, -ph / 2 - 0.18, center.z - WORLD_CENTER_Z);
+    plinthBase.receiveShadow = true;
+    plinthBase.userData.__ignoreStats = true;
+    dioramaPlinth.add(plinthBase);
+
+    const plinthEdge = new LineSegments(
+      new EdgesGeometry(new BoxGeometry(pw + 0.4, ph + 0.25, pd + 0.4)),
+      new LineBasicMaterial({ color: 0x38f8e8, transparent: true, opacity: 0.9 }),
+    );
+    plinthEdge.position.copy(plinthBase.position);
+    plinthEdge.userData.__ignoreStats = true;
+    dioramaPlinth.add(plinthEdge);
+    dioramaPlinthBuilt = true;
+  }
+
+  const DIORAMA_BG = new Color('#0e1526');
+  const DAYLIGHT_BG = new Color('#b8d4ee');
+  const DIORAMA_FOG = new Color('#0e1526');
+  const DAYLIGHT_FOG = new Color('#c6dcf0');
+  let dioramaMode = false;
+
+  function setDioramaMode(enabled) {
+    dioramaMode = Boolean(enabled);
+    if (dioramaMode) ensureDioramaPlinth();
+    dioramaPlinth.visible = dioramaMode;
+    skyDome.visible = !dioramaMode;
+    scene.background.copy(dioramaMode ? DIORAMA_BG : DAYLIGHT_BG);
+    scene.fog.color.copy(dioramaMode ? DIORAMA_FOG : DAYLIGHT_FOG);
+    scene.fog.density = dioramaMode ? 0.00018 : 0.00085;
+    if (slotLoader.baseStreetRoot) {
+      slotLoader.baseStreetRoot.traverse(n => {
+        if (n.name === 'far_city_ground_plane' || n.name === 'manhattan_skyline') {
+          n.visible = !dioramaMode;
+        }
+      });
+    }
+    sun.shadow.needsUpdate = true;
+  }
+
+  // =========================================================================
+  // 3D Rubik's Cube Orbital World Assembly Rig
+  // =========================================================================
+  const orbitRigGroup = new Group();
+  orbitRigGroup.name = 'freeblock_cube_orbit_rig';
+  orbitRigGroup.position.set(0, 0, WORLD_CENTER_Z);
+  orbitRigGroup.visible = false;
+  scene.add(orbitRigGroup);
+
+  // 5 floating Rubik's-cube world modules arranged cleanly in a 3D constellation around the central street island.
+  // Supports both 'wide' (16:9) and 'portrait' (9:16 Xiaohongshu 3:4 safe-zone) layouts.
+  let orbitLayoutMode = 'wide';
+  const ORBIT_POD_DEFS = [
+    {
+      id: 'egg_cyber_cube', type: 'egg', swayPhase: 0.0, cageColor: 0x38f8e8,
+      wide: [-48.0, 21.0, 4.0], portrait: [-23.0, 33.5, 8.0],
+    },
+    {
+      id: 'egg_vending_hub', type: 'egg', swayPhase: 1.3, cageColor: 0xff4da6,
+      wide: [48.0, 21.0, 4.0], portrait: [23.0, 33.5, 8.0],
+    },
+    {
+      id: 'mod_convenience_store', type: 'glb', url: MODULE_CATALOG.mod_convenience_store.url, swayPhase: 2.5, cageColor: 0x49d4c3,
+      wide: [-34.0, 36.0, -10.0], portrait: [-23.5, 48.0, -4.0],
+    },
+    {
+      id: 'mod_afterglow_bar', type: 'glb', url: MODULE_CATALOG.mod_afterglow_bar.url, swayPhase: 3.7, cageColor: 0xc084fc,
+      wide: [34.0, 36.0, -10.0], portrait: [23.5, 48.0, -4.0],
+    },
+    {
+      id: 'mod_bank_lobby', type: 'glb', url: MODULE_CATALOG.mod_bank_lobby.url, swayPhase: 4.9, cageColor: 0xffcf54,
+      wide: [0.0, 42.0, -18.0], portrait: [0.0, 61.5, -10.0],
+    },
+  ];
+
+  const orbitPods = new Map(); // presetId -> pod record
+  let orbitRigReady = false;
+  let orbitAngleOffset = 0;
+  let cubeShowcaseActive = false;
+  let cubeShowcaseTime = 0;
+  let cubeShowcaseStep = 0;
+  let cubeShowcaseCombo = [];
+
+  const _tmpPosA = new Vector3();
+  const _tmpPosB = new Vector3();
+  const _tmpPosC = new Vector3();
+  const _tmpQuatA = new Quaternion();
+  const _tmpQuatB = new Quaternion();
+  const _tmpSpinQuat = new Quaternion();
+  const _upAxis = new Vector3(0, 1, 0);
+
+  function buildPodCubeCage(w, h, d, hexColor) {
+    const cage = new Group();
+    cage.userData.__ignoreStats = true;
+    const pad = 0.55;
+    const bw = w + pad;
+    const bh = h + pad;
+    const bd = d + pad;
+
+    const frameGeo = new BoxGeometry(bw, bh, bd);
+    const edgeLines = new LineSegments(
+      new EdgesGeometry(frameGeo),
+      new LineBasicMaterial({ color: hexColor, transparent: true, opacity: 0.95 }),
+    );
+    edgeLines.userData.__ignoreStats = true;
+    cage.add(edgeLines);
+
+    const beamMat = new MeshBasicMaterial({
+      color: hexColor,
+      transparent: true,
+      opacity: 0.85,
+      blending: AdditiveBlending,
+      depthWrite: false,
+    });
+    const t = 0.12;
+    const gx = new BoxGeometry(bw, t, t);
+    const gy = new BoxGeometry(t, bh, t);
+    const gz = new BoxGeometry(t, t, bd);
+    for (const a of [-0.5, 0.5]) {
+      for (const b of [-0.5, 0.5]) {
+        const mx = new Mesh(gx, beamMat); mx.position.set(0, a * bh, b * bd); mx.userData.__ignoreStats = true; cage.add(mx);
+        const my = new Mesh(gy, beamMat); my.position.set(a * bw, 0, b * bd); my.userData.__ignoreStats = true; cage.add(my);
+        const mz = new Mesh(gz, beamMat); mz.position.set(a * bw, b * bh, 0); mz.userData.__ignoreStats = true; cage.add(mz);
+      }
+    }
+
+    const shellMat = new MeshBasicMaterial({
+      color: hexColor,
+      transparent: true,
+      opacity: 0.05,
+      side: DoubleSide,
+      depthWrite: false,
+    });
+    const shell = new Mesh(frameGeo, shellMat);
+    shell.userData.__ignoreStats = true;
+    cage.add(shell);
+    return cage;
+  }
+
+  async function ensureOrbitPods() {
+    if (orbitRigReady) return;
+    const defaultSpec = slotsManifest.slots[0];
+    for (const def of ORBIT_POD_DEFS) {
+      let model;
+      let scenes = null;
+      if (def.type === 'egg') {
+        model = EASTER_EGG_CATALOG[def.id].create(defaultSpec);
+      } else {
+        const buf = await slotLoader._fetchArrayBuffer(def.url);
+        const gltf = await loader.parseAsync(buf, '');
+        model = new Group();
+        model.add(gltf.scene);
+        scenes = gltf.scenes;
+        prepareStreetObject(model, { moduleId: def.id, isBaseStreet: false });
+      }
+
+      // Normalize pod model around its exact bounding box center so it floats like a chunky 3D Rubik's cube block.
+      const box = computeObjectBounds(model);
+      const size = box.getSize(new Vector3());
+      const center = box.getCenter(new Vector3());
+      const maxSpan = Math.max(size.x, size.y, size.z, 0.01);
+      const targetSpan = 16.5;
+      const normScale = Math.min(2.05, targetSpan / maxSpan);
+
+      const contentHolder = new Group();
+      model.scale.setScalar(normScale);
+      model.position.set(-center.x * normScale, -center.y * normScale, -center.z * normScale);
+      contentHolder.add(model);
+
+      // Add a bright storefront showcase key light in front of each floating world (+Z) so interiors pop!
+      const podLight = new PointLight(0xfff6e8, 28.0, 38, 1.3);
+      podLight.position.set(0, size.y * normScale * 0.2, size.z * normScale * 0.9 + 4.0);
+      contentHolder.add(podLight);
+
+      const cage = buildPodCubeCage(size.x * normScale, size.y * normScale, size.z * normScale, def.cageColor);
+      const podGroup = new Group();
+      podGroup.name = `orbit_pod_${def.id}`;
+      podGroup.add(contentHolder);
+      podGroup.add(cage);
+      podGroup.visible = false;
+      orbitRigGroup.add(podGroup);
+
+      orbitPods.set(def.id, {
+        id: def.id,
+        def,
+        group: podGroup,
+        model,
+        scenes,
+        cage,
+        mode: 'hidden', // 'hidden' | 'orbit' | 'flying_in' | 'ejecting' | 'docked' | 'dismissing'
+        flight: null,
+        orbitScale: 1.0,
+      });
+    }
+    orbitRigReady = true;
+  }
+
+  function computeOrbitPos(def, outVec) {
+    const base = orbitLayoutMode === 'portrait' ? def.portrait : def.wide;
+    const driftX = Math.sin(orbitAngleOffset * 1.15 + def.swayPhase) * 2.2;
+    const bobY = Math.sin(simTime * 1.85 + def.swayPhase) * 1.45;
+    const driftZ = Math.cos(orbitAngleOffset * 0.9 + def.swayPhase) * 2.0;
+    outVec.set(base[0] + driftX, base[1] + bobY, base[2] + driftZ);
+    return outVec;
+  }
+
+  function orientPodTowardFront(pod) {
+    // Tilt open glowing storefront (+Z) slightly UPWARD toward the elevated camera so interiors shine clearly!
+    const base = orbitLayoutMode === 'portrait' ? pod.def.portrait : pod.def.wide;
+    const inwardYaw = -Math.sign(base[0]) * (Math.abs(base[0]) > 5 ? 0.28 : 0);
+    const swayY = inwardYaw + Math.sin(simTime * 1.5 + pod.def.swayPhase) * 0.24;
+    const pitchUp = -0.34 + Math.cos(simTime * 1.15 + pod.def.swayPhase) * 0.06;
+    const roll = Math.sin(simTime * 0.95 + pod.def.swayPhase) * 0.05;
+    pod.group.rotation.set(pitchUp, swayY, roll);
+  }
+
+  async function prepareCubeOrbit({ useDiorama = true, layout = 'wide' } = {}) {
+    if (!slotsInitialized) await initSlotsWorld({ startEmpty: true });
+    await ensureOrbitPods();
+    orbitLayoutMode = layout === 'portrait' ? 'portrait' : 'wide';
+    if (useDiorama) setDioramaMode(true);
+    orbitRigGroup.visible = true;
+    for (const pod of orbitPods.values()) {
+      pod.mode = 'orbit';
+      pod.flight = null;
+      pod.group.visible = true;
+      pod.cage.visible = true;
+      pod.group.scale.setScalar(pod.orbitScale);
+      computeOrbitPos(pod.def, pod.group.position);
+      orientPodTowardFront(pod);
+    }
+  }
+
+  // Launch a floating orbital world pod along a curved spinning 3D arc straight into a (possibly rotating) street slot.
+  async function flyPodToSlot(presetId, slotId, { duration = 0.68 } = {}) {
+    if (!slotsInitialized) await initSlotsWorld({ startEmpty: true });
+    await ensureOrbitPods();
+    orbitRigGroup.visible = true;
+
+    // Pre-mount the actual module hidden inside the slot so landing is 100% frame-accurate with zero async pop.
+    const st = await mountSlotPreset(slotId, presetId, { animate: false });
+    if (st.object) st.object.visible = false;
+    const holo = slotHolograms.get(slotId);
+    if (holo) holo.visible = true;
+
+    const pod = orbitPods.get(presetId);
+    if (!pod) {
+      if (st.object) st.object.visible = true;
+      syncHologramVisibility();
+      startLandingAnimation(slotId, true);
+      return st;
+    }
+
+    if (pod.mode === 'hidden' || pod.mode === 'docked' || pod.mode === 'dismissing') {
+      computeOrbitPos(pod.def, pod.group.position);
+      pod.group.scale.setScalar(pod.orbitScale);
+      pod.group.rotation.set(pod.def.tiltX, simTime * pod.def.spin, pod.def.tiltZ);
+    }
+
+    pod.group.visible = true;
+    pod.cage.visible = true;
+    pod.mode = 'flying_in';
+    pod.flight = {
+      slotId,
+      elapsed: 0,
+      duration: Math.max(0.2, duration),
+      startPos: pod.group.position.clone(),
+      startQuat: pod.group.quaternion.clone(),
+      startScale: pod.group.scale.x,
+    };
+    return st;
+  }
+
+  // Unmount a slot and eject its matching floating pod smoothly back out into orbital space.
+  async function ejectSlotToOrbit(slotId, { duration = 0.52 } = {}) {
+    if (!slotsInitialized) return;
+    await ensureOrbitPods();
+    const cur = slotLoader.getSlotState(slotId);
+    const prevModuleId = cur.mounted ? cur.moduleId : null;
+
+    // Capture the slot's live world position relative to orbitRigGroup BEFORE unmounting.
+    worldPivotGroup.updateMatrixWorld(true);
+    cur.pivotGroup.getWorldPosition(_tmpPosA);
+    cur.pivotGroup.getWorldQuaternion(_tmpQuatA);
+    const localStart = orbitRigGroup.worldToLocal(_tmpPosA.clone());
+    localStart.y += cur.spec.dimensions.height * 0.5;
+
+    await mountSlotPreset(slotId, 'empty', { animate: false });
+    syncHologramVisibility();
+
+    if (prevModuleId && orbitPods.has(prevModuleId)) {
+      const pod = orbitPods.get(prevModuleId);
+      orbitRigGroup.visible = true;
+      pod.group.visible = true;
+      pod.cage.visible = true;
+      pod.group.position.copy(localStart);
+      pod.group.quaternion.copy(_tmpQuatA);
+      pod.group.scale.setScalar(0.85);
+      pod.mode = 'ejecting';
+      pod.flight = {
+        elapsed: 0,
+        duration: Math.max(0.2, duration),
+        startPos: localStart,
+        startQuat: _tmpQuatA.clone(),
+      };
+    }
+  }
+
+  function dismissCubeOrbit({ instant = false, duration = 0.55 } = {}) {
+    if (!orbitRigReady) return;
+    if (instant) {
+      orbitRigGroup.visible = false;
+      for (const pod of orbitPods.values()) {
+        pod.mode = 'hidden';
+        pod.flight = null;
+        pod.group.visible = false;
+      }
+      return;
+    }
+    for (const pod of orbitPods.values()) {
+      if (pod.mode === 'orbit' || pod.mode === 'ejecting') {
+        pod.mode = 'dismissing';
+        pod.flight = {
+          elapsed: 0,
+          duration,
+          startPos: pod.group.position.clone(),
+        };
+      }
+    }
+  }
+
+  function triggerSnapSettle(slotId) {
+    const st = slotLoader.getSlotState(slotId);
+    if (st.object) st.object.visible = true;
+    syncHologramVisibility();
+    spawnLandingPulse(st.anchor, st.spec);
+    // Crisp micro-bounce settle right at the slot floor.
+    st.animGroup.position.set(0, 0.55, 0);
+    st.animGroup.rotation.set(0, 0, 0);
+    st.animGroup.scale.setScalar(1.06);
+    activeLandingAnims.set(slotId, {
+      elapsed: 0.42,
+      duration: 0.68,
+      animGroup: st.animGroup,
+      pulseFired: true,
+      anchor: st.anchor,
+      spec: st.spec,
+      isMicroSettle: true,
+    });
+    sun.shadow.needsUpdate = true;
+  }
+
+  function updateCubeOrbit(dt) {
+    if (!orbitRigReady || !orbitRigGroup.visible) return;
+    orbitAngleOffset += dt * 0.32;
+    worldPivotGroup.updateMatrixWorld(true);
+
+    let anyVisible = false;
+    for (const pod of orbitPods.values()) {
+      if (pod.model?.userData?.animate && pod.group.visible) {
+        pod.model.userData.animate(simTime, dt);
+      }
+
+      if (pod.mode === 'orbit') {
+        anyVisible = true;
+        computeOrbitPos(pod.def, pod.group.position);
+        orientPodTowardFront(pod);
+        pod.group.scale.setScalar(pod.orbitScale);
+      } else if (pod.mode === 'flying_in' && pod.flight) {
+        anyVisible = true;
+        pod.flight.elapsed += dt;
+        const p = Math.min(1, pod.flight.elapsed / pod.flight.duration);
+        const k = easeInOutCubic(p);
+
+        const st = slotLoader.getSlotState(pod.flight.slotId);
+        st.pivotGroup.getWorldPosition(_tmpPosB);
+        st.pivotGroup.getWorldQuaternion(_tmpQuatB);
+        const endLocal = orbitRigGroup.worldToLocal(_tmpPosB);
+        endLocal.y += st.spec.dimensions.height * 0.5;
+
+        // High arched Bezier midpoint for dramatic Rubik's-cube swoop into the slot.
+        _tmpPosC.lerpVectors(pod.flight.startPos, endLocal, 0.5);
+        _tmpPosC.y += 7.5;
+
+        const inv = 1 - k;
+        pod.group.position.set(
+          inv * inv * pod.flight.startPos.x + 2 * inv * k * _tmpPosC.x + k * k * endLocal.x,
+          inv * inv * pod.flight.startPos.y + 2 * inv * k * _tmpPosC.y + k * k * endLocal.y,
+          inv * inv * pod.flight.startPos.z + 2 * inv * k * _tmpPosC.z + k * k * endLocal.z,
+        );
+
+        // Smoothly align orientation with spinning slot + dramatic 360° twist on approach.
+        pod.group.quaternion.slerpQuaternions(pod.flight.startQuat, _tmpQuatB, k);
+        _tmpSpinQuat.setFromAxisAngle(_upAxis, (1 - easeOutCubic(p)) * Math.PI * 2);
+        pod.group.quaternion.multiply(_tmpSpinQuat);
+
+        const targetScale = 0.62;
+        pod.group.scale.setScalar(pod.flight.startScale + (targetScale - pod.flight.startScale) * k);
+        pod.cage.visible = p < 0.86;
+
+        if (p >= 1) {
+          pod.mode = 'docked';
+          pod.flight = null;
+          pod.group.visible = false;
+          triggerSnapSettle(st.slotId);
+        }
+      } else if (pod.mode === 'ejecting' && pod.flight) {
+        anyVisible = true;
+        pod.flight.elapsed += dt;
+        const p = Math.min(1, pod.flight.elapsed / pod.flight.duration);
+        const k = easeOutCubic(p);
+
+        computeOrbitPos(pod.def, _tmpPosB);
+        _tmpPosC.lerpVectors(pod.flight.startPos, _tmpPosB, 0.5);
+        _tmpPosC.y += 6.0;
+
+        const inv = 1 - k;
+        pod.group.position.set(
+          inv * inv * pod.flight.startPos.x + 2 * inv * k * _tmpPosC.x + k * k * _tmpPosB.x,
+          inv * inv * pod.flight.startPos.y + 2 * inv * k * _tmpPosC.y + k * k * _tmpPosB.y,
+          inv * inv * pod.flight.startPos.z + 2 * inv * k * _tmpPosC.z + k * k * _tmpPosB.z,
+        );
+        pod.group.rotation.set(
+          -0.34 * k,
+          (1 - k) * Math.PI * 1.5,
+          0,
+        );
+        pod.group.scale.setScalar(0.5 + 0.5 * k);
+
+        if (p >= 1) {
+          pod.mode = 'orbit';
+          pod.flight = null;
+        }
+      } else if (pod.mode === 'dismissing' && pod.flight) {
+        anyVisible = true;
+        pod.flight.elapsed += dt;
+        const p = Math.min(1, pod.flight.elapsed / pod.flight.duration);
+        const k = p * p;
+        pod.group.position.copy(pod.flight.startPos);
+        pod.group.position.x *= 1 + k * 0.7;
+        pod.group.position.z *= 1 + k * 0.7;
+        pod.group.position.y += k * 14.0;
+        pod.group.rotation.y += dt * 4.5;
+        pod.group.scale.setScalar(Math.max(0.01, 1 - k));
+        if (p >= 1) {
+          pod.mode = 'hidden';
+          pod.flight = null;
+          pod.group.visible = false;
+        }
+      }
+    }
+
+    if (!anyVisible) orbitRigGroup.visible = false;
+  }
+
+  async function playCubeShowcase() {
+    if (!slotsInitialized) await initSlotsWorld({ startEmpty: true });
+    if (freeRoam) setFreeRoam(false);
+    cubeShowcaseActive = false;
+    await emptyAllSlots({ animate: false });
+    await prepareCubeOrbit();
+    worldPivotGroup.rotation.y = 0;
+
+    // Pick a fresh random 3-module combo (always featuring at least 1 glowing easter egg for maximum contrast).
+    const pool = ['egg_cyber_cube', 'egg_vending_hub', 'mod_convenience_store', 'mod_bank_lobby', 'mod_afterglow_bar'];
+    const shuffled = [...pool].sort(() => Math.random() - 0.5);
+    cubeShowcaseCombo = [
+      { slot: 'slot_convenience_store', preset: shuffled[0] },
+      { slot: 'slot_afterglow_bar', preset: shuffled[1] },
+      { slot: 'slot_bank_lobby', preset: shuffled[2] },
+    ];
+
+    easeCameraTo({ pos: [0, 56.0, 102.0], target: [0, 14.0, WORLD_CENTER_Z], fov: 44 }, { duration: 0.75 });
+    cubeShowcaseTime = 0;
+    cubeShowcaseStep = 0;
+    cubeShowcaseActive = true;
+  }
 
   function spawnLandingPulse(anchor, spec) {
     const radius = Math.max(spec.dimensions.width, spec.dimensions.depth) * 0.42;
@@ -1407,15 +1924,20 @@ async function main() {
     turntable = false;
     document.getElementById('turntable-btn').setAttribute('aria-pressed', 'false');
 
-    if (appMode === 'slots') {
+      if (appMode === 'slots') {
       inspectorGroup.visible = false;
       inspectorToolbar.hidden = true;
       slotsWorkbench.hidden = false;
       slotLoader.rootGroup.visible = true;
+      worldPivotGroup.rotation.y = 0;
       await initSlotsWorld({ startEmpty });
       focusOverview(true);
       updateSlotsStats();
     } else {
+      cubeShowcaseActive = false;
+      worldPivotGroup.rotation.y = 0;
+      setDioramaMode(false);
+      dismissCubeOrbit({ instant: true });
       slotLoader.rootGroup.visible = false;
       slotsWorkbench.hidden = true;
       inspectorToolbar.hidden = false;
@@ -1440,7 +1962,14 @@ async function main() {
   });
 
   // Day 2 Workbench buttons.
-  document.getElementById('slots-overview-btn').addEventListener('click', () => focusOverview(false));
+  document.getElementById('btn-cube-assemble').addEventListener('click', () => { void playCubeShowcase(); });
+  document.getElementById('slots-overview-btn').addEventListener('click', () => {
+    cubeShowcaseActive = false;
+    worldPivotGroup.rotation.y = 0;
+    setDioramaMode(false);
+    dismissCubeOrbit({ instant: false });
+    focusOverview(false);
+  });
   document.getElementById('btn-empty-all').addEventListener('click', () => { void emptyAllSlots({ animate: true }); });
   document.getElementById('btn-snap-all').addEventListener('click', () => { void snapAllNative({ animate: true }); });
   document.getElementById('btn-shuffle').addEventListener('click', () => { void shuffleSlots({ animate: true }); });
@@ -1605,8 +2134,35 @@ async function main() {
   function tickSimulation(dt) {
     simTime += dt;
 
-    // 1. Update Day 2 holograms, procedural easter eggs, landing & exit animations, and landing pulse rings.
+    // 1. Update Day 2 holograms, procedural easter eggs, orbital Rubik's pods, landing & exit animations, and pulse rings.
     if (appMode === 'slots' && slotsInitialized) {
+      if (cubeShowcaseActive) {
+        cubeShowcaseTime += dt;
+        const spinDur = 4.6;
+        const sp = Math.min(1, cubeShowcaseTime / spinDur);
+        worldPivotGroup.rotation.y = easeInOutCubic(sp) * Math.PI * 2;
+        if (cubeShowcaseStep === 0 && cubeShowcaseTime >= 0.7) {
+          cubeShowcaseStep = 1;
+          void flyPodToSlot(cubeShowcaseCombo[0].preset, cubeShowcaseCombo[0].slot, { duration: 0.72 });
+        } else if (cubeShowcaseStep === 1 && cubeShowcaseTime >= 1.55) {
+          cubeShowcaseStep = 2;
+          void flyPodToSlot(cubeShowcaseCombo[1].preset, cubeShowcaseCombo[1].slot, { duration: 0.72 });
+        } else if (cubeShowcaseStep === 2 && cubeShowcaseTime >= 2.4) {
+          cubeShowcaseStep = 3;
+          void flyPodToSlot(cubeShowcaseCombo[2].preset, cubeShowcaseCombo[2].slot, { duration: 0.72 });
+        } else if (cubeShowcaseStep === 3 && cubeShowcaseTime >= 3.65) {
+          cubeShowcaseStep = 4;
+          setDioramaMode(false);
+          dismissCubeOrbit({ instant: false, duration: 0.6 });
+          easeCameraTo(SLOT_CAMERAS.overview, { duration: 1.0 });
+        } else if (cubeShowcaseTime >= spinDur) {
+          worldPivotGroup.rotation.y = 0;
+          cubeShowcaseActive = false;
+        }
+      }
+
+      updateCubeOrbit(dt);
+
       for (const st of slotLoader.getSlots()) {
         const holo = slotHolograms.get(st.slotId);
         if (holo && holo.visible) {
@@ -1621,12 +2177,17 @@ async function main() {
         anim.elapsed += dt;
         const p = Math.min(1, anim.elapsed / anim.duration);
         const yFactor = springLandingY(p);
-        const spinFactor = 1 - easeOutCubic(Math.min(1, p / 0.64));
-        const scaleFactor = 0.84 + 0.16 * easeOutCubic(Math.min(1, p / 0.56));
-
-        anim.animGroup.position.set(0, yFactor * 4.8, 0);
-        anim.animGroup.rotation.set(0, spinFactor * Math.PI * 1.5, 0);
-        anim.animGroup.scale.setScalar(scaleFactor);
+        if (anim.isMicroSettle) {
+          anim.animGroup.position.set(0, yFactor * 3.0, 0);
+          anim.animGroup.rotation.set(0, 0, 0);
+          anim.animGroup.scale.setScalar(1 + Math.max(0, 1 - p) * 0.08);
+        } else {
+          const spinFactor = 1 - easeOutCubic(Math.min(1, p / 0.64));
+          const scaleFactor = 0.84 + 0.16 * easeOutCubic(Math.min(1, p / 0.56));
+          anim.animGroup.position.set(0, yFactor * 4.8, 0);
+          anim.animGroup.rotation.set(0, spinFactor * Math.PI * 1.5, 0);
+          anim.animGroup.scale.setScalar(scaleFactor);
+        }
 
         if (!anim.pulseFired && p >= 0.54) {
           anim.pulseFired = true;
@@ -1770,6 +2331,11 @@ async function main() {
       activePulseRings.length = 0;
       for (const holo of slotHolograms.values()) disposeModelAssets(holo);
       slotHolograms.clear();
+      for (const pod of orbitPods.values()) {
+        disposeModelAssets(pod.scenes ? [pod.group, ...pod.scenes] : pod.group);
+      }
+      orbitPods.clear();
+      disposeModelAssets(dioramaPlinth);
       slotLoader.dispose();
       for (const entry of moduleCache.values()) disposeModelAssets(entry.scenes);
       skyDome.geometry.dispose();
@@ -1834,6 +2400,17 @@ async function main() {
     },
     getActiveAnimationCount: () =>
       activeLandingAnims.size + activeExitAnims.length + activePulseRings.length,
+    setWorldSpinYaw(rad) {
+      worldPivotGroup.rotation.y = Number(rad) || 0;
+      worldPivotGroup.updateMatrixWorld(true);
+    },
+    getWorldSpinYaw: () => worldPivotGroup.rotation.y,
+    setDioramaMode,
+    prepareCubeOrbit,
+    flyPodToSlot,
+    ejectSlotToOrbit,
+    dismissCubeOrbit,
+    playCubeShowcase,
   };
 
   renderer.setAnimationLoop(() => {
