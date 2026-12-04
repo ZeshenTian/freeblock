@@ -1,4 +1,4 @@
-[← Back to README](../../README.md) · **English** · [简体中文](day-02.zh-CN.md) · [← Prev: Day 1](day-01.md)
+[← Back to README](../../README.md) · **English** · [简体中文](day-02.zh-CN.md) · [← Prev: Day 1](day-01.md) · [Next: Day 3 →](day-03.md)
 
 ---
 

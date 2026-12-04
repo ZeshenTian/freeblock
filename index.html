@@ -101,25 +101,35 @@
       </button>
 
       <div class="light-mode-pills" role="group" aria-label="Focused Control Axis">
-        <button type="button" class="soft-btn" data-light-mode="daylight" aria-pressed="true" data-i18n="lmode_day">Day</button>
-        <button type="button" class="soft-btn" data-light-mode="nightlight" aria-pressed="false" data-i18n="lmode_night">Night</button>
+        <button type="button" class="soft-btn" data-light-mode="weather" aria-pressed="true" data-i18n="lmode_weather">Weather</button>
         <button type="button" class="soft-btn" data-light-mode="night_lights" aria-pressed="false" data-i18n="lmode_lights">Lights</button>
-        <button type="button" class="soft-btn" data-light-mode="weather" aria-pressed="false" data-i18n="lmode_weather">Weather</button>
+        <button type="button" class="soft-btn" data-light-mode="daylight" aria-pressed="false" data-i18n="lmode_day">Day</button>
+        <button type="button" class="soft-btn" data-light-mode="nightlight" aria-pressed="false" data-i18n="lmode_night">Night</button>
       </div>
     </div>
 
     <div class="preset-section">
       <div class="section-caption" data-i18n="presets_label">Atmosphere Presets</div>
       <div class="preset-grid" role="group" aria-label="Atmosphere Presets">
-        <button type="button" class="soft-btn" data-atmo-preset="overcast_day" aria-pressed="false" data-i18n="preset_overcast">Overcast</button>
-        <button type="button" class="soft-btn" data-atmo-preset="sunny_day" aria-pressed="true" data-i18n="preset_sunny">Sunny Day</button>
-        <button type="button" class="soft-btn" data-atmo-preset="full_moon" aria-pressed="false" data-i18n="preset_moon">Full Moon</button>
+        <button type="button" class="soft-btn" data-atmo-preset="winter_snow" aria-pressed="false" data-i18n="preset_snow">Winter Snow</button>
         <button type="button" class="soft-btn" data-atmo-preset="neon_blaze" aria-pressed="false" data-i18n="preset_neon">Neon Blaze</button>
-        <button type="button" class="soft-btn preset-wide" data-atmo-preset="winter_snow" aria-pressed="false" data-i18n="preset_snow">Winter Snow</button>
+        <button type="button" class="soft-btn" data-atmo-preset="sunny_day" aria-pressed="false" data-i18n="preset_sunny">Sunny Day</button>
+        <button type="button" class="soft-btn" data-atmo-preset="full_moon" aria-pressed="false" data-i18n="preset_moon">Full Moon</button>
+        <button type="button" class="soft-btn preset-wide" data-atmo-preset="overcast_day" aria-pressed="false" data-i18n="preset_overcast">Overcast</button>
       </div>
     </div>
 
     <div class="slider-list">
+      <label class="slider-row">
+        <span data-i18n="param_weather">Weather</span>
+        <input id="slider-weather" type="range" min="0" max="1" step="0.01" value="0.46" />
+        <output id="val-weather">46%</output>
+      </label>
+      <label class="slider-row">
+        <span data-i18n="param_lights">Lights</span>
+        <input id="slider-night-lights" type="range" min="0" max="1" step="0.01" value="0.62" />
+        <output id="val-night-lights">62%</output>
+      </label>
       <label class="slider-row">
         <span data-i18n="param_day">Daylight</span>
         <input id="slider-daylight" type="range" min="0" max="1" step="0.01" value="0.96" />
@@ -130,31 +140,38 @@
         <input id="slider-nightlight" type="range" min="0" max="1" step="0.01" value="0.50" />
         <output id="val-nightlight">50%</output>
       </label>
-      <label class="slider-row">
-        <span data-i18n="param_lights">Lights</span>
-        <input id="slider-night-lights" type="range" min="0" max="1" step="0.01" value="0.05" />
-        <output id="val-night-lights">5%</output>
-      </label>
-      <label class="slider-row">
-        <span data-i18n="param_weather">Weather</span>
-        <input id="slider-weather" type="range" min="0" max="1" step="0.01" value="0.00" />
-        <output id="val-weather">0%</output>
-      </label>
     </div>
 
-    <div class="quick-actions-row">
-      <button id="btn-play-daycycle" type="button" class="soft-btn" aria-pressed="false">
-        <span class="icon-box" aria-hidden="true">
-          <re-icon icon="play" weight="outline" size="18" stroke-width="1.5" decorative></re-icon>
-        </span>
-        <span data-i18n="play_demo">Auto Sweep</span>
-      </button>
-      <button id="btn-export-recipe" type="button" class="soft-btn">
-        <span class="icon-box" aria-hidden="true">
-          <re-icon icon="download" weight="outline" size="18" stroke-width="1.5" decorative></re-icon>
-        </span>
-        <span data-i18n="export_recipe">Recipe</span>
-      </button>
+    <div class="dock-actions">
+      <div class="quick-actions-row">
+        <button id="btn-play-daycycle" type="button" class="soft-btn" aria-pressed="false">
+          <span class="icon-box" aria-hidden="true">
+            <re-icon icon="play" weight="outline" size="18" stroke-width="1.5" decorative></re-icon>
+          </span>
+          <span data-i18n="play_demo">Auto Sweep</span>
+        </button>
+        <button id="btn-share-look" type="button" class="soft-btn">
+          <span class="icon-box" aria-hidden="true">
+            <re-icon icon="link" weight="outline" size="18" stroke-width="1.5" decorative></re-icon>
+          </span>
+          <span data-i18n="share_look">Share URL</span>
+        </button>
+      </div>
+      <div class="quick-actions-row">
+        <button id="btn-export-recipe" type="button" class="soft-btn">
+          <span class="icon-box" aria-hidden="true">
+            <re-icon icon="download" weight="outline" size="18" stroke-width="1.5" decorative></re-icon>
+          </span>
+          <span data-i18n="export_recipe">Export JSON</span>
+        </button>
+        <button id="btn-import-recipe" type="button" class="soft-btn">
+          <span class="icon-box" aria-hidden="true">
+            <re-icon icon="upload" weight="outline" size="18" stroke-width="1.5" decorative></re-icon>
+          </span>
+          <span data-i18n="import_recipe">Import JSON</span>
+        </button>
+      </div>
+      <input id="recipe-file-input" type="file" accept=".json,application/json" hidden />
     </div>
   </aside>
 

@@ -347,6 +347,7 @@ export class AtmosphereController {
     this.uStoreFlicker = uniform(1.0);
     this.uBarFlicker = uniform(1.0);
     this.uBankFlicker = uniform(1.0);
+    this.uVioletFlicker = uniform(1.0);
 
     // Dynamic sky + procedural clouds + sun/moon + stars uniforms.
     this.uSkyZenith = uniform(new Color('#165cc8'));
@@ -364,9 +365,18 @@ export class AtmosphereController {
     this.uMoonStrength = uniform(0.0);
     this.uStarsStrength = uniform(0.0);
 
-    this.uStoreNeonColor = uniform(new Color('#12f0ff'));
-    this.uBarNeonColor = uniform(new Color('#ff228a'));
-    this.uBankNeonColor = uniform(new Color('#ffbe64'));
+    // Hyper-saturated spectral neon pigments (tuned below AgX highlight roll-off so colors stay jewel-rich!).
+    this.uStoreNeonColor = uniform(new Color('#00c8ff'));
+    this.uBarNeonColor = uniform(new Color('#ff0058'));
+    this.uBankNeonColor = uniform(new Color('#ff6a00'));
+    this.uVioletNeonColor = uniform(new Color('#7b00ff'));
+    this.uEmeraldNeonColor = uniform(new Color('#00f078'));
+    this.vividPalette = {
+      neon_cyan: new Color('#00c8ff'),
+      neon_magenta: new Color('#ff0055'),
+      neon_amber: new Color('#ff5e00'),
+      sign: new Color('#ff1258'),
+    };
 
     // Pre-baked dual HDR PMREM environments blended continuously in TSL.
     this.dayEnv = buildHdrEnv(renderer, 'day');
@@ -419,17 +429,19 @@ export class AtmosphereController {
     this.hemi = new HemisphereLight('#98cbff', '#4b433c', 0.54);
     this.hemi.layers.enable(REFLECTION_LAYER);
 
-    // Practical streetlamp & storefront neon pools (staggered ignition + live flicker!).
+    // Practical streetlamp & storefront neon pools (tight moody pools so saturated neon colors pop off dark brick!).
     this.lampPoolSpecs = [
-      { pos: new Vector3(7.2, 2.75, -2.5), color: 0xff228a, distance: 17, maxIntensity: 48, kind: 'bar', phase: 0.17 },
-      { pos: new Vector3(-7.2, 2.65, -2.5), color: 0x12f0ff, distance: 17, maxIntensity: 42, kind: 'store', phase: 0.43 },
-      { pos: new Vector3(-7.2, 3.6, -12.0), color: 0xffc878, distance: 16, maxIntensity: 28, kind: 'bank', phase: 0.61 },
-      { pos: new Vector3(6.4, 3.1, -13.2), color: 0xffe0a4, distance: 16, maxIntensity: 32, kind: 'lamp', phase: 0.29 },
-      { pos: new Vector3(-3.4, 5.4, -14.5), color: 0xffba66, distance: 24, maxIntensity: 40, kind: 'lamp', phase: 0.73 },
-      { pos: new Vector3(3.8, 5.4, -32.0), color: 0xffb85c, distance: 24, maxIntensity: 38, kind: 'lamp', phase: 0.89 },
-      // Extra neon street accent bounce lights that fire up & flicker at high night_lights level!
-      { pos: new Vector3(3.6, 3.2, -5.5), color: 0xff2e9a, distance: 18, maxIntensity: 36, kind: 'neon_accent', phase: 0.37 },
-      { pos: new Vector3(-3.6, 3.2, -6.5), color: 0x00eaff, distance: 18, maxIntensity: 34, kind: 'neon_accent', phase: 0.83 },
+      { pos: new Vector3(7.2, 2.75, -2.5), color: 0xff0058, distance: 17, maxIntensity: 56, kind: 'bar', phase: 0.17 },
+      { pos: new Vector3(-7.2, 2.65, -2.5), color: 0x00c8ff, distance: 17, maxIntensity: 52, kind: 'store', phase: 0.43 },
+      { pos: new Vector3(-7.2, 3.6, -12.0), color: 0xff6e00, distance: 15, maxIntensity: 26, kind: 'bank', phase: 0.61 },
+      { pos: new Vector3(6.4, 3.1, -13.2), color: 0xff9d2e, distance: 14, maxIntensity: 20, kind: 'lamp', phase: 0.29 },
+      { pos: new Vector3(-3.4, 5.4, -14.5), color: 0xff8a1c, distance: 20, maxIntensity: 24, kind: 'lamp', phase: 0.73 },
+      { pos: new Vector3(3.8, 5.4, -32.0), color: 0xff7814, distance: 20, maxIntensity: 22, kind: 'lamp', phase: 0.89 },
+      // Vivid cyber-neon corridor accent pools (hot crimson-magenta, deep electric cyan, ultraviolet, emerald)!
+      { pos: new Vector3(4.0, 3.1, -5.0), color: 0xff006a, distance: 18, maxIntensity: 48, kind: 'neon_accent', phase: 0.37 },
+      { pos: new Vector3(-4.0, 3.1, -6.0), color: 0x00c4ff, distance: 18, maxIntensity: 44, kind: 'neon_accent', phase: 0.83 },
+      { pos: new Vector3(-0.8, 4.2, -21.5), color: 0x7c00ff, distance: 24, maxIntensity: 54, kind: 'neon_accent', phase: 0.59 },
+      { pos: new Vector3(4.8, 2.8, -14.8), color: 0x00ff7a, distance: 17, maxIntensity: 38, kind: 'neon_accent', phase: 0.11 },
     ];
     this.nightPoolLights = this.lampPoolSpecs.map(spec => {
       const pl = new PointLight(spec.color, 0, spec.distance, 1.75);
@@ -678,16 +690,16 @@ export class AtmosphereController {
       return { baseColor, dayFactor: 0.45, maxFactor: 4.4, tier: 'lamp', kind: 'lamp', phase, owner };
     }
     if (n === 'emissive_neon_cyan' || n === 'emissive_neon_247' || n === 'emissive_neon_cove_cyan' || n === 'emissive_sign_interior_cyan' || n === 'emissive_subway_sign') {
-      return { baseColor, dayFactor: 0.55, maxFactor: 5.2, tier: 'neon', kind: 'neon_cyan', phase, owner };
+      return { baseColor, dayFactor: 0.55, maxFactor: 7.4, tier: 'neon', kind: 'neon_cyan', phase, owner };
     }
     if (n === 'emissive_neon_magenta' || n === 'emissive_sign_afterglow' || n === 'emissive_sign_afterglow_frame' || n === 'emissive_neon_cove_magenta' || n === 'emissive_bar_underglow') {
-      return { baseColor, dayFactor: 0.60, maxFactor: 5.6, tier: 'neon', kind: 'neon_magenta', phase, owner };
+      return { baseColor, dayFactor: 0.60, maxFactor: 8.2, tier: 'neon', kind: 'neon_magenta', phase, owner };
     }
     if (n === 'emissive_neon_amber' || n === 'emissive_backbar_led' || n === 'emissive_edison_bulb') {
-      return { baseColor, dayFactor: 0.45, maxFactor: 4.4, tier: 'neon', kind: 'neon_amber', phase, owner };
+      return { baseColor, dayFactor: 0.45, maxFactor: 6.4, tier: 'neon', kind: 'neon_amber', phase, owner };
     }
     if (n.startsWith('emissive_sign_')) {
-      return { baseColor, dayFactor: 0.18, maxFactor: 3.6, tier: 'neon', kind: 'sign', phase, owner };
+      return { baseColor, dayFactor: 0.18, maxFactor: 5.4, tier: 'neon', kind: 'sign', phase, owner };
     }
     if (n.startsWith('light_') || /LED|OpalGlass/i.test(n)) {
       return { baseColor, dayFactor: baseStr * 0.42, maxFactor: Math.max(3.2, baseStr * 1.25), tier: 'interior', kind: 'interior', phase, owner };
@@ -733,11 +745,11 @@ export class AtmosphereController {
     const curbGrime = isRoad ? float(0) : absX.smoothstep(5.85, 5.18).mul(0.18);
     const contactAO = float(1.0).sub(wallGrime).sub(curbGrime);
 
-    // Wet charcoal asphalt darkening.
+    // Wet charcoal asphalt darkening (obsidian wet sheen lets saturated neon pop cleanly).
     const wetDarken = float(1.0)
-      .sub(localWet.mul(isRoad ? 0.74 : 0.42))
+      .sub(localWet.mul(isRoad ? 0.80 : 0.44))
       .sub(dampHalo.mul(isRoad ? 0.14 : 0.08))
-      .max(0.12);
+      .max(0.09);
     const gutterDarken = isRoad ? float(1.0).sub(gutter.mul(0.28)).sub(rut.mul(0.15)) : float(1.0);
     const wetAsphaltColor = baseAlb.mul(wetDarken).mul(gutterDarken).mul(contactAO);
 
@@ -808,35 +820,54 @@ export class AtmosphereController {
       const reflWeight = schlick.mul(waterFilm).clamp(0, 0.78);
       const glints = reflRgb.mul(reflWeight);
 
-      // Flicker-synchronized neon storefront reflections onto wet asphalt & subtle soft bounce onto snow!
-      const neonVis = this.uNeonGlow.smoothstep(0.15, 1.05);
-      const wetBounce = localWet.mul(puddleMask.mul(0.95).add(0.32)).mul(snowCoverage.oneMinus()).add(snowCoverage.mul(0.26));
+      // Flicker-synchronized hyper-vivid neon storefront & overpass reflections onto obsidian wet asphalt!
+      // Controlled linear ceiling keeps pure jewel chroma rich under AgX (zero milky pastel wash-out!).
+      const neonVis = this.uNeonGlow.smoothstep(0.14, 1.05);
+      const wetBounce = localWet.mul(puddleMask.mul(0.88).add(0.24)).mul(snowCoverage.oneMinus()).add(snowCoverage.mul(0.20));
 
-      const storeDist = vec2(pXZ.x.sub(-6.8).div(4.8), pXZ.y.sub(-2.5).div(5.8)).lengthSq();
+      const storeDist = vec2(pXZ.x.sub(-6.4).div(4.6), pXZ.y.sub(-2.5).div(5.6)).lengthSq();
       const storeSpill = this.uStoreNeonColor
-        .mul(storeDist.mul(-1.2).exp())
+        .mul(storeDist.mul(-1.25).exp())
         .mul(neonVis)
         .mul(wetBounce)
         .mul(this.uStoreFlicker)
-        .mul(0.88);
+        .mul(0.92);
 
-      const barDist = vec2(pXZ.x.sub(6.8).div(5.0), pXZ.y.sub(-2.75).div(6.0)).lengthSq();
+      const barDist = vec2(pXZ.x.sub(6.4).div(4.8), pXZ.y.sub(-2.75).div(5.8)).lengthSq();
       const barSpill = this.uBarNeonColor
-        .mul(barDist.mul(-1.15).exp())
+        .mul(barDist.mul(-1.18).exp())
         .mul(neonVis)
         .mul(wetBounce)
         .mul(this.uBarFlicker)
-        .mul(1.05);
+        .mul(1.12);
 
-      const bankDist = vec2(pXZ.x.sub(-6.8).div(5.0), pXZ.y.sub(-12.0).div(6.0)).lengthSq();
+      const bankDist = vec2(pXZ.x.sub(-6.6).div(4.5), pXZ.y.sub(-12.2).div(5.4)).lengthSq();
       const bankSpill = this.uBankNeonColor
-        .mul(bankDist.mul(-1.15).exp())
+        .mul(bankDist.mul(-1.25).exp())
         .mul(neonVis)
         .mul(wetBounce)
         .mul(this.uBankFlicker)
-        .mul(0.52);
+        .mul(0.68);
 
-      const neonEmissive = storeSpill.add(barSpill).add(bankSpill);
+      const violetDist = vec2(pXZ.x.sub(-0.8).div(6.0), pXZ.y.sub(-20.5).div(8.4)).lengthSq();
+      const violetSpill = this.uVioletNeonColor
+        .mul(violetDist.mul(-1.18).exp())
+        .mul(neonVis)
+        .mul(wetBounce)
+        .mul(this.uVioletFlicker)
+        .mul(0.96);
+
+      const emeraldDist = vec2(pXZ.x.sub(5.2).div(4.2), pXZ.y.sub(-14.2).div(5.0)).lengthSq();
+      const emeraldSpill = this.uEmeraldNeonColor
+        .mul(emeraldDist.mul(-1.28).exp())
+        .mul(neonVis)
+        .mul(wetBounce)
+        .mul(this.uStoreFlicker)
+        .mul(0.62);
+
+      // Soft-compress peak linear energy so mixed spills never bleach white under AgX!
+      const rawNeon = storeSpill.add(barSpill).add(bankSpill).add(violetSpill).add(emeraldSpill);
+      const neonEmissive = rawNeon.div(rawNeon.mul(0.55).add(1.0)).mul(1.22);
       mat.emissiveNode = glints.add(neonEmissive);
       const baseLit = output.rgb.sub(glints).sub(neonEmissive).max(0);
       mat.outputNode = vec4(baseLit.mul(float(1).sub(reflWeight)).add(glints).add(neonEmissive), output.a);
@@ -1070,6 +1101,7 @@ export class AtmosphereController {
 
   // Focused 4-axis setters (0.0 -> 1.0)
   setDaylight(level) {
+    this.state.preset = null;
     this.state.focusMode = 'daylight';
     this.state.daylightLevel = MathUtils.clamp(Number(level), 0, 1);
     this._syncSceneLighting();
@@ -1077,6 +1109,7 @@ export class AtmosphereController {
   }
 
   setNightlight(level) {
+    this.state.preset = null;
     this.state.focusMode = 'nightlight';
     this.state.nightlightLevel = MathUtils.clamp(Number(level), 0, 1);
     this._syncSceneLighting();
@@ -1084,6 +1117,7 @@ export class AtmosphereController {
   }
 
   setNightLights(level) {
+    this.state.preset = null;
     this.state.focusMode = 'night_lights';
     this.state.nightLightsLevel = MathUtils.clamp(Number(level), 0, 1);
     this._syncSceneLighting();
@@ -1091,6 +1125,7 @@ export class AtmosphereController {
   }
 
   setWeather(level) {
+    this.state.preset = null;
     this.state.focusMode = 'weather';
     this.state.weatherLevel = MathUtils.clamp(Number(level), 0, 1);
     this._syncSceneLighting();
@@ -1110,6 +1145,8 @@ export class AtmosphereController {
   }
 
   setParams(patch = {}) {
+    if (!('preset' in patch)) this.state.preset = null;
+    else this.state.preset = patch.preset;
     if (patch.focusMode) this.state.focusMode = patch.focusMode;
     if (Number.isFinite(patch.daylightLevel)) this.state.daylightLevel = MathUtils.clamp(patch.daylightLevel, 0, 1);
     if (Number.isFinite(patch.nightlightLevel)) this.state.nightlightLevel = MathUtils.clamp(patch.nightlightLevel, 0, 1);
@@ -1254,48 +1291,49 @@ export class AtmosphereController {
     }
 
     // =========================================================================
-    // AXIS 3: NIGHT LIGHTS — Faint Flickering Sparks (0.0) <-> Full Flickering Neon Blaze (1.0)
+    // AXIS 3: NIGHT LIGHTS — Faint Flickering Sparks (0.0) <-> Vivid Flickering Neon Blaze (1.0)
     // =========================================================================
     else if (mode === 'night_lights') {
       const v = s.nightLightsLevel;
       const e = MathUtils.smoothstep(v, 0.0, 1.0);
 
-      // Lock the night sky rock-steady so 100% of the visual transformation is pure city lighting & neon flicker!
-      skyZenith.set('#030714');
-      skyHorizon.set('#0a1228');
-      skyGlow.set('#222a54').lerp(new Color('#6e2462'), MathUtils.smoothstep(v, 0.55, 1.0));
-      skyGlowStrength = MathUtils.lerp(0.16, 0.46, e);
+      // Velvet-deep midnight sky with rich magenta-violet urban horizon glow so saturated neon pops dramatically!
+      skyZenith.set('#01020a');
+      skyHorizon.set('#050818').lerp(new Color('#14062c'), e);
+      skyGlow.set('#141840').lerp(new Color('#cc0078'), MathUtils.smoothstep(v, 0.36, 1.0));
+      skyGlowStrength = MathUtils.lerp(0.12, 0.72, e);
       cloudCover = 0.14;
-      cloudLight.set('#1a2442');
-      cloudDark.set('#060a18');
+      cloudLight.set('#121834').lerp(new Color('#44105e'), e);
+      cloudDark.set('#030510');
 
       sunDir.set(-0.4, 0.6, 0.65).normalize();
       moonDir.set(-0.14, 0.34, -0.92).normalize();
-      sunCol.set('#5a7cc4');
-      sunIntensity = 0.22;
+      sunCol.set('#38529e');
+      sunIntensity = 0.08;
       sunDisk = 0.0;
-      moonDisk = 0.38;
-      stars = 0.72;
+      moonDisk = 0.24;
+      stars = 0.85;
 
-      hemiSky.set('#080d1e').lerp(new Color('#18244a'), e);
-      hemiGround.set('#020206').lerp(new Color('#100a1c'), e);
-      hemiIntensity = MathUtils.lerp(0.035, 0.14, e);
+      // Deep velvet midnight fill so electric cyan, hot magenta, ultraviolet & emerald neon stay razor-vivid under AgX!
+      hemiSky.set('#040714').lerp(new Color('#160a30'), e);
+      hemiGround.set('#010103').lerp(new Color('#10041a'), e);
+      hemiIntensity = MathUtils.lerp(0.022, 0.056, e);
       envBlend = 1.0;
-      envIntensity = MathUtils.lerp(0.025, 0.24, e);
+      envIntensity = MathUtils.lerp(0.016, 0.095, e);
 
-      fogColor.set('#070c1c').lerp(new Color('#10142c'), e);
-      fogDensity = 0.0028;
-      exposure = MathUtils.lerp(0.84, 1.12, e);
+      fogColor.set('#040614').lerp(new Color('#120624'), e);
+      fogDensity = 0.0029;
+      exposure = MathUtils.lerp(0.84, 0.94, e);
       nightFactor = 1.0;
 
-      // Wet asphalt stays constant so reflections light up cleanly as each light tier ignites!
-      wetness = 0.88;
-      puddleStrength = 0.82;
+      // Deep glossy wet asphalt stays constant so liquid-color neon reflections blaze to life!
+      wetness = 0.95;
+      puddleStrength = 0.88;
       lightPower = v;
       // Low end (0..0.35): scattered faint twinkling sparks!
       sparkMode = 1.0 - MathUtils.smoothstep(v, 0.20, 0.55);
-      // High end (0.65..1.0): living cyberpunk neon tube flicker!
-      neonFlicker = MathUtils.smoothstep(v, 0.62, 1.0);
+      // High end (0.58..1.0): living cyberpunk neon tube flicker!
+      neonFlicker = MathUtils.smoothstep(v, 0.58, 1.0);
     }
 
     // =========================================================================
@@ -1440,14 +1478,16 @@ export class AtmosphereController {
     const interiorRamp = isNightLightsMode ? MathUtils.smoothstep(p, 0.28, 0.72) : MathUtils.clamp(p * 1.0, 0, 1);
     const neonRamp = isNightLightsMode ? MathUtils.smoothstep(p, 0.46, 0.96) : MathUtils.clamp(p * 1.15, 0, 1.3);
 
-    // Synchronized flicker factors for storefront neon & road reflections!
+    // Synchronized flicker factors for storefront neon, overpass violet & wet road reflections!
     const barFlk = evalNeonTubeFlicker(t, 0.17, flickerAmt);
     const storeFlk = evalNeonTubeFlicker(t, 0.53, flickerAmt);
     const bankFlk = 1.0 + Math.sin(t * 4.5) * 0.04 * flickerAmt;
+    const violetFlk = evalNeonTubeFlicker(t, 0.79, flickerAmt * 1.1);
     this.uBarFlicker.value = barFlk;
     this.uStoreFlicker.value = storeFlk;
     this.uBankFlicker.value = bankFlk;
-    this.uNeonGlow.value = neonRamp * (isNightLightsMode ? 1.45 : 1.0);
+    this.uVioletFlicker.value = violetFlk;
+    this.uNeonGlow.value = neonRamp * (isNightLightsMode ? 1.25 : s.focusMode === 'weather' ? 0.56 : 0.90);
 
     // Update practical point lights.
     this.nightPoolLights.forEach((pl, i) => {
@@ -1504,14 +1544,24 @@ export class AtmosphereController {
             ? storeFlk
             : evalNeonTubeFlicker(t, info.phase, flickerAmt);
         const minOff = isNightLightsMode ? 0.02 : 0.04;
+        if (mat.emissive) {
+          const vivid = this.vividPalette[info.kind];
+          if (vivid && isNightLightsMode) {
+            mat.emissive.copy(info.baseColor).lerp(vivid, MathUtils.clamp(neonRamp * 0.92, 0, 0.92));
+          } else {
+            mat.emissive.copy(info.baseColor);
+          }
+        }
         mat.emissiveIntensity = MathUtils.lerp(minOff, info.maxFactor * flk, neonRamp);
       }
     }
 
-    // Shop interior PointLights follow interiorRamp cleanly.
+    // Shop interior PointLights follow interiorRamp cleanly (restrained in neon mode so neon chroma stays dramatic!).
     const intScale = isDay
       ? MathUtils.lerp(0.85, 0.55, s.daylightLevel)
-      : MathUtils.lerp(0.06, 1.55, interiorRamp);
+      : isNightLightsMode
+        ? MathUtils.lerp(0.04, 0.92, interiorRamp)
+        : MathUtils.lerp(0.06, 1.35, interiorRamp);
     for (const [light, info] of this.trackedInteriorLights.entries()) {
       light.intensity = info.baseIntensity * intScale;
     }
@@ -1648,6 +1698,22 @@ export class AtmosphereController {
       cloudCover: Number(this.state.cloudCover.toFixed(2)),
       exposure: Number(this.state.exposure.toFixed(2)),
     };
+  }
+
+  importRecipe(recipe) {
+    if (!recipe || typeof recipe !== 'object') return this.getState();
+    if (recipe.preset && ATMOSPHERE_PRESETS[recipe.preset]) {
+      this.state.preset = recipe.preset;
+    }
+    const patch = {};
+    if (['daylight', 'nightlight', 'night_lights', 'weather'].includes(recipe.focusMode)) {
+      patch.focusMode = recipe.focusMode;
+    }
+    if (Number.isFinite(Number(recipe.daylightLevel))) patch.daylightLevel = Number(recipe.daylightLevel);
+    if (Number.isFinite(Number(recipe.nightlightLevel))) patch.nightlightLevel = Number(recipe.nightlightLevel);
+    if (Number.isFinite(Number(recipe.nightLightsLevel))) patch.nightLightsLevel = Number(recipe.nightLightsLevel);
+    if (Number.isFinite(Number(recipe.weatherLevel))) patch.weatherLevel = Number(recipe.weatherLevel);
+    return this.setParams(patch);
   }
 
   dispose() {

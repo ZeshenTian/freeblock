@@ -12,7 +12,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Three.js WebGPU](https://img.shields.io/badge/Three.js-WebGPU%20%2F%20WebGL2-black.svg)](#quick-start)
-[![Current Drop](https://img.shields.io/badge/Release-Day%202%20%C2%B7%20v0.1.5-brightgreen.svg)](#whats-new)
+[![Current Drop](https://img.shields.io/badge/Release-Day%203%20%C2%B7%20v0.2.0-brightgreen.svg)](#whats-new)
 [![Watch Teaser](https://img.shields.io/badge/%E2%96%B6%20Watch%2020s%20Teaser-MP4-ff2e63.svg)](https://github.com/ZeshenTian/freeblock/releases/download/v0.1/freeblock-teaser-en.mp4)
 
 </div>
@@ -29,7 +29,7 @@ npm run dev
 ```
 
 Then open the local URL printed in your terminal (default `localhost:4173`).
-Optional URL params: `?mode=slots` (Day 2 default), `?mode=inspector` (Day 1 viewer), `?backend=webgl2` to test WebGL2 fallback, `?lang=zh` for Chinese UI, `?hud=0` for clean recording view.
+Optional URL params: `?mode=lighting` (Day 3 weather & lighting workbench default), `?preset=winter_snow` / `neon_blaze` / `full_moon` / `sunny_day` / `overcast_day`, `?mode=slots` (Day 2 Lego slots), `?mode=inspector` (Day 1 viewer), `?backend=webgl2` to test WebGL2 fallback, `?lang=zh` for Chinese UI, `?hud=0` for clean recording view.
 
 ---
 
@@ -85,30 +85,34 @@ Optional URL params: `?mode=slots` (Day 2 default), `?mode=inspector` (Day 1 vie
 
 ## What's New
 
-### Day 2 (`v0.1.5`) — Lego Street Slots Workbench & Standalone `slot-loader.js`
+### Day 3 (`v0.2.0`) — 4-Axis Real-Time Weather & Lighting Workbench, `atmosphere-controller.js` & Reusable AI Skill
 
-Branch: [`day2`](https://github.com/ZeshenTian/freeblock/tree/day2) · Details: [Day 2](docs/drops/day-02.md) · **100% Original MIT License · Zero API Keys Needed**
+Branch: [`day3`](https://github.com/ZeshenTian/freeblock/tree/day3) · Details: [Day 3](docs/drops/day-03.md) · Tech Spec: [`docs/ATMOSPHERE.md`](docs/ATMOSPHERE.md) · **100% Original MIT License · Zero API Keys Needed**
 
-1. **Interactive Lego Street Slots Workbench (Default Mode)**
-   - **Holographic Empty Slots**: Clear all slots to reveal glowing cyan wireframe alcoves, corner brackets, and live dimensions (`8.0 × 7.0 × 3.4m`).
-   - **Spin-and-Snap Drop Physics**: Hot-swapping any shop spins the outgoing module out (releasing GPU memory cleanly) and snaps the new module down from above with a spring bounce and landing shockwave pulse.
-   - **Cross-Slot Swapping & 2 Zero-KB Procedural Easter Eggs**: Swap any built-in shop into any slot with automatic scaling, or snap in the **Cyber Cube Gallery** and **Neon Vending Hub** (pure Three.js procedural geometry, `0 KB` external assets).
-   - **3D Rubik's Cube Orbital Assembly Showcase**: Toggle showcase mode to watch modular street pieces orbit and assemble smoothly around the block.
-   - **Drag & Drop Custom `.glb` Auto-Fit**: Drop any local `.glb` file directly onto the viewport or a slot card—`autoFitToSlot()` automatically grounds (`minY = 0`), centers, and uniformly scales it into the slot. Fine-tune angle/offset/scale and export an updated `street-slots.json`.
-   - **Seamless Mode Switch**: Toggle between **Lego Slots (Day 2)** and **Asset Inspector (Day 1)** anytime from the top pill, or walk right inside any mounted shop with **Free Roam (`WASD`)**.
+<p align="center">
+  <img src="docs/media/day3-cover-16x9.jpg" alt="FreeBlock Day 3 — Real-Time WebGPU Weather, Vivid Neon, Daylight & Full Moon" width="100%" />
+</p>
 
-2. **5-Line Reusable `StreetSlotLoader` ([`client/world/slot-loader.js`](client/world/slot-loader.js))**
-   Drop FreeBlock's Lego street assembly into any Three.js WebGPU / WebGL2 project with zero UI coupling (full spec in [`docs/SLOTS.md`](docs/SLOTS.md)):
+1. **Open-Source Playable Weather & Lighting Workbench (Default Mode)**
+   - **4 Focused Drag-on-Canvas Axes**: Switch between **Weather** (`Dry → Damp → Heavy Rain & Ripples → 3D Snowfall & Tire-Rut Snow Accumulation`), **Lights** (`Faint Twinkling Sparks → Vivid Flickering Neon + Synced Wet-Road Reflections`), **Day** (`Heavy Overcast → Crisp Blue-Sky Sun & Shadows`), and **Night** (`Pitch Dark → Starry Full Moon & Moon Shadows`), then drag directly across the 3D street at 60 FPS.
+   - **5 Presets + Recipe JSON + Shareable URL**: Toggle `Winter Snow`, `Neon Blaze`, `Sunny Day`, `Full Moon`, or `Overcast`, export/import `lighting-recipe.json`, copy a shareable playground URL, or drop your own custom `.glb` in **Slots (Day 2)** and test it under snow, rain, and neon right away.
+   - **Single Geometry / PBR Set**: `0` extra Day/Night/Snow GLBs, `0` runtime shader recompiles, and automatic dry-shelter masking under overpasses & awnings.
+
+2. **5-Line Standalone `AtmosphereController` ([`client/world/atmosphere-controller.js`](client/world/atmosphere-controller.js))**
+   Drop the full WebGPU / WebGL2 TSL weather & lighting engine into any Three.js (`r180+`) scene with zero UI coupling (full spec in [`docs/ATMOSPHERE.md`](docs/ATMOSPHERE.md)):
 
    ```js
-   import { StreetSlotLoader } from './client/world/slot-loader.js';
+   import { AtmosphereController } from './client/world/atmosphere-controller.js';
 
-   const slotLoader = new StreetSlotLoader();
-   scene.add(await slotLoader.loadBaseStreet());
-   await slotLoader.mountModule('slot_convenience_store', '/worlds/assets/mercer/mod_convenience_store.glb');
+   const atmosphere = new AtmosphereController({ scene, renderer });
+   atmosphere.attachStreet(streetRoot);
+   atmosphere.setWeather(0.95); // Dry -> Damp -> Rain -> Heavy Snow + Accumulation
    ```
 
-> Looking for earlier drops (e.g., [Day 1](docs/drops/day-01.md) assets, walkthrough video & `web-3d-world` AI Skill)? Browse every drop in the [30-Day Open-Source Roadmap](#30-day-open-source-roadmap) below.
+3. **Reusable Open-Source AI Skill: [`webgpu-atmosphere-weather`](skills/webgpu-atmosphere-weather/SKILL.md)**
+   Drop [`skills/webgpu-atmosphere-weather/`](skills/webgpu-atmosphere-weather/SKILL.md) into Claude Code, Codex, Antigravity, or Cursor so your agent can build rain-to-snow shaders, AgX-safe vivid neon, planar wet reflections, and dynamic clouds/moon on any Three.js scene without hitting WebGPU pitfalls.
+
+> Looking for earlier drops (e.g., [Day 2](docs/drops/day-02.md) Lego Street Slots & `slot-loader.js`, or [Day 1](docs/drops/day-01.md) MIT `.glb` assets & `web-3d-world` Skill)? Browse every drop in the [30-Day Open-Source Roadmap](#30-day-open-source-roadmap) below.
 
 ---
 
@@ -131,7 +135,7 @@ Every drop lands on its own branch (`day1`, `day2`, ...) with a dedicated page, 
 | --- | --- | --- | --- | --- |
 | **Day 1** | ✅ Live | MIT 3D world assets (4 `.glb` modules), browser 3D viewer & `web-3d-world` AI Skill | [Day 1](docs/drops/day-01.md) | [`day1`](https://github.com/ZeshenTian/freeblock/tree/day1) |
 | **Day 2** | ✅ Live | Modular Lego street slots workbench, standalone `slot-loader.js`, procedural Easter Eggs & custom `.glb` auto-fit | [Day 2](docs/drops/day-02.md) | [`day2`](https://github.com/ZeshenTian/freeblock/tree/day2) |
-| **Day 3** | 🔜 Coming Soon | One-click WebGPU lookdev pipeline, 5 atmosphere presets & live JSON recipe workbench | — | — |
+| **Day 3** | ✅ Live | 4-axis real-time weather (rain→snow) & lighting workbench, standalone `atmosphere-controller.js`, JSON recipes & `webgpu-atmosphere-weather` AI Skill | [Day 3](docs/drops/day-03.md) | [`day3`](https://github.com/ZeshenTian/freeblock/tree/day3) |
 | **Day 4** | 🔜 Coming Soon | Auto 3D floor detection, room scanner & A* walk-grid generator | — | — |
 | **Day 5** | 🔜 Coming Soon | Curb-tolerant physics walking & one-key Ghost Mode free-fly camera | — | — |
 | **Day 6** | 🔜 Coming Soon | Markerless 3D affordance detector (seats & 8-direction approach anchors) | — | — |
@@ -172,4 +176,4 @@ Every drop lands on its own branch (`day1`, `day2`, ...) with a dedicated page, 
 
 ## License
 
-All code, documentation, skills, and 3D `.glb` assets in Day 1 – Day 2 (`v0.1.5`) are released under the [MIT License](LICENSE). See [ASSETS.md](ASSETS.md) and [docs/SLOTS.md](docs/SLOTS.md) for the asset & slot specifications.
+All code, documentation, skills, and 3D `.glb` assets in Day 1 – Day 3 (`v0.2.0`) are released under the [MIT License](LICENSE). See [ASSETS.md](ASSETS.md), [docs/SLOTS.md](docs/SLOTS.md), and [docs/ATMOSPHERE.md](docs/ATMOSPHERE.md) for the asset, slot & atmosphere specifications.

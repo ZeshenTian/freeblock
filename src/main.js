@@ -132,8 +132,13 @@ const I18N = {
     param_lights: 'Lights',
     param_weather: 'Weather',
     play_demo: 'Auto Sweep',
-    export_recipe: 'Recipe',
+    share_look: 'Share URL',
+    export_recipe: 'Export JSON',
+    import_recipe: 'Import JSON',
     toast_recipe_exported: 'Exported lighting-recipe.json',
+    toast_recipe_imported: 'Loaded lighting recipe',
+    toast_recipe_invalid: 'Invalid lighting recipe JSON',
+    toast_link_copied: 'Copied shareable playground URL',
     workbench_title: 'Street Slots',
     open_workbench: 'Slots',
     adjust_slot: 'Adjust',
@@ -196,8 +201,13 @@ const I18N = {
     param_lights: '夜景灯光',
     param_weather: '雨雪天气',
     play_demo: '自动演示',
-    export_recipe: '配方',
+    share_look: '分享链接',
+    export_recipe: '导出配方',
+    import_recipe: '导入配方',
     toast_recipe_exported: '已导出 lighting-recipe.json',
+    toast_recipe_imported: '已载入自定义光影配方',
+    toast_recipe_invalid: '配方 JSON 格式无效',
+    toast_link_copied: '已复制当前场景分享链接',
     workbench_title: '街区槽位',
     open_workbench: '槽位',
     adjust_slot: '微调',
@@ -714,7 +724,31 @@ async function main() {
   const sun = atmosphere.sun;
   const skyDome = atmosphere.skyDome;
   const hemi = atmosphere.hemi;
-  atmosphere.applyPreset('sunny_day');
+  // Boot state: honor shareable URL params (?preset=, ?axis=, ?weather=, ?lights=, ?day=, ?night=),
+  // otherwise launch Day 3 Lighting mode into live glistening rain (ready to drag dry <-> snow)
+  // and keep Slots/Inspector crisp in sunny daylight.
+  const urlPreset = params.get('preset');
+  const urlAxis = params.get('axis');
+  if (urlPreset && ATMOSPHERE_PRESETS[urlPreset]) {
+    atmosphere.applyPreset(urlPreset);
+  } else if (appMode === 'lighting') {
+    atmosphere.setParams({
+      focusMode: 'weather',
+      daylightLevel: 0.96,
+      nightlightLevel: 0.85,
+      nightLightsLevel: 0.62,
+      weatherLevel: 0.46,
+    });
+  } else {
+    atmosphere.applyPreset('sunny_day');
+  }
+  const urlPatch = {};
+  if (urlAxis && ['daylight', 'nightlight', 'night_lights', 'weather'].includes(urlAxis)) urlPatch.focusMode = urlAxis;
+  if (params.has('day')) urlPatch.daylightLevel = Number(params.get('day'));
+  if (params.has('night')) urlPatch.nightlightLevel = Number(params.get('night'));
+  if (params.has('lights')) urlPatch.nightLightsLevel = Number(params.get('lights'));
+  if (params.has('weather')) urlPatch.weatherLevel = Number(params.get('weather'));
+  if (Object.keys(urlPatch).length > 0) atmosphere.setParams(urlPatch);
 
   const camera = new PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 380);
   camera.rotation.order = 'YXZ';
@@ -1973,6 +2007,49 @@ async function main() {
     return recipe;
   }
 
+  function buildShareableLookUrl() {
+    const st = atmosphere.getState();
+    const next = new URL(location.href);
+    next.searchParams.set('mode', 'lighting');
+    next.searchParams.set('axis', st.focusMode);
+    next.searchParams.set('weather', st.weatherLevel.toFixed(2));
+    next.searchParams.set('lights', st.nightLightsLevel.toFixed(2));
+    next.searchParams.set('day', st.daylightLevel.toFixed(2));
+    next.searchParams.set('night', st.nightlightLevel.toFixed(2));
+    next.searchParams.delete('preset');
+    return next.toString();
+  }
+
+  async function copyShareableLookUrl() {
+    const url = buildShareableLookUrl();
+    try {
+      window.history.replaceState(null, '', url);
+    } catch {
+      // Ignore history errors in sandboxed iframes.
+    }
+    try {
+      if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(url);
+    } catch {
+      // Clipboard API may be blocked in headless or non-focused windows.
+    }
+    showToast(t('toast_link_copied'));
+    return url;
+  }
+
+  async function importLightingRecipeFile(file) {
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      if (!parsed || typeof parsed !== 'object') throw new Error('bad recipe');
+      playDayCycle = false;
+      atmosphere.importRecipe(parsed);
+      syncLightingUI();
+      showToast(t('toast_recipe_imported'));
+    } catch {
+      showToast(t('toast_recipe_invalid'));
+    }
+  }
+
   function syncDockVisibility() {
     if (appMode === 'inspector') {
       slotsWorkbench.hidden = true;
@@ -2134,6 +2211,20 @@ async function main() {
   });
   document.getElementById('btn-export-recipe')?.addEventListener('click', () => {
     downloadLightingRecipe();
+  });
+  document.getElementById('btn-share-look')?.addEventListener('click', () => {
+    void copyShareableLookUrl();
+  });
+  const recipeFileInput = document.getElementById('recipe-file-input');
+  document.getElementById('btn-import-recipe')?.addEventListener('click', () => {
+    if (recipeFileInput) {
+      recipeFileInput.value = '';
+      recipeFileInput.click();
+    }
+  });
+  recipeFileInput?.addEventListener('change', () => {
+    const file = recipeFileInput.files?.[0];
+    if (file) void importLightingRecipeFile(file);
   });
   if (dockReopenBtn) {
     dockReopenBtn.addEventListener('click', () => {
@@ -2629,6 +2720,12 @@ async function main() {
     },
     getState: () => atmosphere.getState(),
     exportRecipe: () => atmosphere.exportRecipe(),
+    importRecipe: recipe => {
+      const st = atmosphere.importRecipe(recipe);
+      syncLightingUI();
+      return st;
+    },
+    getShareUrl: () => buildShareableLookUrl(),
   };
 
   // Day 2 & Day 3 structured debug & automation handle.

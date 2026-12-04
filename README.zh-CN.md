@@ -12,7 +12,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Three.js WebGPU](https://img.shields.io/badge/Three.js-WebGPU%20%2F%20WebGL2-black.svg)](#快速运行)
-[![当前进度](https://img.shields.io/badge/Release-Day%202%20%C2%B7%20v0.1.5-brightgreen.svg)](#最新更新)
+[![当前进度](https://img.shields.io/badge/Release-Day%203%20%C2%B7%20v0.2.0-brightgreen.svg)](#最新更新)
 [![观看 20 秒预告片](https://img.shields.io/badge/%E2%96%B6%20%E8%A7%82%E7%9C%8B%2020%E7%A7%92%E9%A2%84%E5%91%8A%E7%89%87-MP4-ff2e63.svg)](https://github.com/ZeshenTian/freeblock/releases/download/v0.1/freeblock-teaser-zh.mp4)
 
 </div>
@@ -29,7 +29,7 @@ npm run dev
 ```
 
 启动后打开终端里显示的本地地址即可体验（默认端口 `4173`）。
-可选 URL 参数：`?mode=slots`（Day 2 默认乐高工作台）、`?mode=inspector`（Day 1 资产检视）、`?backend=webgl2` 强制体验 WebGL2 回退、`?lang=zh` 切换中文界面、`?hud=0` 隐藏界面用于录屏。
+可选 URL 参数：`?mode=lighting`（Day 3 默认雨雪与光影工作台）、`?preset=winter_snow` / `neon_blaze` / `full_moon` / `sunny_day` / `overcast_day`、`?mode=slots`（Day 2 乐高槽位）、`?mode=inspector`（Day 1 资产检视）、`?backend=webgl2` 强制体验 WebGL2 回退、`?lang=zh` 切换中文界面、`?hud=0` 隐藏界面用于录屏。
 
 ---
 
@@ -85,30 +85,34 @@ npm run dev
 
 ## 最新更新
 
-### Day 2（`v0.1.5`）— 乐高街区槽位工作台 & 独立复用模块 `slot-loader.js`
+### Day 3（`v0.2.0`）— 4 轴实时雨雪与光影工作台、`atmosphere-controller.js` & 可复用 AI Skill
 
-对应分支：[`day2`](https://github.com/ZeshenTian/freeblock/tree/day2) · 详情：[Day 2](docs/drops/day-02.zh-CN.md) · **100% 原创 MIT 协议 · 无需任何 API Key**
+对应分支：[`day3`](https://github.com/ZeshenTian/freeblock/tree/day3) · 详情：[Day 3](docs/drops/day-03.zh-CN.md) · 技术规范：[`docs/ATMOSPHERE.md`](docs/ATMOSPHERE.md#中文技术规范与接入说明) · **100% 原创 MIT 协议 · 无需任何 API Key**
 
-1. **零代码「乐高槽位工作台」（默认打开即玩）**
-   - **全息空槽位视觉**：一键清空全部店铺，3 个发光青色全息线框槽位、角落支架与实时尺寸标牌（如 `8.0 × 7.0 × 3.4m`）清晰呈现。
-   - **旋转落位 + 咔哒回弹动效**：点按热切换店铺时，旧模块旋转升空并安全释放显存，新模块从空中旋转落位带弹簧回弹与青色落地光波。
-   - **跨槽位互换 + 2 个 0 KB 纯代码彩蛋**：3 家店铺支持跨槽位任意互换并自动等比缩放，还内置 **发光赛博魔方馆** 与 **霓虹自动贩卖机小站** 两个纯 Three.js 程序化反差彩蛋（零外部体积）。
-   - **3D 魔方环绕组装展示模式**：一键进入环绕展示模式，实时观看模块化街区部件的立体拆解与组装效果。
-   - **拖入自定义 `.glb` 自动贴合**：把电脑里任意 `.glb` 文件直接拖进画面或槽位卡片，即可自动计算包围盒、贴地居中（`minY = 0`）并严丝合缝缩放进槽位；支持角度/位置/缩放微调并一键导出 `street-slots.json`。
-   - **无缝保留 Day 1 能力**：顶部胶囊随时切回 **资产检视（Day 1）**，也可一键开启 **自由漫游（`WASD`）** 直接推门走进刚拼好的店铺。
+<p align="center">
+  <img src="docs/media/day3-cover-16x9.jpg" alt="FreeBlock Day 3 — WebGPU 实时雨雪天气、高饱和霓虹、晴阴白天与皎洁满月" width="100%" />
+</p>
 
-2. **5 行代码接入自己的 Three.js 项目（[`client/world/slot-loader.js`](client/world/slot-loader.js)）**
-   零 DOM/UI 耦合，完整槽位坐标与原点规范见 [`docs/SLOTS.md`](docs/SLOTS.md)：
+1. **开源可玩「实时天气与光影工作台」（默认打开即玩）**
+   - **4 组独立聚焦拖动轴**：点选 **雨雪**（干燥 → 潮湿反光 → 大雨涟漪 → 3D 漫天大雪与车辙积雪）、**灯光**（点点微光 → 高饱和霓虹闪烁 + 湿路同步彩光倒影）、**白天**（厚云阴天 → 晴朗正午锐利阴影）、**夜晚**（极暗深夜 → 星空皎洁满月），直接在 3D 画面上左右拖动即可 60 FPS 实时调节。
+   - **5 套氛围预设 + 配方导入导出 + 分享链接**：内置漫天大雪、霓虹闪烁、晴朗正午、皎洁明月、阴天昼景；支持导入/导出 `lighting-recipe.json` 配方、一键复制分享链接；还能在 **槽位（Day 2）** 拖入你自己的 `.glb` 建筑，切回光影模式立刻看它淋雨、积雪、亮霓虹。
+   - **单套模型零额外资产**：无需导白天/夜晚/雪景多套模型，零运行期着色器重编译，高架桥与遮阳棚下自动软边缘避雪避雨。
+
+2. **5 行代码接入自己的 Three.js 项目（[`client/world/atmosphere-controller.js`](client/world/atmosphere-controller.js)）**
+   零 DOM/UI 耦合，完整 TSL 渲染原理解析与 API 说明见 [`docs/ATMOSPHERE.md`](docs/ATMOSPHERE.md#中文技术规范与接入说明)：
 
    ```js
-   import { StreetSlotLoader } from './client/world/slot-loader.js';
+   import { AtmosphereController } from './client/world/atmosphere-controller.js';
 
-   const slotLoader = new StreetSlotLoader();
-   scene.add(await slotLoader.loadBaseStreet());
-   await slotLoader.mountModule('slot_convenience_store', '/worlds/assets/mercer/mod_convenience_store.glb');
+   const atmosphere = new AtmosphereController({ scene, renderer });
+   atmosphere.attachStreet(streetRoot);
+   atmosphere.setWeather(0.95); // 干燥 -> 潮湿 -> 大雨涟漪 -> 漫天大雪与积雪
    ```
 
-> 想看往期每日内容（如 [Day 1](docs/drops/day-01.zh-CN.md) 的 4 套资产、演示视频与 `web-3d-world` AI Skill）？直接在下方 [30 天逐日开源路线图](#30-天逐日开源路线图) 里点开对应日期即可。
+3. **可复用开源 AI Skill：[`webgpu-atmosphere-weather`](skills/webgpu-atmosphere-weather/SKILL.md)**
+   把 [`skills/webgpu-atmosphere-weather/`](skills/webgpu-atmosphere-weather/SKILL.md) 放进 Claude Code、Codex、Antigravity 或 Cursor，让 AI 按我们的 5 步实战手册与避坑清单，直接给你的 Three.js 项目做出同款雨转雪、高饱和霓虹与实时光影系统。
+
+> 想看往期每日内容（如 [Day 2](docs/drops/day-02.zh-CN.md) 乐高街区槽位工作台与 `slot-loader.js`，或 [Day 1](docs/drops/day-01.zh-CN.md) 4 套原创 `.glb` 资产与 `web-3d-world` Skill）？直接在下方 [30 天逐日开源路线图](#30-天逐日开源路线图) 里点开对应日期即可。
 
 ---
 
@@ -131,7 +135,7 @@ npm run dev
 | --- | --- | --- | --- | --- |
 | **Day 1** | ✅ 已开源 | 原创 MIT 3D 世界资产（4 套 `.glb` 模块）、免 Key 3D 查看器与 `web-3d-world` AI Skill | [Day 1](docs/drops/day-01.zh-CN.md) | [`day1`](https://github.com/ZeshenTian/freeblock/tree/day1) |
 | **Day 2** | ✅ 已开源 | 乐高式街区店铺槽位工作台、独立 `slot-loader.js`、程序化彩蛋与自定义 `.glb` 自动贴合 | [Day 2](docs/drops/day-02.zh-CN.md) | [`day2`](https://github.com/ZeshenTian/freeblock/tree/day2) |
-| **Day 3** | 🔜 即将开源 | 一键 WebGPU 渲染与氛围管线、5 套天气预设与实时调参工作台 | — | — |
+| **Day 3** | ✅ 已开源 | 4 轴实时雨雪与光影工作台、独立 `atmosphere-controller.js`、JSON 配方与 `webgpu-atmosphere-weather` AI Skill | [Day 3](docs/drops/day-03.zh-CN.md) | [`day3`](https://github.com/ZeshenTian/freeblock/tree/day3) |
 | **Day 4** | 🔜 即将开源 | 任意 3D 场景自动地板检测、房间扫描与 A* 行走网格生成 | — | — |
 | **Day 5** | 🔜 即将开源 | 越马路牙子物理步行系统与一键 Ghost Mode 自由飞行镜头 | — | — |
 | **Day 6** | 🔜 即将开源 | 无标记 3D 交互点检测器（自动识别座椅与 8 方向靠近锚点） | — | — |
@@ -172,4 +176,4 @@ npm run dev
 
 ## 开源协议
 
-Day 1 – Day 2（`v0.1.5`）全部代码、文档、Skill 与 3D `.glb` 资产均采用 [MIT License](LICENSE) 开源。完整资产与槽位说明见 [ASSETS.md](ASSETS.md) 与 [docs/SLOTS.md](docs/SLOTS.md)。
+Day 1 – Day 3（`v0.2.0`）全部代码、文档、Skill 与 3D `.glb` 资产均采用 [MIT License](LICENSE) 开源。完整资产、槽位与氛围规范见 [ASSETS.md](ASSETS.md)、[docs/SLOTS.md](docs/SLOTS.md) 与 [docs/ATMOSPHERE.md](docs/ATMOSPHERE.md#中文技术规范与接入说明)。
