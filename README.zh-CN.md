@@ -12,7 +12,8 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Three.js WebGPU](https://img.shields.io/badge/Three.js-WebGPU%20%2F%20WebGL2-black.svg)](#快速运行)
-[![当前进度](https://img.shields.io/badge/Release-Day%203%20%C2%B7%20v0.2.0-brightgreen.svg)](#最新更新)
+[![当前进度](https://img.shields.io/badge/Release-Day%203%20%C2%B7%20M1%20%E9%87%8C%E7%A8%8B%E7%A2%91%E8%BE%BE%E6%88%90-brightgreen.svg)](#最新更新)
+[![在线试玩 M1 工作台](https://img.shields.io/badge/%E2%9C%A8%20%E5%9C%A8%E7%BA%BF%E8%AF%95%E7%8E%A9%20M1%20%E5%B7%A5%E4%BD%9C%E5%8F%B0-GitHub%20Pages-0071e3.svg)](https://zeshentian.github.io/freeblock/)
 [![观看 20 秒预告片](https://img.shields.io/badge/%E2%96%B6%20%E8%A7%82%E7%9C%8B%2020%E7%A7%92%E9%A2%84%E5%91%8A%E7%89%87-MP4-ff2e63.svg)](https://github.com/ZeshenTian/freeblock/releases/download/v0.1/freeblock-teaser-zh.mp4)
 
 </div>
@@ -20,6 +21,9 @@
 ---
 
 ## 快速运行
+
+> 🌐 **免安装直接在线试玩（M1 里程碑静态展示台）**：**[https://zeshentian.github.io/freeblock/](https://zeshentian.github.io/freeblock/)**
+> 打开浏览器就能直接拖滑雨转雪、高饱和霓虹、白天阴晴/满月、乐高槽位与 3D 资产检视（由 GitHub Pages 自动部署，默认英文，可随时一键切中文）。
 
 ```bash
 git clone https://github.com/ZeshenTian/freeblock.git
@@ -72,12 +76,20 @@ npm run dev
   </tr>
 </table>
 
-<p align="center">
-  <img src="docs/media/character-studio.jpg" alt="FreeBlock 角色工作台 — 多套 3D 穿搭与实时换装界面" width="100%" />
-</p>
-<p align="center">
-  <em>内置 3D 角色工作台 — 实时调节形体五官、自由搭配发型与多套穿搭染色、配置性格与记忆卡片，直接应用到街区。</em>
-</p>
+<table>
+  <tr>
+    <td width="50%">
+      <a href="https://zeshentian.github.io/freeblock/">
+        <img src="docs/media/lighting-workbench.jpg" alt="FreeBlock M1 开源光影雨雪与街区槽位工作台" width="100%" />
+      </a>
+      <p align="center"><em><a href="https://zeshentian.github.io/freeblock/">M1 街区光影与雨雪工作台（在线试玩）</a> — 浏览器内实时拖滑雨转雪、艳丽霓虹闪烁、阴晴满月与乐高槽位热插拔。</em></p>
+    </td>
+    <td width="50%">
+      <img src="docs/media/character-studio.jpg" alt="FreeBlock 角色工作台 — 多套 3D 穿搭与实时换装界面" width="100%" />
+      <p align="center"><em>角色工作台（第二章开源） — 实时调节形体五官、自由搭配发型穿搭与染色、配置性格与记忆卡片并直接应用到街区。</em></p>
+    </td>
+  </tr>
+</table>
 
 > 🎬 **观看 20 秒完整实机预告片**：[FreeBlock 中文预告片（1080p MP4）](https://github.com/ZeshenTian/freeblock/releases/download/v0.1/freeblock-teaser-zh.mp4)
 

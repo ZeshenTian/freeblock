@@ -12,7 +12,8 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Three.js WebGPU](https://img.shields.io/badge/Three.js-WebGPU%20%2F%20WebGL2-black.svg)](#quick-start)
-[![Current Drop](https://img.shields.io/badge/Release-Day%203%20%C2%B7%20v0.2.0-brightgreen.svg)](#whats-new)
+[![Current Drop](https://img.shields.io/badge/Release-Day%203%20%C2%B7%20M1%20Complete-brightgreen.svg)](#whats-new)
+[![Live M1 Demo](https://img.shields.io/badge/%E2%9C%A8%20Play%20Live%20M1%20Workbench-GitHub%20Pages-0071e3.svg)](https://zeshentian.github.io/freeblock/)
 [![Watch Teaser](https://img.shields.io/badge/%E2%96%B6%20Watch%2020s%20Teaser-MP4-ff2e63.svg)](https://github.com/ZeshenTian/freeblock/releases/download/v0.1/freeblock-teaser-en.mp4)
 
 </div>
@@ -20,6 +21,9 @@
 ---
 
 ## Quick Start
+
+> 🌐 **Try the M1 Interactive Workbench right in your browser (no install needed):** **[https://zeshentian.github.io/freeblock/](https://zeshentian.github.io/freeblock/)**
+> Drag live weather (`Dry → Rain → Snow`), flickering neon, overcast/sun, full moon, Lego street slots, and 3D asset inspector—deployed directly from `main` via GitHub Pages.
 
 ```bash
 git clone https://github.com/ZeshenTian/freeblock.git
@@ -72,12 +76,20 @@ Optional URL params: `?mode=lighting` (Day 3 weather & lighting workbench defaul
   </tr>
 </table>
 
-<p align="center">
-  <img src="docs/media/character-studio.jpg" alt="FreeBlock Character Studio — Modular 3D outfits and Hair &amp; Wardrobe workbench" width="100%" />
-</p>
-<p align="center">
-  <em>Character Studio — Real-time 3D body, face, hair, modular outfits, color dyes &amp; persona cards applied straight to the street.</em>
-</p>
+<table>
+  <tr>
+    <td width="50%">
+      <a href="https://zeshentian.github.io/freeblock/">
+        <img src="docs/media/lighting-workbench.jpg" alt="FreeBlock M1 Interactive Lighting, Weather & Street Slots Workbench" width="100%" />
+      </a>
+      <p align="center"><em><a href="https://zeshentian.github.io/freeblock/">M1 World &amp; Weather Workbench (Live Demo)</a> — Drag real-time rain-to-snow, vivid neon, daylight/full moon &amp; Lego street slots right in the browser.</em></p>
+    </td>
+    <td width="50%">
+      <img src="docs/media/character-studio.jpg" alt="FreeBlock Character Studio — Modular 3D outfits and Hair &amp; Wardrobe workbench" width="100%" />
+      <p align="center"><em>Character Studio (Coming in Chapter 2) — Real-time 3D body, face, hair, modular outfits, color dyes &amp; persona cards applied straight to the street.</em></p>
+    </td>
+  </tr>
+</table>
 
 > 🎬 **Watch the full 20-second teaser video:** [FreeBlock Teaser (1080p MP4)](https://github.com/ZeshenTian/freeblock/releases/download/v0.1/freeblock-teaser-en.mp4)
 

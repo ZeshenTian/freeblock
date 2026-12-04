@@ -10,9 +10,17 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { disposeModelAssets } from './dispose-assets.js';
 
-const DEFAULT_MANIFEST_URL = '/worlds/assets/mercer/street-slots.json';
-const DEFAULT_BASE_STREET_URL = '/worlds/assets/mercer/mod_base_street.glb';
+const DEFAULT_MANIFEST_URL = './worlds/assets/mercer/street-slots.json';
+const DEFAULT_BASE_STREET_URL = './worlds/assets/mercer/mod_base_street.glb';
 const DEG_TO_RAD = Math.PI / 180;
+
+function resolveStaticAssetUrl(url) {
+  if (typeof url !== 'string') return url;
+  if (url.startsWith('/worlds/') && typeof document !== 'undefined' && document.baseURI) {
+    return new URL(url.slice(1), document.baseURI).href;
+  }
+  return url;
+}
 
 // Extra proxy nodes attached to the Afterglow Bar slot on mod_base_street.glb.
 const EXTRA_SLOT_PROXIES = {
@@ -210,7 +218,7 @@ export class StreetSlotLoader {
 
   async loadManifest() {
     if (this.manifest) return this.manifest;
-    const res = await fetch(this.manifestUrl);
+    const res = await fetch(resolveStaticAssetUrl(this.manifestUrl));
     if (!res.ok) {
       throw new Error(`Failed to fetch slot manifest ${this.manifestUrl}: ${res.status}`);
     }
@@ -219,16 +227,17 @@ export class StreetSlotLoader {
   }
 
   async _fetchArrayBuffer(url) {
-    if (this._bufferCache.has(url)) {
+    const resolvedUrl = resolveStaticAssetUrl(url);
+    if (this._bufferCache.has(resolvedUrl)) {
       // Return a fresh slice so GLTFLoader / Meshopt never detaches the cached buffer.
-      return this._bufferCache.get(url).slice(0);
+      return this._bufferCache.get(resolvedUrl).slice(0);
     }
-    const res = await fetch(url);
+    const res = await fetch(resolvedUrl);
     if (!res.ok) {
-      throw new Error(`Failed to fetch GLB ${url}: ${res.status}`);
+      throw new Error(`Failed to fetch GLB ${resolvedUrl}: ${res.status}`);
     }
     const buffer = await res.arrayBuffer();
-    this._bufferCache.set(url, buffer);
+    this._bufferCache.set(resolvedUrl, buffer);
     return buffer.slice(0);
   }
 

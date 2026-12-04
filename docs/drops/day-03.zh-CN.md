@@ -4,7 +4,7 @@
 
 # Day 3（`v0.2.0`）4 轴实时雨雪与光影工作台、`atmosphere-controller.js` 与可复用 AI Skill
 
-对应分支：[`day3`](https://github.com/ZeshenTian/freeblock/tree/day3) · **100% 原创 MIT 协议 · 无需任何 API Key**
+对应分支：[`day3`](https://github.com/ZeshenTian/freeblock/tree/day3) · 在线试玩（M1 里程碑）：**[https://zeshentian.github.io/freeblock/](https://zeshentian.github.io/freeblock/)** · **100% 原创 MIT 协议 · 无需任何 API Key**
 
 <p align="center">
   <img src="../media/day3-cover-16x9.jpg" alt="FreeBlock Day 3 — WebGPU 实时雨雪天气、高饱和霓虹、晴阴白天与皎洁满月" width="100%" />

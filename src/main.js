@@ -47,28 +47,28 @@ const MODULE_CATALOG = {
   mod_base_street: {
     id: 'mod_base_street',
     file: 'mod_base_street.glb',
-    url: '/worlds/assets/mercer/mod_base_street.glb',
+    url: './worlds/assets/mercer/mod_base_street.glb',
     bytes: 8209300,
     camera: { pos: [-0.2, 5.4, 15.5], target: [0, 2.4, -12.0], fov: 46 },
   },
   mod_convenience_store: {
     id: 'mod_convenience_store',
     file: 'mod_convenience_store.glb',
-    url: '/worlds/assets/mercer/mod_convenience_store.glb',
+    url: './worlds/assets/mercer/mod_convenience_store.glb',
     bytes: 3469300,
     camera: { pos: [4.6, 2.5, 5.6], target: [0, 1.5, -2.6], fov: 46 },
   },
   mod_bank_lobby: {
     id: 'mod_bank_lobby',
     file: 'mod_bank_lobby.glb',
-    url: '/worlds/assets/mercer/mod_bank_lobby.glb',
+    url: './worlds/assets/mercer/mod_bank_lobby.glb',
     bytes: 2209456,
     camera: { pos: [5.4, 3.1, 7.2], target: [0, 2.1, -3.6], fov: 46 },
   },
   mod_afterglow_bar: {
     id: 'mod_afterglow_bar',
     file: 'mod_afterglow_bar.glb',
-    url: '/worlds/assets/mercer/mod_afterglow_bar.glb',
+    url: './worlds/assets/mercer/mod_afterglow_bar.glb',
     bytes: 3547152,
     camera: { pos: [-4.8, 2.5, 6.2], target: [0, 1.6, -2.8], fov: 46 },
   },
@@ -1671,120 +1671,154 @@ async function main() {
     dropTargetLabel.textContent = getSlotDisplayName(selectedSlotId);
   }
 
+  const slotRowRefs = new Map();
+
+  function ensureSlotRowDOM(st) {
+    if (slotRowRefs.has(st.slotId)) return slotRowRefs.get(st.slotId);
+
+    const row = document.createElement('div');
+    row.className = 'slot-row';
+    row.dataset.slotCard = st.slotId;
+
+    const head = document.createElement('div');
+    head.className = 'slot-row-head';
+    head.addEventListener('click', () => focusSlot(st.slotId));
+
+    const titleWrap = document.createElement('div');
+    titleWrap.className = 'slot-row-title-wrap';
+    const title = document.createElement('span');
+    title.className = 'slot-row-name';
+    const currentName = document.createElement('span');
+    currentName.className = 'slot-row-current';
+    titleWrap.append(title, currentName);
+
+    const dimsEl = document.createElement('span');
+    dimsEl.className = 'slot-row-dims';
+    head.append(titleWrap, dimsEl);
+
+    const ctrlRow = document.createElement('div');
+    ctrlRow.className = 'slot-controls-row';
+
+    const select = document.createElement('select');
+    select.className = 'slot-select';
+    const presetOpts = SLOT_PRESETS.map(preset => {
+      const opt = document.createElement('option');
+      opt.value = preset.id;
+      select.appendChild(opt);
+      return { preset, opt };
+    });
+    const customOpt = document.createElement('option');
+    customOpt.hidden = true;
+    select.addEventListener('change', () => {
+      selectedSlotId = st.slotId;
+      const chosen = select.value;
+      void mountSlotPreset(st.slotId, chosen, { animate: true }).finally(() => syncAllUI());
+    });
+
+    const uploadBtn = document.createElement('button');
+    uploadBtn.type = 'button';
+    uploadBtn.className = 'slot-upload-btn';
+    uploadBtn.innerHTML =
+      '<span class="icon-box" aria-hidden="true"><re-icon icon="upload" weight="outline" size="18" stroke-width="1.5" decorative></re-icon></span>';
+    uploadBtn.addEventListener('click', () => {
+      selectedSlotId = st.slotId;
+      pendingUploadSlotId = st.slotId;
+      fileInput.value = '';
+      fileInput.click();
+    });
+    ctrlRow.append(select, uploadBtn);
+
+    const quickRow = document.createElement('div');
+    quickRow.className = 'slot-intent-actions';
+    const quickIds = [st.spec.moduleId, 'egg_cyber_cube', 'egg_vending_hub', 'empty'];
+    const chipRefs = quickIds.map(id => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'slot-chip-btn';
+      b.dataset.quickId = id;
+      b.addEventListener('click', () => {
+        selectedSlotId = st.slotId;
+        void mountSlotPreset(st.slotId, id, { animate: true }).finally(() => syncAllUI());
+      });
+      quickRow.appendChild(b);
+      return { id, btn: b };
+    });
+
+    // Per-row drag & drop support.
+    row.addEventListener('dragover', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      row.classList.add('is-dragover');
+    });
+    row.addEventListener('dragleave', () => row.classList.remove('is-dragover'));
+    row.addEventListener('drop', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      row.classList.remove('is-dragover');
+      dropOverlay.hidden = true;
+      const file = e.dataTransfer?.files?.[0];
+      if (file) {
+        selectedSlotId = st.slotId;
+        void mountCustomFile(st.slotId, file, { animate: true }).finally(() => syncAllUI());
+      }
+    });
+
+    row.append(head, ctrlRow, quickRow);
+    slotCardsEl.appendChild(row);
+    const ref = { row, title, currentName, dimsEl, select, presetOpts, customOpt, uploadBtn, chipRefs };
+    slotRowRefs.set(st.slotId, ref);
+    return ref;
+  }
+
   function syncSlotsUI() {
     if (!slotsInitialized) return;
     const slots = slotLoader.getSlots();
-    slotCardsEl.innerHTML = '';
 
     for (const st of slots) {
-      const row = document.createElement('div');
-      row.className = `slot-row${st.slotId === selectedSlotId ? ' is-selected' : ''}`;
-      row.dataset.slotCard = st.slotId;
+      const ref = ensureSlotRowDOM(st);
+      ref.row.classList.toggle('is-selected', st.slotId === selectedSlotId);
 
       const dims = st.spec.dimensions;
-      const head = document.createElement('div');
-      head.className = 'slot-row-head';
-      head.addEventListener('click', () => focusSlot(st.slotId));
-
-      const titleWrap = document.createElement('div');
-      titleWrap.className = 'slot-row-title-wrap';
-      const title = document.createElement('span');
-      title.className = 'slot-row-name';
-      title.textContent = getSlotDisplayName(st.slotId);
-      const currentName = document.createElement('span');
-      currentName.className = 'slot-row-current';
-      currentName.textContent = st.mounted
+      ref.title.textContent = getSlotDisplayName(st.slotId);
+      ref.currentName.textContent = st.mounted
         ? (getPresetLabel(st.moduleId) || st.label || st.moduleId)
         : t('empty_badge');
-      titleWrap.append(title, currentName);
+      ref.dimsEl.textContent = `${dims.width.toFixed(0)}×${dims.depth.toFixed(0)}m`;
 
-      const dimsEl = document.createElement('span');
-      dimsEl.className = 'slot-row-dims';
-      dimsEl.textContent = `${dims.width.toFixed(0)}×${dims.depth.toFixed(0)}m`;
-      head.append(titleWrap, dimsEl);
-
-      const ctrlRow = document.createElement('div');
-      ctrlRow.className = 'slot-controls-row';
-
-      const select = document.createElement('select');
-      select.className = 'slot-select';
-      select.setAttribute('aria-label', getSlotDisplayName(st.slotId));
-      for (const preset of SLOT_PRESETS) {
-        const opt = document.createElement('option');
-        opt.value = preset.id;
+      const targetVal = st.mounted ? st.moduleId : 'empty';
+      ref.select.setAttribute('aria-label', getSlotDisplayName(st.slotId));
+      for (const { preset, opt } of ref.presetOpts) {
         opt.textContent = currentLang === 'zh' ? preset.labelZh : preset.labelEn;
-        select.appendChild(opt);
-      }
-      if (st.mounted && !SLOT_PRESETS.some(p => p.id === st.moduleId)) {
-        const customOpt = document.createElement('option');
-        customOpt.value = st.moduleId;
-        customOpt.textContent = `GLB: ${st.label || st.moduleId}`;
-        select.appendChild(customOpt);
-      }
-      select.value = st.mounted ? st.moduleId : 'empty';
-      select.addEventListener('change', () => {
-        selectedSlotId = st.slotId;
-        void mountSlotPreset(st.slotId, select.value, { animate: true });
-      });
-
-      const uploadBtn = document.createElement('button');
-      uploadBtn.type = 'button';
-      uploadBtn.className = 'slot-upload-btn';
-      uploadBtn.title = t('upload_glb');
-      uploadBtn.setAttribute('aria-label', `${t('upload_glb')} · ${getSlotDisplayName(st.slotId)}`);
-      uploadBtn.innerHTML =
-        '<span class="icon-box" aria-hidden="true"><re-icon icon="upload" weight="outline" size="18" stroke-width="1.5" decorative></re-icon></span>';
-      uploadBtn.addEventListener('click', () => {
-        selectedSlotId = st.slotId;
-        pendingUploadSlotId = st.slotId;
-        fileInput.value = '';
-        fileInput.click();
-      });
-      ctrlRow.append(select, uploadBtn);
-
-      const quickRow = document.createElement('div');
-      quickRow.className = 'slot-intent-actions';
-      const quickDefs = [
-        { id: st.spec.moduleId, label: currentLang === 'zh' ? '原装' : 'Native' },
-        { id: 'egg_cyber_cube', label: t('egg_cube_short') },
-        { id: 'egg_vending_hub', label: t('egg_vend_short') },
-        { id: 'empty', label: t('empty_badge') },
-      ];
-      for (const q of quickDefs) {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'slot-chip-btn';
-        b.textContent = q.label;
-        const active = (q.id === 'empty' && !st.mounted) || (st.mounted && st.moduleId === q.id);
-        b.setAttribute('aria-pressed', String(active));
-        b.addEventListener('click', () => {
-          selectedSlotId = st.slotId;
-          void mountSlotPreset(st.slotId, q.id, { animate: true });
-        });
-        quickRow.appendChild(b);
+        opt.selected = preset.id === targetVal;
       }
 
-      // Per-row drag & drop support.
-      row.addEventListener('dragover', e => {
-        e.preventDefault();
-        e.stopPropagation();
-        row.classList.add('is-dragover');
-      });
-      row.addEventListener('dragleave', () => row.classList.remove('is-dragover'));
-      row.addEventListener('drop', e => {
-        e.preventDefault();
-        e.stopPropagation();
-        row.classList.remove('is-dragover');
-        dropOverlay.hidden = true;
-        const file = e.dataTransfer?.files?.[0];
-        if (file) {
-          selectedSlotId = st.slotId;
-          void mountCustomFile(st.slotId, file, { animate: true });
-        }
-      });
+      const isCustom = st.mounted && !SLOT_PRESETS.some(p => p.id === st.moduleId);
+      if (isCustom) {
+        ref.customOpt.value = st.moduleId;
+        ref.customOpt.textContent = `GLB: ${st.label || st.moduleId}`;
+        ref.customOpt.hidden = false;
+        ref.customOpt.selected = true;
+        if (ref.customOpt.parentElement !== ref.select) ref.select.appendChild(ref.customOpt);
+      } else if (ref.customOpt.parentElement === ref.select) {
+        ref.customOpt.remove();
+      }
+      // Explicitly lock native <select> value + option.selected so popup checkmarks never desync.
+      ref.select.value = targetVal;
 
-      row.append(head, ctrlRow, quickRow);
-      slotCardsEl.appendChild(row);
+      ref.uploadBtn.title = t('upload_glb');
+      ref.uploadBtn.setAttribute('aria-label', `${t('upload_glb')} · ${getSlotDisplayName(st.slotId)}`);
+
+      const quickLabels = {
+        [st.spec.moduleId]: currentLang === 'zh' ? '原装' : 'Native',
+        egg_cyber_cube: t('egg_cube_short'),
+        egg_vending_hub: t('egg_vend_short'),
+        empty: t('empty_badge'),
+      };
+      for (const { id, btn } of ref.chipRefs) {
+        btn.textContent = quickLabels[id] || id;
+        const active = (id === 'empty' && !st.mounted) || (st.mounted && st.moduleId === id);
+        btn.setAttribute('aria-pressed', String(active));
+      }
     }
     syncTweakPanel();
   }
@@ -1836,10 +1870,19 @@ async function main() {
     });
   }
 
+  function hideLightReticle() {
+    draggingLight = false;
+    if (lightDragReticle) {
+      lightDragReticle.hidden = true;
+      lightDragReticle.classList.remove('is-dragging');
+    }
+  }
+
   function setFreeRoam(enabled) {
     manualCamera = false;
     cameraTween = null;
     freeRoam = Boolean(enabled);
+    if (freeRoam) hideLightReticle();
     controls.enabled = !freeRoam && !(appMode === 'lighting' && dragLightEnabled);
     if (freeRoam) {
       turntable = false;
@@ -1852,6 +1895,7 @@ async function main() {
     document.getElementById('roam-btn').setAttribute('aria-pressed', String(freeRoam));
     document.getElementById('slots-roam-btn').setAttribute('aria-pressed', String(freeRoam));
     document.getElementById('lighting-roam-btn')?.setAttribute('aria-pressed', String(freeRoam));
+    syncLightingUI();
   }
 
   function applyCameraFor(modId) {
@@ -1943,6 +1987,21 @@ async function main() {
   // =========================================================================
   // Mode & Language Switching
   // =========================================================================
+  function syncAllUI() {
+    syncDockVisibility();
+    syncLightingUI();
+    if (slotsInitialized) {
+      syncSlotsUI();
+      updateSlotsStats();
+    }
+    if (appMode !== 'lighting' || freeRoam || !dragLightEnabled) {
+      hideLightReticle();
+    }
+    if (appMode !== 'slots' && dropOverlay) {
+      dropOverlay.hidden = true;
+    }
+  }
+
   function applyLanguage(lang) {
     currentLang = lang === 'zh' ? 'zh' : 'en';
     document.documentElement.lang = currentLang;
@@ -1959,7 +2018,8 @@ async function main() {
       const key = el.dataset.i18n;
       if (dict[key]) el.textContent = dict[key];
     });
-    if (slotsInitialized) syncSlotsUI();
+    // Always re-sync every dynamic badge, collapsed reopen pill, <select>, drawer & overlay from single source of truth.
+    syncAllUI();
   }
 
   function syncLightingUI() {
@@ -2079,6 +2139,9 @@ async function main() {
   async function setMode(nextMode, { startEmpty = false } = {}) {
     appMode = nextMode === 'inspector' ? 'inspector' : nextMode === 'slots' ? 'slots' : 'lighting';
     document.body.dataset.mode = appMode;
+    hideLightReticle();
+    if (dropOverlay) dropOverlay.hidden = true;
+    document.activeElement?.blur?.();
 
     document.querySelectorAll('[data-mode-btn]').forEach(btn => {
       btn.setAttribute('aria-selected', String(btn.dataset.modeBtn === appMode));
@@ -2100,7 +2163,6 @@ async function main() {
       await initSlotsWorld({ startEmpty });
       easeCameraTo(LIGHTING_HERO_CAMERA, { instant: true });
       controls.enabled = !dragLightEnabled;
-      syncLightingUI();
     } else if (appMode === 'slots') {
       playDayCycle = false;
       inspectorGroup.visible = false;
@@ -2111,7 +2173,6 @@ async function main() {
       await initSlotsWorld({ startEmpty });
       controls.enabled = true;
       focusOverview(true);
-      updateSlotsStats();
     } else {
       playDayCycle = false;
       cubeShowcaseActive = false;
@@ -2127,7 +2188,6 @@ async function main() {
     }
 
     applyLanguage(currentLang);
-    syncLightingUI();
     sun.shadow.needsUpdate = true;
     return appMode;
   }
@@ -2395,8 +2455,7 @@ async function main() {
   const stopDrag = () => {
     draggingRoam = false;
     if (draggingLight) {
-      draggingLight = false;
-      lightDragReticle?.classList.remove('is-dragging');
+      hideLightReticle();
     }
   };
   canvas.addEventListener('pointerup', stopDrag);

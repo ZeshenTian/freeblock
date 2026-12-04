@@ -4,7 +4,7 @@
 
 # Day 3 (`v0.2.0`) — Real-Time 4-Axis Weather & Lighting Workbench, `atmosphere-controller.js` & AI Skill
 
-Branch: [`day3`](https://github.com/ZeshenTian/freeblock/tree/day3) · **100% Original MIT License · Zero API Keys Needed**
+Branch: [`day3`](https://github.com/ZeshenTian/freeblock/tree/day3) · Live M1 Demo: **[https://zeshentian.github.io/freeblock/](https://zeshentian.github.io/freeblock/)** · **100% Original MIT License · Zero API Keys Needed**
 
 <p align="center">
   <img src="../media/day3-cover-16x9.jpg" alt="FreeBlock Day 3 — Real-Time WebGPU Weather, Vivid Neon, Daylight & Full Moon" width="100%" />
