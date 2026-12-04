@@ -66,12 +66,12 @@
     <progress id="asset-progress" max="100" value="0"></progress>
   </div>
 
-  <!-- Day 3: Minimal Right Lighting & Drag-to-Light Workbench -->
-  <aside id="lighting-workbench" class="slots-dock" aria-label="Real-Time Lighting Workbench" data-hud>
+  <!-- Day 3: Minimal Right Focused 4-Axis Lighting & Weather Workbench -->
+  <aside id="lighting-workbench" class="slots-dock" aria-label="Real-Time Lighting & Weather Workbench" data-hud>
     <div class="dock-header">
       <div class="dock-title-group">
         <h1 class="dock-heading" data-i18n="lighting_title">Lighting</h1>
-        <span id="lighting-clock" class="clock-readout">17:30</span>
+        <span id="lighting-clock" class="clock-readout">Bright Sun</span>
       </div>
       <div class="dock-header-actions">
         <button id="lighting-reset-cam-btn" type="button" class="icon-btn" title="Hero View" aria-label="Hero View">
@@ -97,58 +97,48 @@
         <span class="icon-box" aria-hidden="true">
           <re-icon icon="sun" weight="outline" size="18" stroke-width="1.5" decorative></re-icon>
         </span>
-        <span data-i18n="drag_light_on">Drag Canvas to Light</span>
+        <span data-i18n="drag_light_on">Drag Canvas to Adjust</span>
       </button>
 
-      <div class="light-mode-pills" role="group" aria-label="Light Drag Mode">
-        <button type="button" class="soft-btn" data-light-mode="sun" aria-pressed="true" data-i18n="lmode_sun">Sun</button>
-        <button type="button" class="soft-btn" data-light-mode="daycycle" aria-pressed="false" data-i18n="lmode_day">24h</button>
-        <button type="button" class="soft-btn" data-light-mode="moon" aria-pressed="false" data-i18n="lmode_moon">Moon</button>
-        <button type="button" class="soft-btn" data-light-mode="neon" aria-pressed="false" data-i18n="lmode_neon">Neon</button>
+      <div class="light-mode-pills" role="group" aria-label="Focused Control Axis">
+        <button type="button" class="soft-btn" data-light-mode="daylight" aria-pressed="true" data-i18n="lmode_day">Day</button>
+        <button type="button" class="soft-btn" data-light-mode="nightlight" aria-pressed="false" data-i18n="lmode_night">Night</button>
+        <button type="button" class="soft-btn" data-light-mode="night_lights" aria-pressed="false" data-i18n="lmode_lights">Lights</button>
+        <button type="button" class="soft-btn" data-light-mode="weather" aria-pressed="false" data-i18n="lmode_weather">Weather</button>
       </div>
     </div>
 
     <div class="preset-section">
       <div class="section-caption" data-i18n="presets_label">Atmosphere Presets</div>
       <div class="preset-grid" role="group" aria-label="Atmosphere Presets">
-        <button type="button" class="soft-btn" data-atmo-preset="golden_hour" aria-pressed="true" data-i18n="preset_golden">Golden Hour</button>
-        <button type="button" class="soft-btn" data-atmo-preset="clear_day" aria-pressed="false" data-i18n="preset_day">Clear Day</button>
-        <button type="button" class="soft-btn" data-atmo-preset="cyber_dusk" aria-pressed="false" data-i18n="preset_dusk">Cyber Dusk</button>
-        <button type="button" class="soft-btn" data-atmo-preset="neon_rain" aria-pressed="false" data-i18n="preset_rain">Neon Rain</button>
-        <button type="button" class="soft-btn preset-wide" data-atmo-preset="moonlight" aria-pressed="false" data-i18n="preset_moon">Moonlight</button>
+        <button type="button" class="soft-btn" data-atmo-preset="overcast_day" aria-pressed="false" data-i18n="preset_overcast">Overcast</button>
+        <button type="button" class="soft-btn" data-atmo-preset="sunny_day" aria-pressed="true" data-i18n="preset_sunny">Sunny Day</button>
+        <button type="button" class="soft-btn" data-atmo-preset="full_moon" aria-pressed="false" data-i18n="preset_moon">Full Moon</button>
+        <button type="button" class="soft-btn" data-atmo-preset="neon_blaze" aria-pressed="false" data-i18n="preset_neon">Neon Blaze</button>
+        <button type="button" class="soft-btn preset-wide" data-atmo-preset="winter_snow" aria-pressed="false" data-i18n="preset_snow">Winter Snow</button>
       </div>
     </div>
 
     <div class="slider-list">
       <label class="slider-row">
-        <span data-i18n="param_time">Time</span>
-        <input id="slider-time" type="range" min="0" max="24" step="0.05" value="17.55" />
-        <output id="val-time">17:33</output>
+        <span data-i18n="param_day">Daylight</span>
+        <input id="slider-daylight" type="range" min="0" max="1" step="0.01" value="0.96" />
+        <output id="val-daylight">96%</output>
       </label>
       <label class="slider-row">
-        <span data-i18n="param_wet">Wetness</span>
-        <input id="slider-wetness" type="range" min="0" max="1" step="0.01" value="0.08" />
-        <output id="val-wetness">8%</output>
+        <span data-i18n="param_night">Night Sky</span>
+        <input id="slider-nightlight" type="range" min="0" max="1" step="0.01" value="0.50" />
+        <output id="val-nightlight">50%</output>
       </label>
       <label class="slider-row">
-        <span data-i18n="param_neon">Neon</span>
-        <input id="slider-neon" type="range" min="0" max="2" step="0.02" value="0.34" />
-        <output id="val-neon">0.34</output>
+        <span data-i18n="param_lights">Lights</span>
+        <input id="slider-night-lights" type="range" min="0" max="1" step="0.01" value="0.05" />
+        <output id="val-night-lights">5%</output>
       </label>
       <label class="slider-row">
-        <span data-i18n="param_hue">Hue</span>
-        <input id="slider-hue" type="range" min="0" max="1" step="0.01" value="0" />
-        <output id="val-hue">0°</output>
-      </label>
-      <label class="slider-row">
-        <span data-i18n="param_rain">Rain</span>
-        <input id="slider-rain" type="range" min="0" max="1" step="0.01" value="0" />
-        <output id="val-rain">0%</output>
-      </label>
-      <label class="slider-row">
-        <span data-i18n="param_exp">Exposure</span>
-        <input id="slider-exposure" type="range" min="0.8" max="1.4" step="0.01" value="1.08" />
-        <output id="val-exposure">1.08</output>
+        <span data-i18n="param_weather">Weather</span>
+        <input id="slider-weather" type="range" min="0" max="1" step="0.01" value="0.00" />
+        <output id="val-weather">0%</output>
       </label>
     </div>
 
@@ -157,7 +147,7 @@
         <span class="icon-box" aria-hidden="true">
           <re-icon icon="play" weight="outline" size="18" stroke-width="1.5" decorative></re-icon>
         </span>
-        <span data-i18n="play_24h">24h Cycle</span>
+        <span data-i18n="play_demo">Auto Sweep</span>
       </button>
       <button id="btn-export-recipe" type="button" class="soft-btn">
         <span class="icon-box" aria-hidden="true">

@@ -1,7 +1,10 @@
-// FreeBlock Day 3 — Real-Time Drag-to-Light & Continuous 24h Atmosphere Engine.
-// Zero-allocation live TSL uniforms for continuous sunlight, moonlight, neon sweep,
-// wet asphalt planar reflections, raindrop ripples, and emissive/interior sync.
-// Works seamlessly on both WebGPU and WebGL2 backends via Three.js TSL.
+// FreeBlock Day 3 — Focused 4-Axis Real-Time Drag-to-Light & Weather Engine (WebGPU / WebGL2 TSL).
+// Four crystal-clear, independently draggable real-time dimensions:
+//   1. `daylight`     (0..1): Heavy overcast gloomy day <-> Radiant blue-sky sunny day + sharp shadows
+//   2. `nightlight`   (0..1): Pitch-dark clouded night <-> Luminous silver full-moon night + moon shadows
+//   3. `night_lights` (0..1): Faint flickering sparks in dark night <-> Full street & flickering cyberpunk neon blaze
+//   4. `weather`      (0..1): Dry -> Damp wet sheen -> Heavy rain & puddle ripples -> Heavy snowfall & snow accumulation
+// Plus 5 curated presets, 24h continuous clock, and live JSON recipe export.
 
 import {
   AdditiveBlending,
@@ -40,11 +43,13 @@ import {
   PMREMGenerator,
 } from 'three/webgpu';
 import {
+  Fn,
   cameraPosition,
   color,
   float,
   mix,
   normalMap,
+  normalWorld,
   output,
   pmremTexture,
   positionWorld,
@@ -72,306 +77,80 @@ const DEFAULT_DRY_SHELTERS = [
 ];
 
 export const ATMOSPHERE_PRESETS = {
-  golden_hour: {
-    id: 'golden_hour',
-    labelEn: 'Golden Hour',
-    labelZh: '黄金落日',
-    timeOfDay: 17.55,
-    lightMode: 'sun',
-    manualLightAngle: true,
-    sunAzimuthDeg: 118,
-    sunElevationDeg: 21,
-    wetness: 0.06,
-    puddleStrength: 0.0,
-    neonIntensity: 0.28,
-    neonHueShift: 0.0,
-    rainIntensity: 0.0,
-    moonIntensity: 0.0,
-    exposure: 1.06,
-    fogDensity: 0.0020,
+  overcast_day: {
+    id: 'overcast_day',
+    labelEn: 'Overcast Day',
+    labelZh: '阴天昼景',
+    focusMode: 'daylight',
+    daylightLevel: 0.08,
+    nightlightLevel: 0.5,
+    nightLightsLevel: 0.1,
+    weatherLevel: 0.0,
   },
-  clear_day: {
-    id: 'clear_day',
-    labelEn: 'Clear Day',
+  sunny_day: {
+    id: 'sunny_day',
+    labelEn: 'Sunny Day',
     labelZh: '晴朗正午',
-    timeOfDay: 12.6,
-    lightMode: 'sun',
-    manualLightAngle: true,
-    sunAzimuthDeg: 142,
-    sunElevationDeg: 58,
-    wetness: 0.0,
-    puddleStrength: 0.0,
-    neonIntensity: 0.06,
-    neonHueShift: 0.0,
-    rainIntensity: 0.0,
-    moonIntensity: 0.0,
-    exposure: 1.02,
-    fogDensity: 0.0010,
+    focusMode: 'daylight',
+    daylightLevel: 0.96,
+    nightlightLevel: 0.5,
+    nightLightsLevel: 0.05,
+    weatherLevel: 0.0,
   },
-  cyber_dusk: {
-    id: 'cyber_dusk',
-    labelEn: 'Cyber Dusk',
-    labelZh: '赛博暮色',
-    timeOfDay: 19.35,
-    lightMode: 'neon',
-    manualLightAngle: false,
-    wetness: 0.90,
-    puddleStrength: 0.86,
-    neonIntensity: 1.32,
-    neonHueShift: 0.0,
-    rainIntensity: 0.0,
-    moonIntensity: 0.40,
-    exposure: 1.06,
-    fogDensity: 0.0028,
+  full_moon: {
+    id: 'full_moon',
+    labelEn: 'Full Moon',
+    labelZh: '皎洁明月',
+    focusMode: 'nightlight',
+    daylightLevel: 0.7,
+    nightlightLevel: 0.96,
+    nightLightsLevel: 0.12,
+    weatherLevel: 0.25,
   },
-  neon_rain: {
-    id: 'neon_rain',
-    labelEn: 'Neon Rain',
-    labelZh: '霓虹雨夜',
-    timeOfDay: 22.6,
-    lightMode: 'neon',
-    manualLightAngle: false,
-    wetness: 0.96,
-    puddleStrength: 0.95,
-    neonIntensity: 1.62,
-    neonHueShift: 0.0,
-    rainIntensity: 0.78,
-    moonIntensity: 0.28,
-    exposure: 1.05,
-    fogDensity: 0.0036,
+  neon_blaze: {
+    id: 'neon_blaze',
+    labelEn: 'Neon Blaze',
+    labelZh: '霓虹闪烁',
+    focusMode: 'night_lights',
+    daylightLevel: 0.7,
+    nightlightLevel: 0.35,
+    nightLightsLevel: 0.98,
+    weatherLevel: 0.42,
   },
-  moonlight: {
-    id: 'moonlight',
-    labelEn: 'Moonlight',
-    labelZh: '清冷月夜',
-    timeOfDay: 23.4,
-    lightMode: 'moon',
-    manualLightAngle: true,
-    sunAzimuthDeg: -124,
-    sunElevationDeg: 28,
-    wetness: 0.78,
-    puddleStrength: 0.72,
-    neonIntensity: 0.36,
-    neonHueShift: 0.0,
-    rainIntensity: 0.0,
-    moonIntensity: 2.35,
-    exposure: 1.02,
-    fogDensity: 0.0024,
+  winter_snow: {
+    id: 'winter_snow',
+    labelEn: 'Winter Snow',
+    labelZh: '漫天大雪',
+    focusMode: 'weather',
+    daylightLevel: 0.35,
+    nightlightLevel: 0.45,
+    nightLightsLevel: 0.72,
+    weatherLevel: 0.96,
   },
 };
 
-// 8 cyclic 24-hour keyframes with dramatic cinema contrast:
-// deep cobalt pre-dawn -> rose-gold sunrise -> crisp high noon -> fiery golden hour -> cyber dusk -> dark neon midnight.
-const DAY_KEYFRAMES = [
-  {
-    hour: 0.0,
-    skyZenith: '#020612',
-    skyHorizon: '#0a1228',
-    skyGlow: '#1b2c5e',
-    skyGlowStrength: 0.28,
-    sunColor: '#78a8ff',
-    sunIntensity: 0.55,
-    sunElevation: 28,
-    sunAzimuth: -122,
-    hemiSky: '#111e42',
-    hemiGround: '#070610',
-    hemiIntensity: 0.11,
-    envBlend: 1.0,
-    envIntensity: 0.18,
-    fogColor: '#091024',
-    fogDensity: 0.0034,
-    exposure: 1.04,
-    nightFactor: 1.0,
-    neonAuto: 1.55,
-    wetAuto: 0.95,
-    puddleAuto: 0.92,
-    sunDisk: 0.0,
-    moonDisk: 1.05,
-    stars: 0.95,
-  },
-  {
-    hour: 5.25,
-    skyZenith: '#050d28',
-    skyHorizon: '#18244d',
-    skyGlow: '#b85674',
-    skyGlowStrength: 0.55,
-    sunColor: '#8e9ce6',
-    sunIntensity: 0.42,
-    sunElevation: 8,
-    sunAzimuth: -148,
-    hemiSky: '#1c2b5c',
-    hemiGround: '#0c0b16',
-    hemiIntensity: 0.13,
-    envBlend: 0.94,
-    envIntensity: 0.19,
-    fogColor: '#131b38',
-    fogDensity: 0.0030,
-    exposure: 1.00,
-    nightFactor: 0.92,
-    neonAuto: 1.05,
-    wetAuto: 0.58,
-    puddleAuto: 0.44,
-    sunDisk: 0.10,
-    moonDisk: 0.35,
-    stars: 0.50,
-  },
-  {
-    hour: 7.0,
-    skyZenith: '#2052a2',
-    skyHorizon: '#f0a67e',
-    skyGlow: '#ff7e3a',
-    skyGlowStrength: 1.35,
-    sunColor: '#ff9648',
-    sunIntensity: 4.4,
-    sunElevation: 18,
-    sunAzimuth: -124,
-    hemiSky: '#789ed8',
-    hemiGround: '#3e2d24',
-    hemiIntensity: 0.34,
-    envBlend: 0.28,
-    envIntensity: 0.42,
-    fogColor: '#d99a78',
-    fogDensity: 0.0022,
-    exposure: 1.05,
-    nightFactor: 0.24,
-    neonAuto: 0.32,
-    wetAuto: 0.14,
-    puddleAuto: 0.06,
-    sunDisk: 0.95,
-    moonDisk: 0.0,
-    stars: 0.0,
-  },
-  {
-    hour: 10.0,
-    skyZenith: '#1e68cc',
-    skyHorizon: '#bdddf7',
-    skyGlow: '#ffe6be',
-    skyGlowStrength: 0.42,
-    sunColor: '#ffefd6',
-    sunIntensity: 5.2,
-    sunElevation: 44,
-    sunAzimuth: -138,
-    hemiSky: '#98cbff',
-    hemiGround: '#544a42',
-    hemiIntensity: 0.50,
-    envBlend: 0.0,
-    envIntensity: 0.55,
-    fogColor: '#bad6ee',
-    fogDensity: 0.0012,
-    exposure: 1.03,
-    nightFactor: 0.02,
-    neonAuto: 0.08,
-    wetAuto: 0.0,
-    puddleAuto: 0.0,
-    sunDisk: 0.82,
-    moonDisk: 0.0,
-    stars: 0.0,
-  },
-  {
-    hour: 13.0,
-    skyZenith: '#165cc8',
-    skyHorizon: '#cde5fa',
-    skyGlow: '#fff4de',
-    skyGlowStrength: 0.26,
-    sunColor: '#fff8ec',
-    sunIntensity: 5.6,
-    sunElevation: 62,
-    sunAzimuth: 146,
-    hemiSky: '#a8d5ff',
-    hemiGround: '#5c554c',
-    hemiIntensity: 0.56,
-    envBlend: 0.0,
-    envIntensity: 0.58,
-    fogColor: '#c4ddf2',
-    fogDensity: 0.0009,
-    exposure: 1.02,
-    nightFactor: 0.0,
-    neonAuto: 0.05,
-    wetAuto: 0.0,
-    puddleAuto: 0.0,
-    sunDisk: 0.72,
-    moonDisk: 0.0,
-    stars: 0.0,
-  },
-  {
-    hour: 17.4,
-    skyZenith: '#2458a8',
-    skyHorizon: '#f2b068',
-    skyGlow: '#ff7e28',
-    skyGlowStrength: 1.48,
-    sunColor: '#ffa23e',
-    sunIntensity: 6.2,
-    sunElevation: 20,
-    sunAzimuth: 118,
-    hemiSky: '#729ad4',
-    hemiGround: '#402a1a',
-    hemiIntensity: 0.30,
-    envBlend: 0.28,
-    envIntensity: 0.40,
-    fogColor: '#dc9f6c',
-    fogDensity: 0.0022,
-    exposure: 1.06,
-    nightFactor: 0.22,
-    neonAuto: 0.36,
-    wetAuto: 0.10,
-    puddleAuto: 0.04,
-    sunDisk: 1.05,
-    moonDisk: 0.0,
-    stars: 0.0,
-  },
-  {
-    hour: 19.35,
-    skyZenith: '#081e5c',
-    skyHorizon: '#3a2b5c',
-    skyGlow: '#f97e42',
-    skyGlowStrength: 1.24,
-    sunColor: '#8c9ce8',
-    sunIntensity: 0.72,
-    sunElevation: 10,
-    sunAzimuth: 18,
-    hemiSky: '#1e3268',
-    hemiGround: '#110c1c',
-    hemiIntensity: 0.16,
-    envBlend: 0.92,
-    envIntensity: 0.24,
-    fogColor: '#192040',
-    fogDensity: 0.0028,
-    exposure: 1.06,
-    nightFactor: 0.88,
-    neonAuto: 1.32,
-    wetAuto: 0.88,
-    puddleAuto: 0.84,
-    sunDisk: 0.18,
-    moonDisk: 0.35,
-    stars: 0.40,
-  },
-  {
-    hour: 21.75,
-    skyZenith: '#030818',
-    skyHorizon: '#0d1632',
-    skyGlow: '#293568',
-    skyGlowStrength: 0.36,
-    sunColor: '#7aa8ff',
-    sunIntensity: 0.58,
-    sunElevation: 26,
-    sunAzimuth: -116,
-    hemiSky: '#132148',
-    hemiGround: '#080712',
-    hemiIntensity: 0.12,
-    envBlend: 1.0,
-    envIntensity: 0.19,
-    fogColor: '#0b1228',
-    fogDensity: 0.0034,
-    exposure: 1.05,
-    nightFactor: 1.0,
-    neonAuto: 1.56,
-    wetAuto: 0.96,
-    puddleAuto: 0.94,
-    sunDisk: 0.0,
-    moonDisk: 0.98,
-    stars: 0.92,
-  },
-];
+// Procedural 2D smooth value noise in TSL for dynamic overcast <-> clear sky clouds.
+const tslHash2 = Fn(([p]) => {
+  return p.dot(vec2(127.1, 311.7)).sin().mul(43758.5453123).fract();
+});
+
+const tslValueNoise2 = Fn(([p]) => {
+  const i = p.floor();
+  const f = p.fract();
+  const u = f.mul(f).mul(float(3.0).sub(f.mul(2.0)));
+  const a = tslHash2(i);
+  const b = tslHash2(i.add(vec2(1.0, 0.0)));
+  const c = tslHash2(i.add(vec2(0.0, 1.0)));
+  const d = tslHash2(i.add(vec2(1.0, 1.0)));
+  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+});
+
+const tslCloudFbm = Fn(([p]) => {
+  const n1 = tslValueNoise2(p).mul(0.54);
+  const n2 = tslValueNoise2(p.mul(2.08).add(vec2(13.4, -7.1))).mul(0.30);
+  const n3 = tslValueNoise2(p.mul(4.35).add(vec2(-5.2, 21.8))).mul(0.16);
+  return n1.add(n2).add(n3);
+});
 
 function hashN(n) {
   n = Math.imul(n ^ (n >>> 16), 0x45d9f3b);
@@ -400,9 +179,7 @@ function buildHdrEnv(renderer, mood) {
     for (let y = 0; y < height; y++) {
       const elev = (y + 0.5) / height - 0.5;
       const above = Math.abs(elev);
-      let r;
-      let g;
-      let b;
+      let r; let g; let b;
 
       if (mood === 'day') {
         if (elev >= 0) {
@@ -411,36 +188,29 @@ function buildHdrEnv(renderer, mood) {
           g = 0.60 + 0.38 * horizon + 0.68 * sunBand * horizon;
           b = 0.96 + 0.10 * horizon + 0.28 * sunBand * horizon;
         } else {
-          r = 0.25;
-          g = 0.23;
-          b = 0.22;
+          r = 0.25; g = 0.23; b = 0.22;
         }
       } else {
         const cornice = 0.16 + hashN(block + 19) * 0.16;
         if (above > cornice) {
           const horizon = Math.exp(-5.0 * above);
-          r = 0.08 + 1.05 * sunBand * horizon;
-          g = 0.13 + 0.44 * sunBand * horizon;
-          b = 0.42 + 0.34 * horizon;
+          r = 0.08 + 0.65 * sunBand * horizon;
+          g = 0.13 + 0.32 * sunBand * horizon;
+          b = 0.42 + 0.30 * horizon;
         } else {
-          const base = 0.045 + 0.04 * hashN(block + 7);
-          r = base * 0.85;
-          g = base;
-          b = base * 1.32;
+          const base = 0.04 + 0.035 * hashN(block + 7);
+          r = base * 0.85; g = base; b = base * 1.32;
           if (above < 0.095 && f > 0.10 && f < 0.90) {
-            r += signTint[0] * 2.15;
-            g += signTint[1] * 2.15;
-            b += signTint[2] * 2.15;
+            r += signTint[0] * 1.65;
+            g += signTint[1] * 1.65;
+            b += signTint[2] * 1.65;
           }
         }
         if (elev < 0) {
           const road = 0.10 + 0.24 * Math.exp(elev * 14);
-          r *= road;
-          g *= road;
-          b *= road;
+          r *= road; g *= road; b *= road;
         }
       }
-
       const idx = (y * width + x) * 4;
       pixels[idx] = half(r);
       pixels[idx + 1] = half(g);
@@ -503,7 +273,7 @@ function createStreetDrainageMap() {
 
       const absX = Math.abs(x);
       const wheel = Math.min(Math.abs(absX - 1.55), Math.abs(absX - 3.65));
-      const rut = 1 - smooth(0.14, 0.55, wheel);
+      const rut = 1 - smooth(0.14, 0.58, wheel);
       const gutter = 1 - smooth(0.05, 0.95, Math.abs(absX - 4.85));
 
       const warpX = x + (mid - 0.5) * 3.2 + (fine - 0.5) * 1.4;
@@ -522,7 +292,7 @@ function createStreetDrainageMap() {
   }
 
   const tex = new DataTexture(data, resX, resZ);
-  tex.name = 'FreeBlock drainage/puddle profile';
+  tex.name = 'FreeBlock drainage/snow profile';
   tex.minFilter = tex.magFilter = LinearFilter;
   tex.needsUpdate = true;
   return tex;
@@ -541,73 +311,21 @@ function buildShelterMaskNode(pXZ, shelters) {
   return exposed;
 }
 
-function sampleDayKeyframes(hours) {
-  const h = ((hours % 24) + 24) % 24;
-  let k0 = DAY_KEYFRAMES[DAY_KEYFRAMES.length - 1];
-  let k1 = DAY_KEYFRAMES[0];
-  let span = (k1.hour + 24) - k0.hour;
-  let offset = h >= k0.hour ? h - k0.hour : h + 24 - k0.hour;
-
-  for (let i = 0; i < DAY_KEYFRAMES.length - 1; i++) {
-    const a = DAY_KEYFRAMES[i];
-    const b = DAY_KEYFRAMES[i + 1];
-    if (h >= a.hour && h <= b.hour) {
-      k0 = a;
-      k1 = b;
-      span = b.hour - a.hour;
-      offset = h - a.hour;
-      break;
-    }
-  }
-  const rawT = span > 0 ? offset / span : 0;
-  // Smooth Hermite blend so time-lapse transitions never show linear kinks.
-  const t = rawT * rawT * (3 - 2 * rawT);
-  const lerp = (a, b) => a + (b - a) * t;
-  const lerpCol = (c0, c1) => new Color(c0).lerp(new Color(c1), t);
-
-  return {
-    skyZenith: lerpCol(k0.skyZenith, k1.skyZenith),
-    skyHorizon: lerpCol(k0.skyHorizon, k1.skyHorizon),
-    skyGlow: lerpCol(k0.skyGlow, k1.skyGlow),
-    skyGlowStrength: lerp(k0.skyGlowStrength, k1.skyGlowStrength),
-    sunColor: lerpCol(k0.sunColor, k1.sunColor),
-    sunIntensity: lerp(k0.sunIntensity, k1.sunIntensity),
-    sunElevation: lerp(k0.sunElevation, k1.sunElevation),
-    sunAzimuth: lerp(k0.sunAzimuth, k1.sunAzimuth),
-    hemiSky: lerpCol(k0.hemiSky, k1.hemiSky),
-    hemiGround: lerpCol(k0.hemiGround, k1.hemiGround),
-    hemiIntensity: lerp(k0.hemiIntensity, k1.hemiIntensity),
-    envBlend: lerp(k0.envBlend, k1.envBlend),
-    envIntensity: lerp(k0.envIntensity, k1.envIntensity),
-    fogColor: lerpCol(k0.fogColor, k1.fogColor),
-    fogDensity: lerp(k0.fogDensity, k1.fogDensity),
-    exposure: lerp(k0.exposure, k1.exposure),
-    nightFactor: lerp(k0.nightFactor, k1.nightFactor),
-    neonAuto: lerp(k0.neonAuto, k1.neonAuto),
-    wetAuto: lerp(k0.wetAuto, k1.wetAuto),
-    puddleAuto: lerp(k0.puddleAuto, k1.puddleAuto),
-    sunDisk: lerp(k0.sunDisk, k1.sunDisk),
-    moonDisk: lerp(k0.moonDisk, k1.moonDisk),
-    stars: lerp(k0.stars, k1.stars),
-  };
+// Deterministic realistic neon tube & faint spark flicker waves (no ugly strobe, organic electrical life!).
+function evalSparkFlicker(t, phase) {
+  const slow = 0.55 + 0.45 * Math.sin(t * 2.4 + phase * 6.28);
+  const pulse = Math.pow(Math.max(0, Math.sin(t * 5.2 + phase * 11.3)), 4) * 0.35;
+  return 0.45 + 0.55 * slow + pulse;
 }
 
-// Continuous cyberpunk neon palette along t in [0, 1] — strictly avoiding muddy yellow-green:
-// Electric Cyan -> Royal Electric Blue -> Cyber Violet -> Hot Afterglow Magenta -> Neon Amber.
-function sampleNeonPalette(t, target = new Color()) {
-  const u = MathUtils.clamp(t, 0, 1);
-  const stops = [
-    new Color('#00e8ff'), // Electric cyan
-    new Color('#2b68ff'), // Cobalt neon blue
-    new Color('#9d38ff'), // Cyber violet
-    new Color('#ff1e8a'), // Hot Afterglow magenta
-    new Color('#ff6c24'), // Sunset neon coral-amber
-  ];
-  const scaled = u * 4;
-  const idx = Math.min(3, Math.floor(scaled));
-  const frac = scaled - idx;
-  const s = frac * frac * (3 - 2 * frac);
-  return target.copy(stops[idx]).lerp(stops[idx + 1], s);
+function evalNeonTubeFlicker(t, phase, strength) {
+  if (strength <= 0.001) return 1.0;
+  // Authentic cyberpunk neon tube hum, breathing surge & crisp ballast micro-blinks!
+  const hum = 1.0 + Math.sin(t * 19.0 + phase * 9.1) * 0.14 * strength;
+  const wave = Math.sin(t * 8.2 + phase * 4.7) * Math.sin(t * 15.3 + phase * 17.3);
+  const dip = wave > 0.52 ? -0.52 * strength : (wave < -0.58 ? 0.42 * strength : 0.0);
+  const breathe = Math.sin(t * 4.2 + phase * 3.1) * 0.18 * strength;
+  return Math.max(0.28, hum + dip + breathe);
 }
 
 export class AtmosphereController {
@@ -621,36 +339,41 @@ export class AtmosphereController {
     this.uPuddleStrength = uniform(0.0);
     this.uNeonGlow = uniform(0.08);
     this.uRainIntensity = uniform(0.0);
+    this.uSnowAccum = uniform(0.0);
     this.uNightEnvBlend = uniform(0.0);
     this.uNightFactor = uniform(0.0);
 
-    // Dynamic sky uniforms.
-    this.uSkyZenith = uniform(new Color('#1d66cc'));
+    // Live per-side neon flicker multipliers synced between emissive signs, point lights & wet road reflections!
+    this.uStoreFlicker = uniform(1.0);
+    this.uBarFlicker = uniform(1.0);
+    this.uBankFlicker = uniform(1.0);
+
+    // Dynamic sky + procedural clouds + sun/moon + stars uniforms.
+    this.uSkyZenith = uniform(new Color('#165cc8'));
     this.uSkyHorizon = uniform(new Color('#cde5fa'));
-    this.uSkyGlow = uniform(new Color('#ffe4b8'));
-    this.uSkyGlowStrength = uniform(0.42);
-    this.uSunDir = uniform(new Vector3(0.4, 0.7, -0.5).normalize());
-    this.uSunDiskColor = uniform(new Color('#fff3d4'));
-    this.uSunDiskStrength = uniform(0.8);
-    this.uMoonDir = uniform(new Vector3(-0.35, 0.45, -0.82).normalize());
-    this.uMoonColor = uniform(new Color('#b4d6ff'));
+    this.uSkyGlow = uniform(new Color('#fff3d4'));
+    this.uSkyGlowStrength = uniform(0.35);
+    this.uCloudCover = uniform(0.0);
+    this.uCloudLightColor = uniform(new Color('#d6dce6'));
+    this.uCloudDarkColor = uniform(new Color('#5a6475'));
+    this.uSunDir = uniform(new Vector3(0.3, 0.75, -0.5).normalize());
+    this.uSunDiskColor = uniform(new Color('#fff4dc'));
+    this.uSunDiskStrength = uniform(0.9);
+    this.uMoonDir = uniform(new Vector3(0.02, 0.36, -0.93).normalize());
+    this.uMoonColor = uniform(new Color('#cfe4ff'));
     this.uMoonStrength = uniform(0.0);
     this.uStarsStrength = uniform(0.0);
 
-    // Live cursor-dragged 3D neon reflection & spill uniforms.
-    this.uCursorLightPos = uniform(new Vector3(0, 3.2, -5.0));
-    this.uCursorLightColor = uniform(new Color('#ff2a94'));
-    this.uCursorLightStrength = uniform(0.0);
-    this.uStoreNeonColor = uniform(new Color('#26f0ff'));
-    this.uBarNeonColor = uniform(new Color('#ff2e93'));
-    this.uBankNeonColor = uniform(new Color('#ffc268'));
+    this.uStoreNeonColor = uniform(new Color('#12f0ff'));
+    this.uBarNeonColor = uniform(new Color('#ff228a'));
+    this.uBankNeonColor = uniform(new Color('#ffbe64'));
 
     // Pre-baked dual HDR PMREM environments blended continuously in TSL.
     this.dayEnv = buildHdrEnv(renderer, 'day');
     this.duskEnv = buildHdrEnv(renderer, 'dusk');
     this.drainageMap = createStreetDrainageMap();
 
-    // Planar reflection RT for wet street.
+    // 0.5x Planar reflection RT for wet street.
     this.reflectionTarget = new RenderTarget(1, 1, {
       type: HalfFloatType,
       depthBuffer: true,
@@ -664,8 +387,8 @@ export class AtmosphereController {
     this.tmpSize = new Vector2();
 
     // Scene fog + blended HDR IBL.
-    this.scene.background = new Color('#b8d4ee');
-    this.scene.fog = new FogExp2('#c6dcf0', 0.0012);
+    this.scene.background = new Color('#c8e2f8');
+    this.scene.fog = new FogExp2('#c6dcf0', 0.0011);
     this.scene.environment = null;
     this.scene.environmentNode = mix(
       pmremTexture(this.dayEnv.texture),
@@ -675,7 +398,7 @@ export class AtmosphereController {
     this.scene.environmentIntensity = 0.56;
 
     // Main directional sun / moon shadow rig (2048x2048 crisp architectural shadows).
-    this.sun = new DirectionalLight('#fff4e0', 5.0);
+    this.sun = new DirectionalLight('#fff4e0', 5.4);
     this.sun.position.set(24, 34, 22);
     this.sun.target.position.set(0, 1.5, -14);
     this.sun.castShadow = true;
@@ -696,40 +419,48 @@ export class AtmosphereController {
     this.hemi = new HemisphereLight('#98cbff', '#4b433c', 0.54);
     this.hemi.layers.enable(REFLECTION_LAYER);
 
-    // Practical streetlamp & storefront pools (localized warm + neon contrast).
+    // Practical streetlamp & storefront neon pools (staggered ignition + live flicker!).
     this.lampPoolSpecs = [
-      { pos: new Vector3(7.4, 2.75, -2.5), color: 0xff3da2, distance: 15, maxIntensity: 26, kind: 'bar' },
-      { pos: new Vector3(-7.4, 2.65, -2.5), color: 0x3ef4ff, distance: 15, maxIntensity: 22, kind: 'store' },
-      { pos: new Vector3(-7.2, 3.6, -12.0), color: 0xffc878, distance: 16, maxIntensity: 22, kind: 'bank' },
-      { pos: new Vector3(6.4, 3.1, -13.2), color: 0xffe0a4, distance: 16, maxIntensity: 28, kind: 'lamp' },
-      { pos: new Vector3(-3.4, 5.4, -14.5), color: 0xffba66, distance: 24, maxIntensity: 36, kind: 'lamp' },
-      { pos: new Vector3(3.8, 5.4, -32.0), color: 0xffb85c, distance: 24, maxIntensity: 34, kind: 'lamp' },
+      { pos: new Vector3(7.2, 2.75, -2.5), color: 0xff228a, distance: 17, maxIntensity: 48, kind: 'bar', phase: 0.17 },
+      { pos: new Vector3(-7.2, 2.65, -2.5), color: 0x12f0ff, distance: 17, maxIntensity: 42, kind: 'store', phase: 0.43 },
+      { pos: new Vector3(-7.2, 3.6, -12.0), color: 0xffc878, distance: 16, maxIntensity: 28, kind: 'bank', phase: 0.61 },
+      { pos: new Vector3(6.4, 3.1, -13.2), color: 0xffe0a4, distance: 16, maxIntensity: 32, kind: 'lamp', phase: 0.29 },
+      { pos: new Vector3(-3.4, 5.4, -14.5), color: 0xffba66, distance: 24, maxIntensity: 40, kind: 'lamp', phase: 0.73 },
+      { pos: new Vector3(3.8, 5.4, -32.0), color: 0xffb85c, distance: 24, maxIntensity: 38, kind: 'lamp', phase: 0.89 },
+      // Extra neon street accent bounce lights that fire up & flicker at high night_lights level!
+      { pos: new Vector3(3.6, 3.2, -5.5), color: 0xff2e9a, distance: 18, maxIntensity: 36, kind: 'neon_accent', phase: 0.37 },
+      { pos: new Vector3(-3.6, 3.2, -6.5), color: 0x00eaff, distance: 18, maxIntensity: 34, kind: 'neon_accent', phase: 0.83 },
     ];
     this.nightPoolLights = this.lampPoolSpecs.map(spec => {
-      const pl = new PointLight(spec.color, 0, spec.distance, 1.85);
+      const pl = new PointLight(spec.color, 0, spec.distance, 1.75);
       pl.position.copy(spec.pos);
       return pl;
     });
 
-    // Roaming interactive 3D neon lights (driven when dragging in neon mode!).
-    this.cursorNeonKey = new PointLight('#ff2a94', 0, 26, 1.45);
-    this.cursorNeonKey.position.set(0, 3.4, -5.0);
-    this.cursorNeonFill = new PointLight('#00f0ff', 0, 22, 1.6);
-    this.cursorNeonFill.position.set(0, 2.2, -13.0);
-
-    // Dynamic TSL sky dome with real-time moving sun disk, moon glow, and night stars.
+    // Dynamic TSL sky dome with procedural cloud cover, moving sun/moon orb & stars.
     this.skyDome = this._buildDynamicSkyDome();
 
-    // Pre-allocated 3D rain streaks (opacity fades smoothly with uRainIntensity).
+    // Pre-allocated 3D rain streaks (strictly spawned in front of camera lens, z <= 3.5).
     this.rainGroup = new Group();
     this.rainGroup.name = 'FreeBlockRainParticles';
     this.rainGroup.userData.__ignoreStats = true;
-    this.rainCount = 460;
+    this.rainCount = 540;
     this.rainDrops = [];
     this.rainDummy = new Matrix4();
     this.rainMat = null;
     this.rainMesh = null;
     this._initRainSystem();
+
+    // Pre-allocated 3D drifting snowfall particles (900 soft wind-fluttering snowflakes!).
+    this.snowGroup = new Group();
+    this.snowGroup.name = 'FreeBlockSnowParticles';
+    this.snowGroup.userData.__ignoreStats = true;
+    this.snowCount = 920;
+    this.snowFlakes = [];
+    this.snowDummy = new Matrix4();
+    this.snowMat = null;
+    this.snowMesh = null;
+    this._initSnowSystem();
 
     this.scene.add(
       this.skyDome,
@@ -737,46 +468,45 @@ export class AtmosphereController {
       this.sun.target,
       this.hemi,
       ...this.nightPoolLights,
-      this.cursorNeonKey,
-      this.cursorNeonFill,
       this.rainGroup,
+      this.snowGroup,
     );
 
-    // Registries for emissive materials, interior lights, and upgraded wet road materials.
-    this.trackedEmissives = new Map(); // material -> { baseColor, dayFactor, nightFactor, kind, owner }
-    this.trackedInteriorLights = new Map(); // PointLight -> { baseIntensity, owner }
+    // Registries for emissive materials, interior lights, and upgraded TSL materials.
+    this.trackedEmissives = new Map();
+    this.trackedInteriorLights = new Map();
     this.upgradedMaterials = [];
     this.dioramaSuppressed = false;
     this.interiorExposureScale = { env: 1.0, hemi: 1.0, exposureOffset: 0.0 };
+    this.elapsedTime = 0;
 
-    // Authoritative continuous lookdev state.
+    // Authoritative focused 4-axis state.
     this.state = {
-      preset: 'clear_day',
-      lightMode: 'sun',
-      timeOfDay: 12.6,
-      manualLightAngle: false,
-      sunAzimuthDeg: 18,
-      sunElevationDeg: 65,
+      preset: 'sunny_day',
+      focusMode: 'daylight', // 'daylight' | 'nightlight' | 'night_lights' | 'weather'
+      daylightLevel: 0.96,   // 0 = dark overcast, 1 = bright crisp sunny day
+      nightlightLevel: 0.50, // 0 = pitch-dark clouded night, 1 = luminous full moon night
+      nightLightsLevel: 0.05,// 0 = faint flickering sparks, 1 = full city + flickering neon blaze
+      weatherLevel: 0.0,     // 0 = dry, 0.25 = damp, 0.55 = heavy rain, 1.0 = heavy snowfall + snow cover
+      // Derived / live physical metrics for telemetry & JSON recipe export
       wetness: 0.0,
       puddleStrength: 0.0,
-      neonIntensity: 0.08,
-      neonHueShift: 0.0,
       rainIntensity: 0.0,
-      moonIntensity: 0.0,
-      exposure: 1.03,
-      fogDensity: 0.0012,
-      autoFromClock: true,
-      cursorNeonActive: false,
-      cursorNormX: 0.5,
-      cursorNormY: 0.45,
+      snowIntensity: 0.0,
+      snowAccumulation: 0.0,
+      cloudCover: 0.0,
+      neonIntensity: 0.05,
+      exposure: 1.08,
+      fogDensity: 0.0010,
     };
 
-    // Computed lighting target values (stored so interior exposure blending stays accurate).
-    this.resolvedEnvIntensity = 0.56;
-    this.resolvedHemiIntensity = 0.54;
-    this.resolvedExposure = 1.03;
+    this.resolvedEnvIntensity = 0.58;
+    this.resolvedHemiIntensity = 0.56;
+    this.resolvedExposure = 1.08;
+    this.activeFlickerIntensity = 0.0;
+    this.activeSparkMode = 0.0;
 
-    this.applyPreset('clear_day');
+    this.applyPreset('sunny_day');
   }
 
   _buildDynamicSkyDome() {
@@ -788,57 +518,62 @@ export class AtmosphereController {
     });
 
     const ray = positionWorld.sub(cameraPosition).normalize();
-    const up = ray.y.clamp(0, 1);
+    const up = ray.y.clamp(0.0, 1.0);
     const horizon = up.mul(-4.0).exp();
 
-    // Base zenith <-> horizon sky gradient.
+    // Base clear sky gradient.
     const baseSky = mix(this.uSkyHorizon, this.uSkyZenith, up.pow(0.55));
 
-    // Directional sunset / dawn horizon glow tracking the sun azimuth.
+    // Directional horizon glow.
     const sunHorizDir = vec3(this.uSunDir.x, float(0.12), this.uSunDir.z).normalize();
     const glowAlign = ray.dot(sunHorizDir).max(0);
     const horizonGlow = this.uSkyGlow
       .mul(horizon.pow(1.22))
-      .mul(glowAlign.pow(2.2).mul(0.76).add(0.24))
+      .mul(glowAlign.pow(2.0).mul(0.75).add(0.25))
       .mul(this.uSkyGlowStrength);
 
-    // Moving sun halo + crisp solar disk.
+    // Sun disk + atmospheric halo (masked out naturally as clouds thicken!).
+    const sunClear = float(1.0).sub(this.uCloudCover.smoothstep(0.35, 0.92));
     const sunDot = ray.dot(this.uSunDir).max(0);
-    const sunHalo = sunDot.pow(12.0).mul(0.55).add(sunDot.pow(72.0).mul(0.85));
-    const sunCore = sunDot.pow(360.0).mul(2.8);
-    const sunContribution = this.uSunDiskColor.mul(sunHalo.add(sunCore)).mul(this.uSunDiskStrength);
+    const sunHalo = sunDot.pow(10.0).mul(0.50).add(sunDot.pow(64.0).mul(0.85));
+    const sunCore = sunDot.pow(340.0).mul(2.8);
+    const sunContribution = this.uSunDiskColor.mul(sunHalo.add(sunCore)).mul(this.uSunDiskStrength).mul(sunClear);
 
-    // Moving silver-blue moon halo + crisp lunar disk.
+    // Crisp refined cinema full moon disk + delicate tight silver-blue lunar halo (deep starry sapphire night sky!).
     const moonDot = ray.dot(this.uMoonDir).max(0);
-    const moonHalo = moonDot.pow(18.0).mul(0.32).add(moonDot.pow(90.0).mul(0.52));
-    const moonCore = moonDot.pow(620.0).mul(2.4);
-    const moonContribution = this.uMoonColor.mul(moonHalo.add(moonCore)).mul(this.uMoonStrength);
+    const moonHalo = moonDot.pow(88.0).mul(0.28).add(moonDot.pow(320.0).mul(0.55));
+    const moonDiskSharp = moonDot.smoothstep(0.9985, 0.9992).mul(3.2);
+    const moonContribution = this.uMoonColor.mul(moonHalo.add(moonDiskSharp)).mul(this.uMoonStrength).mul(sunClear);
 
-    // Subtle urban neon skyglow along low skyline at night.
-    const urbanNeon = mix(this.uStoreNeonColor, this.uBarNeonColor, ray.x.mul(0.5).add(0.5).clamp(0, 1))
-      .mul(horizon.pow(2.4))
-      .mul(this.uNightFactor)
-      .mul(this.uNeonGlow.clamp(0, 1.8))
-      .mul(0.12);
-
-    // Crisp subtle starfield high in the night sky (zero noisy shimmer).
+    // Subtle crisp starfield visible only on clear nights.
     const starGrid = ray.mul(135.0);
     const starCell = starGrid.floor();
     const starHash = starCell.dot(vec3(127.1, 311.7, 74.7)).sin().mul(43758.5453).fract();
     const starPos = starGrid.fract().sub(0.5).length();
-    const starDot = starPos.smoothstep(0.16, 0.02).mul(starHash.smoothstep(0.992, 0.999));
-    const stars = vec3(0.82, 0.90, 1.0)
+    const starDot = starPos.smoothstep(0.16, 0.02).mul(starHash.smoothstep(0.990, 0.999));
+    const stars = vec3(0.86, 0.92, 1.0)
       .mul(starDot)
-      .mul(up.smoothstep(0.16, 0.42))
+      .mul(up.smoothstep(0.14, 0.38))
       .mul(this.uStarsStrength)
-      .mul(1.25);
+      .mul(sunClear)
+      .mul(1.45);
 
-    const finalRgb = baseSky
+    const clearSkyRgb = baseSky
       .add(horizonGlow)
       .add(sunContribution)
       .add(moonContribution)
-      .add(urbanNeon)
       .add(stars);
+
+    // Volumetric-feel procedural 2D projected cloud canopy (parts smoothly from overcast -> clear!).
+    const cloudPlaneUv = ray.xz.div(up.add(0.18)).mul(0.55).add(vec2(time.mul(0.012), time.mul(0.005)));
+    const cloudNoise = tslCloudFbm(cloudPlaneUv);
+    const cloudThreshold = float(0.92).sub(this.uCloudCover.mul(0.82));
+    const cloudDensity = cloudNoise.smoothstep(cloudThreshold.sub(0.22), cloudThreshold.add(0.24))
+      .mul(this.uCloudCover.smoothstep(0.02, 0.30))
+      .mul(up.smoothstep(0.02, 0.22));
+    const cloudShade = mix(this.uCloudDarkColor, this.uCloudLightColor, cloudNoise.smoothstep(0.30, 0.78));
+    const finalRgb = mix(clearSkyRgb, cloudShade, cloudDensity.clamp(0, 0.96));
+
     mat.colorNode = vec4(finalRgb, 1);
 
     const mesh = new Mesh(geom, mat);
@@ -852,9 +587,9 @@ export class AtmosphereController {
 
   _initRainSystem() {
     this.rainGroup.visible = false;
-    const geo = new BoxGeometry(0.011, 0.56, 0.011);
+    const geo = new BoxGeometry(0.013, 0.62, 0.013);
     this.rainMat = new MeshBasicMaterial({
-      color: 0xc4dcff,
+      color: 0xd0e4ff,
       transparent: true,
       opacity: 0.0,
       depthWrite: false,
@@ -864,11 +599,11 @@ export class AtmosphereController {
     inst.frustumCulled = false;
     inst.userData.__ignoreStats = true;
     for (let i = 0; i < this.rainCount; i++) {
-      const x = (Math.random() - 0.5) * 26;
+      const x = (Math.random() - 0.5) * 24;
       const y = Math.random() * 17;
-      // Spawn raindrops in [-54, +4.0] so streaks never pass millimeters from the hero street camera lens.
-      const z = 4.0 - Math.random() * 58;
-      const speed = 13 + Math.random() * 6;
+      // Keep raindrops >= 3m ahead of hero camera lens so zero streaks clip the camera!
+      const z = 3.5 - Math.random() * 54;
+      const speed = 14 + Math.random() * 6;
       this.rainDrops.push({ x, y, z, speed });
       this.rainDummy.makeTranslation(x, y, z);
       inst.setMatrixAt(i, this.rainDummy);
@@ -876,6 +611,36 @@ export class AtmosphereController {
     inst.instanceMatrix.needsUpdate = true;
     this.rainMesh = inst;
     this.rainGroup.add(inst);
+  }
+
+  _initSnowSystem() {
+    this.snowGroup.visible = false;
+    // Soft round low-poly spheres read as delicate organic snowflakes (never sharp polygonal diamonds!).
+    const geo = new SphereGeometry(0.030, 8, 6);
+    this.snowMat = new MeshBasicMaterial({
+      color: 0xf4f9ff,
+      transparent: true,
+      opacity: 0.0,
+      depthWrite: false,
+    });
+    const inst = new InstancedMesh(geo, this.snowMat, this.snowCount);
+    inst.frustumCulled = false;
+    inst.userData.__ignoreStats = true;
+    for (let i = 0; i < this.snowCount; i++) {
+      const x = (Math.random() - 0.5) * 24;
+      const y = Math.random() * 16;
+      // Keep flakes >= 4.5m in front of camera lens so zero outsized foreground blobs!
+      const z = 2.6 - Math.random() * 48;
+      const speed = 1.65 + Math.random() * 1.95;
+      const phase = Math.random() * Math.PI * 2;
+      const scale = 0.60 + Math.random() * 1.05;
+      this.snowFlakes.push({ x, y, z, baseX: x, speed, phase, scale });
+      this.snowDummy.makeTranslation(x, y, z);
+      inst.setMatrixAt(i, this.snowDummy);
+    }
+    inst.instanceMatrix.needsUpdate = true;
+    this.snowMesh = inst;
+    this.snowGroup.add(inst);
   }
 
   _classifyEmissive(mat, owner) {
@@ -889,31 +654,45 @@ export class AtmosphereController {
 
     const baseColor = mat.emissive ? mat.emissive.clone() : new Color('#ffffff');
     const baseStr = Math.max(0.4, mat.emissiveIntensity || 1.0);
+    // Deterministic per-material phase for organic staggered twinkling & neon flickering!
+    let hash = 0;
+    for (let i = 0; i < n.length; i++) hash = ((hash << 5) - hash + n.charCodeAt(i)) | 0;
+    const phase = ((hash >>> 0) % 1000) / 1000;
 
-    if (n === 'emissive_street_lamp') return { baseColor, dayFactor: 0.14, nightFactor: 3.6, kind: 'lamp', owner };
-    if (n === 'emissive_subway_globe') return { baseColor, dayFactor: 0.75, nightFactor: 3.8, kind: 'lamp', owner };
-    if (n === 'emissive_subway_sign') return { baseColor, dayFactor: 0.35, nightFactor: 2.1, kind: 'neon_cyan', owner };
-    if (n === 'emissive_traffic_red') return { baseColor, dayFactor: 2.0, nightFactor: 3.2, kind: 'static', owner };
     if (n === 'emissive_traffic_amber' || n === 'emissive_traffic_green') {
-      return { baseColor, dayFactor: 0.0, nightFactor: 0.0, kind: 'off', owner };
+      return { baseColor, dayFactor: 0, maxFactor: 0, tier: 'off', kind: 'off', phase, owner };
     }
-    if (n === 'emissive_ped_hand') return { baseColor, dayFactor: 1.4, nightFactor: 2.6, kind: 'static', owner };
-    if (n === 'emissive_neon_cyan' || n === 'emissive_neon_247' || n === 'emissive_neon_cove_cyan' || n === 'emissive_sign_interior_cyan') {
-      return { baseColor, dayFactor: 1.15, nightFactor: 4.2, kind: 'neon_cyan', owner };
+    if (n === 'emissive_traffic_red' || n === 'emissive_ped_hand') {
+      return { baseColor, dayFactor: 1.4, maxFactor: 3.0, tier: 'spark', kind: 'spark', phase, owner };
+    }
+    if (n.startsWith('emissive_skyline_')) {
+      return { baseColor, dayFactor: 0.02, maxFactor: 1.15, tier: 'spark', kind: 'skyline', phase, owner };
+    }
+    if (n === 'emissive_window_warm') {
+      return { baseColor, dayFactor: 0.04, maxFactor: 2.35, tier: 'spark_warm', kind: 'window', phase, owner };
+    }
+    if (n === 'emissive_street_lamp') {
+      return { baseColor, dayFactor: 0.12, maxFactor: 4.2, tier: 'lamp', kind: 'lamp', phase, owner };
+    }
+    if (n === 'emissive_subway_globe') {
+      return { baseColor, dayFactor: 0.45, maxFactor: 4.4, tier: 'lamp', kind: 'lamp', phase, owner };
+    }
+    if (n === 'emissive_neon_cyan' || n === 'emissive_neon_247' || n === 'emissive_neon_cove_cyan' || n === 'emissive_sign_interior_cyan' || n === 'emissive_subway_sign') {
+      return { baseColor, dayFactor: 0.55, maxFactor: 5.2, tier: 'neon', kind: 'neon_cyan', phase, owner };
     }
     if (n === 'emissive_neon_magenta' || n === 'emissive_sign_afterglow' || n === 'emissive_sign_afterglow_frame' || n === 'emissive_neon_cove_magenta' || n === 'emissive_bar_underglow') {
-      return { baseColor, dayFactor: 1.25, nightFactor: 4.4, kind: 'neon_magenta', owner };
+      return { baseColor, dayFactor: 0.60, maxFactor: 5.6, tier: 'neon', kind: 'neon_magenta', phase, owner };
     }
     if (n === 'emissive_neon_amber' || n === 'emissive_backbar_led' || n === 'emissive_edison_bulb') {
-      return { baseColor, dayFactor: 0.9, nightFactor: 3.6, kind: 'neon_amber', owner };
+      return { baseColor, dayFactor: 0.45, maxFactor: 4.4, tier: 'neon', kind: 'neon_amber', phase, owner };
     }
-    if (n === 'emissive_window_warm') return { baseColor, dayFactor: 0.06, nightFactor: 2.1, kind: 'window', owner };
-    if (n.startsWith('emissive_skyline_')) return { baseColor, dayFactor: 0.03, nightFactor: 0.92, kind: 'skyline', owner };
-    if (n.startsWith('emissive_sign_')) return { baseColor, dayFactor: 0.25, nightFactor: 2.6, kind: 'sign', owner };
+    if (n.startsWith('emissive_sign_')) {
+      return { baseColor, dayFactor: 0.18, maxFactor: 3.6, tier: 'neon', kind: 'sign', phase, owner };
+    }
     if (n.startsWith('light_') || /LED|OpalGlass/i.test(n)) {
-      return { baseColor, dayFactor: baseStr * 0.55, nightFactor: Math.max(2.6, baseStr * 1.15), kind: 'interior', owner };
+      return { baseColor, dayFactor: baseStr * 0.42, maxFactor: Math.max(3.2, baseStr * 1.25), tier: 'interior', kind: 'interior', phase, owner };
     }
-    return { baseColor, dayFactor: Math.min(0.4, baseStr * 0.25), nightFactor: Math.max(1.8, baseStr * 1.2), kind: 'generic', owner };
+    return { baseColor, dayFactor: Math.min(0.3, baseStr * 0.2), maxFactor: Math.max(2.0, baseStr * 1.2), tier: 'interior', kind: 'generic', phase, owner };
   }
 
   _createDynamicWetSurfaceMaterial(src, isRoad) {
@@ -923,7 +702,6 @@ export class AtmosphereController {
     const texUv = uv();
     const pXZ = positionWorld.xz;
 
-    // Sample drainage/puddle profile texture across Mercer Ave (X: [-16..+18], Z: [-115..+20]).
     const drainUv = vec2(pXZ.x.add(16).div(34), pXZ.y.add(115).div(135)).clamp(0.002, 0.998);
     const field = texture(this.drainageMap, drainUv);
 
@@ -931,17 +709,22 @@ export class AtmosphereController {
     const baseRgh = src.roughnessMap ? texture(src.roughnessMap, texUv).g : float(src.roughness);
 
     const shelterExposure = buildShelterMaskNode(pXZ, this.shelters);
-    const localWet = this.uWetness.mul(shelterExposure.mul(0.86).add(0.14));
+    // Wetness is naturally suppressed as snow blankets & freezes over the asphalt!
+    const snowSuppress = float(1.0).sub(this.uSnowAccum.smoothstep(0.25, 0.85));
+    const localWet = this.uWetness.mul(shelterExposure.mul(0.86).add(0.14)).mul(snowSuppress.mul(0.75).add(0.25));
 
     const basin = field.r;
     const rut = field.g;
     const gutter = field.b;
+    const noiseMid = field.a;
     const microBreakup = baseRgh.sub(0.5).mul(0.28);
     const noisyBasin = basin.add(microBreakup);
+
     const puddleEdge = float(0.75).sub(this.uPuddleStrength.mul(0.24));
-    const puddleMask = isRoad
+    const puddleMask = (isRoad
       ? noisyBasin.smoothstep(puddleEdge.sub(0.10), puddleEdge.add(0.14)).mul(this.uPuddleStrength).mul(shelterExposure)
-      : noisyBasin.smoothstep(0.66, 0.88).mul(this.uPuddleStrength).mul(shelterExposure).mul(0.32);
+      : noisyBasin.smoothstep(0.66, 0.88).mul(this.uPuddleStrength).mul(shelterExposure).mul(0.32)
+    ).mul(snowSuppress);
     const dampHalo = noisyBasin.smoothstep(puddleEdge.sub(0.32), puddleEdge.add(0.06)).mul(localWet);
 
     // Sidewalk facade-contact & curb gutter AO darkening.
@@ -950,18 +733,31 @@ export class AtmosphereController {
     const curbGrime = isRoad ? float(0) : absX.smoothstep(5.85, 5.18).mul(0.18);
     const contactAO = float(1.0).sub(wallGrime).sub(curbGrime);
 
-    // Rich dark charcoal wet asphalt contrast so mirror reflections & neon streaks look deep and photographic.
+    // Wet charcoal asphalt darkening.
     const wetDarken = float(1.0)
-      .sub(localWet.mul(isRoad ? 0.76 : 0.44))
+      .sub(localWet.mul(isRoad ? 0.74 : 0.42))
       .sub(dampHalo.mul(isRoad ? 0.14 : 0.08))
-      .max(0.11);
+      .max(0.12);
     const gutterDarken = isRoad ? float(1.0).sub(gutter.mul(0.28)).sub(rut.mul(0.15)) : float(1.0);
-    const finalAlbedo = baseAlb.mul(wetDarken).mul(gutterDarken).mul(contactAO);
+    const wetAsphaltColor = baseAlb.mul(wetDarken).mul(gutterDarken).mul(contactAO);
+
+    // Realistic winter snow accumulation: thick snow on sidewalks & curb gutters,
+    // organic wind-blown drifts across asphalt with subtle darker slushy tire ruts peeking through!
+    const snowNoise = noiseMid.mul(0.42).add(basin.mul(0.32)).add(gutter.mul(isRoad ? 0.42 : 0.16)).sub(rut.mul(isRoad ? 0.48 : 0.0));
+    const snowThresh = float(1.06).sub(this.uSnowAccum.mul(1.18));
+    const snowCoverage = snowNoise.smoothstep(snowThresh.sub(0.20), snowThresh.add(0.22))
+      .mul(this.uSnowAccum.smoothstep(0.02, 0.28))
+      .mul(shelterExposure)
+      .clamp(0, isRoad ? 0.86 : 0.94);
+    const snowAlb = mix(vec3(0.74, 0.82, 0.92), vec3(0.94, 0.97, 1.0), noiseMid.mul(0.75).add(basin.mul(0.25)));
+    const finalAlbedo = mix(wetAsphaltColor, snowAlb, snowCoverage);
     mat.colorNode = finalAlbedo;
 
     const dryRough = baseRgh.mul(0.54).add(0.42);
     const dampRough = dryRough.sub(localWet.mul(0.48)).sub(rut.mul(localWet).mul(0.08)).max(0.14);
-    const finalRough = mix(dampRough, float(0.022), puddleMask);
+    const wetRough = mix(dampRough, float(0.022), puddleMask);
+    // Fluffy snow is matte & diffuse (roughness 0.86).
+    const finalRough = mix(wetRough, float(0.86), snowCoverage);
     mat.roughnessNode = finalRough;
 
     if (isRoad) {
@@ -982,15 +778,14 @@ export class AtmosphereController {
         .mul(puddleMask)
         .mul(this.uRainIntensity)
         .mul(shelterExposure)
-        .mul(0.024);
+        .mul(0.026);
 
       const nTex = src.normalMap ? texture(src.normalMap, texUv).rg.mul(2).sub(1) : vec2(0, 0);
-      const slope = nTex.mul(puddleMask.oneMinus()).mul(0.66).add(xy.div(radius).mul(ripple));
+      const slope = nTex.mul(puddleMask.oneMinus()).mul(snowCoverage.oneMinus().mul(0.7).add(0.3)).mul(0.66).add(xy.div(radius).mul(ripple));
       const wNorm = vec3(slope.x, 1, slope.y).normalize();
       mat.normalNode = transformNormalToView(wNorm);
 
-      // 0.5x Planar reflection blended via Schlick Fresnel onto wet asphalt & mirror puddles.
-      // Because mirrorCam flips both position.y and up.y, screenUV.flipX() aligns buildings & signs 1:1 vertically!
+      // 0.5x Planar reflection blended via Schlick Fresnel onto wet puddles (masked cleanly under snow!).
       const eye = cameraPosition.sub(positionWorld).normalize();
       const ndv = wNorm.dot(eye).clamp(0, 1);
       const schlick = ndv.oneMinus().pow(5).mul(0.94).add(0.06);
@@ -1007,48 +802,41 @@ export class AtmosphereController {
         .add(sRefl(1, 0.5).add(sRefl(-1, -0.5)).mul(0.15))
         .add(sRefl(-0.4, 1).add(sRefl(0.4, -1)).mul(0.15));
 
-      const waterFilm = localWet.mul(0.22).add(dampHalo.mul(0.24)).add(puddleMask.mul(0.48)).mul(localWet.smoothstep(0.08, 0.50));
+      const waterFilm = localWet.mul(0.22).add(dampHalo.mul(0.24)).add(puddleMask.mul(0.48))
+        .mul(localWet.smoothstep(0.08, 0.48))
+        .mul(snowCoverage.oneMinus());
       const reflWeight = schlick.mul(waterFilm).clamp(0, 0.78);
       const glints = reflRgb.mul(reflWeight);
 
-      // Parameterized wet storefront neon reflections (24/7 cyan, Afterglow magenta, Bank warm brass).
-      const neonVis = localWet.mul(this.uNeonGlow.smoothstep(0.18, 1.15));
-      const wetBoost = puddleMask.mul(0.95).add(0.30);
+      // Flicker-synchronized neon storefront reflections onto wet asphalt & subtle soft bounce onto snow!
+      const neonVis = this.uNeonGlow.smoothstep(0.15, 1.05);
+      const wetBounce = localWet.mul(puddleMask.mul(0.95).add(0.32)).mul(snowCoverage.oneMinus()).add(snowCoverage.mul(0.26));
 
-      const storeDist = vec2(pXZ.x.sub(-6.8).div(4.6), pXZ.y.sub(-2.5).div(5.6)).lengthSq();
+      const storeDist = vec2(pXZ.x.sub(-6.8).div(4.8), pXZ.y.sub(-2.5).div(5.8)).lengthSq();
       const storeSpill = this.uStoreNeonColor
-        .mul(storeDist.mul(-1.25).exp())
+        .mul(storeDist.mul(-1.2).exp())
         .mul(neonVis)
-        .mul(wetBoost)
-        .mul(0.76);
+        .mul(wetBounce)
+        .mul(this.uStoreFlicker)
+        .mul(0.88);
 
-      const barDist = vec2(pXZ.x.sub(6.8).div(4.8), pXZ.y.sub(-2.75).div(5.8)).lengthSq();
+      const barDist = vec2(pXZ.x.sub(6.8).div(5.0), pXZ.y.sub(-2.75).div(6.0)).lengthSq();
       const barSpill = this.uBarNeonColor
-        .mul(barDist.mul(-1.2).exp())
+        .mul(barDist.mul(-1.15).exp())
         .mul(neonVis)
-        .mul(wetBoost)
-        .mul(0.92);
+        .mul(wetBounce)
+        .mul(this.uBarFlicker)
+        .mul(1.05);
 
       const bankDist = vec2(pXZ.x.sub(-6.8).div(5.0), pXZ.y.sub(-12.0).div(6.0)).lengthSq();
       const bankSpill = this.uBankNeonColor
         .mul(bankDist.mul(-1.15).exp())
         .mul(neonVis)
-        .mul(wetBoost)
-        .mul(0.48);
+        .mul(wetBounce)
+        .mul(this.uBankFlicker)
+        .mul(0.52);
 
-      // Real-time cursor-tracked roaming neon specular reflection streak across wet puddles & road grain!
-      const cDx = pXZ.x.sub(this.uCursorLightPos.x).div(2.2);
-      const cDz = pXZ.y.sub(this.uCursorLightPos.z).div(8.5);
-      const cStreak = cDx.mul(cDx).add(cDz.mul(cDz)).mul(-1.45).exp();
-      const cCore = vec2(pXZ.x.sub(this.uCursorLightPos.x).div(1.25), pXZ.y.sub(this.uCursorLightPos.z).div(2.4)).lengthSq().mul(-1.9).exp();
-      const cursorNeonRefl = this.uCursorLightColor
-        .mul(cStreak.mul(0.92).add(cCore.mul(1.15)))
-        .mul(this.uCursorLightStrength)
-        .mul(localWet.mul(0.85).add(0.15))
-        .mul(puddleMask.mul(0.90).add(0.32))
-        .mul(schlick.mul(0.65).add(0.35));
-
-      const neonEmissive = storeSpill.add(barSpill).add(bankSpill).add(cursorNeonRefl);
+      const neonEmissive = storeSpill.add(barSpill).add(bankSpill);
       mat.emissiveNode = glints.add(neonEmissive);
       const baseLit = output.rgb.sub(glints).sub(neonEmissive).max(0);
       mat.outputNode = vec4(baseLit.mul(float(1).sub(reflWeight)).add(glints).add(neonEmissive), output.a);
@@ -1060,11 +848,57 @@ export class AtmosphereController {
     return mat;
   }
 
+  // Upgrade upward-facing street props (curbs, crosswalk paint, awnings, trees, hydrants, mailboxes) with real TSL top-snow!
+  _createSnowableMaterial(src, { isFoliage = false, isRoadPaint = false } = {}) {
+    const mat = new MeshStandardNodeMaterial();
+    MeshStandardMaterial.prototype.copy.call(mat, src);
+    mat.name = `${src.name}_snow_tsl`;
+    if (isFoliage) {
+      mat.alphaTest = 0.36;
+      mat.transparent = false;
+      mat.depthWrite = true;
+      mat.side = DoubleSide;
+    }
+    const texUv = uv();
+    const baseAlb = src.map ? texture(src.map, texUv).rgb.mul(color(src.color)) : color(src.color);
+    const pXZ = positionWorld.xz;
+    const shelterExposure = buildShelterMaskNode(pXZ, this.shelters);
+    const upFacing = isRoadPaint
+      ? float(1.0)
+      : normalWorld.y.smoothstep(isFoliage ? 0.18 : 0.42, isFoliage ? 0.72 : 0.82);
+    const snowStrength = upFacing
+      .mul(this.uSnowAccum.smoothstep(0.08, 0.92))
+      .mul(isRoadPaint ? shelterExposure.mul(0.72) : float(0.88));
+    mat.colorNode = mix(baseAlb, vec3(0.90, 0.94, 1.0), snowStrength);
+    if (src.map && isFoliage) {
+      mat.opacityNode = texture(src.map, texUv).a;
+    }
+    mat.roughnessNode = mix(float(src.roughness ?? 0.75), float(0.88), snowStrength);
+    return mat;
+  }
+
   attachStreet(root) {
     if (!root || root.userData.__atmosphereAttached) return;
     root.userData.__atmosphereAttached = true;
 
-    const roadMatsUpgraded = new Map();
+    const upgradedCache = new Map();
+    const SNOWABLE_NAMES = new Set([
+      'mat_curb_granite',
+      'mat_road_marking_white',
+      'mat_road_marking_yellow',
+      'mat_tree_foliage',
+      'mat_awning_burgundy',
+      'mat_awning_blue',
+      'mat_awning_olive',
+      'mat_awning_green',
+      'mat_awning_red',
+      'mat_hydrant_red',
+      'mat_usps_blue_hero',
+      'mat_cornice_dark',
+      'mat_cornice_green',
+      'mat_newspaper_red',
+    ]);
+
     root.traverse(obj => {
       if (!obj.isMesh) return;
       const name = obj.name || '';
@@ -1096,23 +930,30 @@ export class AtmosphereController {
         if (!m || !m.isMeshStandardMaterial) return m;
 
         if (m.name === 'mat_road_asphalt' || m.name === 'mat_sidewalk_concrete') {
-          let upgraded = roadMatsUpgraded.get(m);
+          let upgraded = upgradedCache.get(m);
           if (!upgraded) {
             upgraded = this._createDynamicWetSurfaceMaterial(m, m.name === 'mat_road_asphalt');
-            roadMatsUpgraded.set(m, upgraded);
+            upgradedCache.set(m, upgraded);
             this.upgradedMaterials.push(upgraded);
           }
           if (isRoad) obj.renderOrder = 100;
           return upgraded;
         }
 
-        if (m.name === 'mat_tree_foliage') {
-          m.alphaTest = 0.36;
-          m.transparent = false;
-          m.depthWrite = true;
-          m.side = DoubleSide;
-          m.needsUpdate = true;
-        } else if (m.name === 'mat_glass_storefront' || m.name === 'mat_glass_shelter') {
+        if (SNOWABLE_NAMES.has(m.name)) {
+          let upgraded = upgradedCache.get(m);
+          if (!upgraded) {
+            upgraded = this._createSnowableMaterial(m, {
+              isFoliage: m.name === 'mat_tree_foliage',
+              isRoadPaint: m.name === 'mat_road_marking_white' || m.name === 'mat_road_marking_yellow',
+            });
+            upgradedCache.set(m, upgraded);
+            this.upgradedMaterials.push(upgraded);
+          }
+          return upgraded;
+        }
+
+        if (m.name === 'mat_glass_storefront' || m.name === 'mat_glass_shelter') {
           m.transparent = true;
           m.opacity = m.name === 'mat_glass_shelter' ? 0.24 : 0.16;
           m.depthWrite = false;
@@ -1136,19 +977,28 @@ export class AtmosphereController {
 
   attachModule(root) {
     if (!root) return;
+    const upgradedCache = new Map();
     root.traverse(obj => {
       if (obj.isPointLight && !this.trackedInteriorLights.has(obj)) {
         this.trackedInteriorLights.set(obj, { baseIntensity: obj.intensity, owner: root });
       }
       if (!obj.isMesh) return;
-      // Allow mounted shop storefronts & glowing signs to reflect in the wet road puddles!
       const n = obj.name || '';
       if (/storefront|facade|awning|sign|neon|door|frame|wall|brick|shell|glass/i.test(n)) {
         obj.layers.enable(REFLECTION_LAYER);
       }
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-      for (const m of mats) {
-        if (!m || !m.isMeshStandardMaterial) continue;
+      const nextMats = mats.map(m => {
+        if (!m || !m.isMeshStandardMaterial) return m;
+        if (m.name === 'mat_awning_stripe') {
+          let upgraded = upgradedCache.get(m);
+          if (!upgraded) {
+            upgraded = this._createSnowableMaterial(m, {});
+            upgradedCache.set(m, upgraded);
+            this.upgradedMaterials.push(upgraded);
+          }
+          return upgraded;
+        }
         if (/glass_storefront|Mat_GlassStorefront/i.test(m.name || '')) {
           m.transparent = true;
           m.opacity = 0.14;
@@ -1161,7 +1011,9 @@ export class AtmosphereController {
           const info = this._classifyEmissive(m, root);
           if (info) this.trackedEmissives.set(m, info);
         }
-      }
+        return m;
+      });
+      obj.material = Array.isArray(obj.material) ? nextMats : nextMats[0];
     });
     this._syncSceneLighting();
   }
@@ -1181,6 +1033,7 @@ export class AtmosphereController {
     this.skyDome.visible = !this.dioramaSuppressed;
     if (this.dioramaSuppressed) {
       this.rainGroup.visible = false;
+      this.snowGroup.visible = false;
     } else {
       this._syncSceneLighting();
     }
@@ -1199,403 +1052,486 @@ export class AtmosphereController {
     const p = ATMOSPHERE_PRESETS[presetId];
     if (!p) return this.getState();
     this.state.preset = p.id;
-    this.state.lightMode = p.lightMode;
-    this.state.timeOfDay = p.timeOfDay;
-    this.state.manualLightAngle = Boolean(p.manualLightAngle);
-    if (Number.isFinite(p.sunAzimuthDeg)) this.state.sunAzimuthDeg = p.sunAzimuthDeg;
-    if (Number.isFinite(p.sunElevationDeg)) this.state.sunElevationDeg = p.sunElevationDeg;
-    this.state.wetness = p.wetness;
-    this.state.puddleStrength = p.puddleStrength;
-    this.state.neonIntensity = p.neonIntensity;
-    this.state.neonHueShift = p.neonHueShift;
-    this.state.rainIntensity = p.rainIntensity;
-    this.state.moonIntensity = p.moonIntensity;
-    this.state.exposure = p.exposure;
-    this.state.fogDensity = p.fogDensity;
-    this.state.autoFromClock = false;
-    this.state.cursorNeonActive = false;
+    this.state.focusMode = p.focusMode;
+    this.state.daylightLevel = p.daylightLevel;
+    this.state.nightlightLevel = p.nightlightLevel;
+    this.state.nightLightsLevel = p.nightLightsLevel;
+    this.state.weatherLevel = p.weatherLevel;
     this._syncSceneLighting();
     return this.getState();
   }
 
-  setTimeOfDay(hours, { autoAtmosphere = true } = {}) {
-    this.state.timeOfDay = ((Number(hours) % 24) + 24) % 24;
-    this.state.manualLightAngle = false;
-    this.state.autoFromClock = autoAtmosphere;
-    if (autoAtmosphere) {
-      const kf = sampleDayKeyframes(this.state.timeOfDay);
-      this.state.wetness = kf.wetAuto;
-      this.state.puddleStrength = kf.puddleAuto;
-      this.state.neonIntensity = kf.neonAuto;
-      this.state.exposure = kf.exposure;
-      this.state.fogDensity = kf.fogDensity;
-      this.state.moonIntensity = kf.moonDisk * 1.1;
-      // Gentle rain starts softly in late midnight hours.
-      this.state.rainIntensity = MathUtils.smoothstep(kf.nightFactor, 0.88, 1.0) * 0.38;
-    }
+  setFocusMode(mode) {
+    if (!['daylight', 'nightlight', 'night_lights', 'weather'].includes(mode)) return this.getState();
+    this.state.focusMode = mode;
+    this._syncSceneLighting();
+    return this.getState();
+  }
+
+  // Focused 4-axis setters (0.0 -> 1.0)
+  setDaylight(level) {
+    this.state.focusMode = 'daylight';
+    this.state.daylightLevel = MathUtils.clamp(Number(level), 0, 1);
+    this._syncSceneLighting();
+    return this.getState();
+  }
+
+  setNightlight(level) {
+    this.state.focusMode = 'nightlight';
+    this.state.nightlightLevel = MathUtils.clamp(Number(level), 0, 1);
+    this._syncSceneLighting();
+    return this.getState();
+  }
+
+  setNightLights(level) {
+    this.state.focusMode = 'night_lights';
+    this.state.nightLightsLevel = MathUtils.clamp(Number(level), 0, 1);
+    this._syncSceneLighting();
+    return this.getState();
+  }
+
+  setWeather(level) {
+    this.state.focusMode = 'weather';
+    this.state.weatherLevel = MathUtils.clamp(Number(level), 0, 1);
     this._syncSceneLighting();
     return this.getState();
   }
 
   /**
-   * Direct viewport drag-to-light interaction (normX in [0..1] left->right, normY in [0..1] top->bottom).
-   * Modes:
-   *  - 'sun': drag sun azimuth & elevation across the street canyon (low fiery sunset <-> crisp high noon)
-   *  - 'daycycle': scrub continuously through 24 hours (05:15 dawn -> 12:30 noon -> 17:30 sunset -> 22:45 neon night)
-   *  - 'moon': drag cool silver-blue moonlight across dark wet city facades & overpass lattice shadows
-   *  - 'neon': drag a 3D roaming neon hero light + hue palette sweep across the wet rain-slicked avenue
+   * Focused direct canvas horizontal drag (normX in [0..1] left->right controls the active dimension cleanly!).
    */
-  dragLight(normX, normY, mode = this.state.lightMode) {
-    const nx = MathUtils.clamp(Number(normX), 0, 1);
-    const ny = MathUtils.clamp(Number(normY), 0, 1);
-    this.state.lightMode = mode;
-    this.state.cursorNormX = nx;
-    this.state.cursorNormY = ny;
-
-    if (mode === 'sun') {
-      this.state.manualLightAngle = true;
-      this.state.autoFromClock = false;
-      this.state.cursorNeonActive = false;
-      // Sweep sun across the South-facing canyon arc (-125° West-SW -> ±180° overhead -> +125° East-SE)
-      // while low edges dip toward dramatic canyon backlight/rim so brick facades, crosswalk & trees swing 180° in shadow!
-      const elevT = MathUtils.clamp(1.0 - (ny - 0.12) / 0.72, 0, 1);
-      // Horizontal sweep from -112° (golden light bathing East brick wall & casting shadows right->left)
-      // through center (0°/+180° overhead) to +112° (golden light bathing West Bank travertine & casting shadows left->right)!
-      const sideBias = (nx - 0.5) * 2.0; // -1 .. +1
-      this.state.sunAzimuthDeg = sideBias * MathUtils.lerp(136, 162, elevT);
-      this.state.sunElevationDeg = MathUtils.lerp(15.0, 64.0, elevT);
-      this.state.timeOfDay = MathUtils.lerp(17.9, 12.6, elevT);
-      this.state.wetness = MathUtils.lerp(0.12, 0.0, elevT);
-      this.state.puddleStrength = MathUtils.lerp(0.06, 0.0, elevT);
-      this.state.rainIntensity = 0.0;
-      this.state.neonIntensity = MathUtils.lerp(0.55, 0.05, elevT);
-      this.state.moonIntensity = 0.0;
-      this.state.exposure = MathUtils.lerp(1.02, 1.04, elevT);
-    } else if (mode === 'daycycle') {
-      this.state.manualLightAngle = false;
-      this.state.cursorNeonActive = false;
-      const hours = MathUtils.lerp(5.25, 23.0, nx);
-      this.setTimeOfDay(hours, { autoAtmosphere: true });
-      return this.getState();
-    } else if (mode === 'moon') {
-      this.state.manualLightAngle = true;
-      this.state.autoFromClock = false;
-      this.state.cursorNeonActive = false;
-      this.state.timeOfDay = 23.4;
-      const elevT = MathUtils.clamp(1.0 - (ny - 0.12) / 0.72, 0, 1);
-      const sideBias = (nx - 0.5) * 2.0;
-      // Rake strong silver-blue moonlight down the avenue & across opposite canyon walls!
-      this.state.sunAzimuthDeg = sideBias * MathUtils.lerp(136, 162, elevT);
-      this.state.sunElevationDeg = MathUtils.lerp(18.0, 56.0, elevT);
-      this.state.moonIntensity = MathUtils.lerp(2.6, 3.6, elevT);
-      this.state.wetness = 0.80;
-      this.state.puddleStrength = 0.74;
-      this.state.rainIntensity = 0.0;
-      this.state.neonIntensity = 0.34;
-      this.state.exposure = 1.02;
-      this.state.fogDensity = 0.0024;
-    } else if (mode === 'neon') {
-      this.state.manualLightAngle = true;
-      this.state.autoFromClock = false;
-      this.state.cursorNeonActive = true;
-      this.state.timeOfDay = 22.8;
-      this.state.sunAzimuthDeg = MathUtils.lerp(-45, 45, nx);
-      this.state.sunElevationDeg = 22;
-      this.state.wetness = 0.96;
-      this.state.puddleStrength = 0.95;
-      this.state.rainIntensity = 0.68;
-      this.state.moonIntensity = 0.18;
-      this.state.neonIntensity = MathUtils.lerp(1.35, 1.80, 1.0 - Math.abs(ny - 0.5) * 1.2);
-      // Sweep neon color along the pure cyberpunk Cyan -> Blue -> Violet -> Magenta -> Coral spectrum.
-      this.state.neonHueShift = nx;
-      this.state.exposure = 1.04;
-      this.state.fogDensity = 0.0034;
-    }
-
-    this._syncSceneLighting();
-    return this.getState();
+  dragLight(normX, _normY = 0.5, mode = this.state.focusMode) {
+    const v = MathUtils.clamp(Number(normX), 0, 1);
+    if (mode === 'daylight') return this.setDaylight(v);
+    if (mode === 'nightlight') return this.setNightlight(v);
+    if (mode === 'night_lights') return this.setNightLights(v);
+    if (mode === 'weather') return this.setWeather(v);
+    return this.setDaylight(v);
   }
 
   setParams(patch = {}) {
-    if (patch.lightMode) this.state.lightMode = patch.lightMode;
-    if (Number.isFinite(patch.timeOfDay)) {
-      this.state.timeOfDay = ((patch.timeOfDay % 24) + 24) % 24;
-      if (patch.autoFromClock) {
-        this.setTimeOfDay(this.state.timeOfDay, { autoAtmosphere: true });
-        return this.getState();
-      }
-    }
-    if (typeof patch.manualLightAngle === 'boolean') this.state.manualLightAngle = patch.manualLightAngle;
-    if (Number.isFinite(patch.sunAzimuthDeg)) {
-      this.state.sunAzimuthDeg = patch.sunAzimuthDeg;
-      this.state.manualLightAngle = true;
-    }
-    if (Number.isFinite(patch.sunElevationDeg)) {
-      this.state.sunElevationDeg = patch.sunElevationDeg;
-      this.state.manualLightAngle = true;
-    }
-    if (Number.isFinite(patch.wetness)) this.state.wetness = MathUtils.clamp(patch.wetness, 0, 1);
-    if (Number.isFinite(patch.puddleStrength)) this.state.puddleStrength = MathUtils.clamp(patch.puddleStrength, 0, 1);
-    if (Number.isFinite(patch.neonIntensity)) this.state.neonIntensity = MathUtils.clamp(patch.neonIntensity, 0, 2.2);
-    if (Number.isFinite(patch.neonHueShift)) this.state.neonHueShift = ((patch.neonHueShift % 1) + 1) % 1;
-    if (Number.isFinite(patch.rainIntensity)) this.state.rainIntensity = MathUtils.clamp(patch.rainIntensity, 0, 1);
-    if (Number.isFinite(patch.moonIntensity)) this.state.moonIntensity = MathUtils.clamp(patch.moonIntensity, 0, 2.5);
-    if (Number.isFinite(patch.exposure)) this.state.exposure = MathUtils.clamp(patch.exposure, 0.7, 1.5);
-    if (Number.isFinite(patch.fogDensity)) this.state.fogDensity = MathUtils.clamp(patch.fogDensity, 0, 0.008);
-    if (typeof patch.cursorNeonActive === 'boolean') this.state.cursorNeonActive = patch.cursorNeonActive;
-    if (Number.isFinite(patch.cursorNormX)) this.state.cursorNormX = MathUtils.clamp(patch.cursorNormX, 0, 1);
-    if (Number.isFinite(patch.cursorNormY)) this.state.cursorNormY = MathUtils.clamp(patch.cursorNormY, 0, 1);
-
-    this.state.autoFromClock = false;
+    if (patch.focusMode) this.state.focusMode = patch.focusMode;
+    if (Number.isFinite(patch.daylightLevel)) this.state.daylightLevel = MathUtils.clamp(patch.daylightLevel, 0, 1);
+    if (Number.isFinite(patch.nightlightLevel)) this.state.nightlightLevel = MathUtils.clamp(patch.nightlightLevel, 0, 1);
+    if (Number.isFinite(patch.nightLightsLevel)) this.state.nightLightsLevel = MathUtils.clamp(patch.nightLightsLevel, 0, 1);
+    if (Number.isFinite(patch.weatherLevel)) this.state.weatherLevel = MathUtils.clamp(patch.weatherLevel, 0, 1);
     this._syncSceneLighting();
     return this.getState();
   }
 
   _syncSceneLighting() {
     const s = this.state;
-    const kf = sampleDayKeyframes(s.timeOfDay);
-    const isMoonMode = s.lightMode === 'moon' && s.manualLightAngle;
-    const isSunDrag = s.lightMode === 'sun' && s.manualLightAngle;
+    const mode = s.focusMode;
 
-    let skyZenith = kf.skyZenith.clone();
-    let skyHorizon = kf.skyHorizon.clone();
-    let skyGlow = kf.skyGlow.clone();
-    let skyGlowStrength = kf.skyGlowStrength;
-    let sunCol = kf.sunColor.clone();
-    let sunIntensity = kf.sunIntensity;
-    let hemiSky = kf.hemiSky.clone();
-    let hemiGround = kf.hemiGround.clone();
-    let hemiIntensity = kf.hemiIntensity;
-    let envBlend = kf.envBlend;
-    let envIntensity = kf.envIntensity;
-    let fogColor = kf.fogColor.clone();
-    let nightFactor = kf.nightFactor;
-    let sunDisk = kf.sunDisk;
-    let moonDisk = kf.moonDisk;
-    let stars = kf.stars;
+    // Default physical state values populated cleanly per focused axis.
+    let skyZenith = new Color('#165cc8');
+    let skyHorizon = new Color('#cde5fa');
+    let skyGlow = new Color('#fff3db');
+    let skyGlowStrength = 0.32;
+    let cloudCover = 0.0;
+    let cloudLight = new Color('#dce3ee');
+    let cloudDark = new Color('#626d7f');
 
-    const elevDeg = s.manualLightAngle ? s.sunElevationDeg : kf.sunElevation;
-    const azDeg = s.manualLightAngle ? s.sunAzimuthDeg : kf.sunAzimuth;
+    let sunDir = new Vector3(0.55, 0.72, 0.42).normalize();
+    let skySunDir = new Vector3(0.18, 0.48, -0.86).normalize();
+    let sunCol = new Color('#fff5e0');
+    let sunIntensity = 6.0;
+    let sunDisk = 0.9;
 
-    // In direct sun-drag mode, drive dramatic physical temperature, shadow contrast & sky glow from elevation!
-    if (isSunDrag) {
-      const eT = MathUtils.clamp((elevDeg - 13.0) / 53.0, 0, 1);
-      const lowGold = Math.pow(1 - eT, 1.55);
-      skyZenith = new Color('#132c68').lerp(new Color('#165cc8'), Math.pow(eT, 0.62));
-      skyHorizon = new Color('#f48b48').lerp(new Color('#cde5fa'), Math.pow(eT, 0.68));
-      skyGlow = new Color('#ff5c1a').lerp(new Color('#fff3db'), Math.pow(eT, 0.72));
-      skyGlowStrength = MathUtils.lerp(1.75, 0.25, eT);
-      sunCol = new Color('#ff6c24')
-        .lerp(new Color('#ffb45c'), MathUtils.smoothstep(eT, 0.0, 0.45))
-        .lerp(new Color('#fff8ee'), MathUtils.smoothstep(eT, 0.40, 0.92));
-      sunIntensity = MathUtils.lerp(6.8, 5.4, eT);
-      hemiSky = new Color('#465f9e').lerp(new Color('#a8d5ff'), eT);
-      hemiGround = new Color('#361b12').lerp(new Color('#5a534a'), eT);
-      hemiIntensity = MathUtils.lerp(0.18, 0.56, eT);
-      envBlend = lowGold * 0.48;
-      envIntensity = MathUtils.lerp(0.24, 0.58, eT);
-      fogColor = new Color('#d68452').lerp(new Color('#c4ddf2'), Math.pow(eT, 0.72));
-      nightFactor = lowGold * 0.42;
-      sunDisk = 1.15;
-      moonDisk = 0.0;
-      stars = 0.0;
-    } else if (isMoonMode) {
-      const eT = MathUtils.clamp((elevDeg - 16.0) / 40.0, 0, 1);
-      skyZenith = new Color('#020510').lerp(new Color('#060f26'), eT);
-      skyHorizon = new Color('#0a1430').lerp(new Color('#172a54'), eT);
-      skyGlow = new Color('#5890e8');
-      skyGlowStrength = MathUtils.lerp(0.58, 0.34, eT);
-      sunCol = new Color('#7ab6ff').lerp(new Color('#b8daff'), eT);
-      sunIntensity = Math.max(2.6, s.moonIntensity * 1.65);
-      hemiSky = new Color('#162854');
-      hemiGround = new Color('#060812');
-      hemiIntensity = MathUtils.lerp(0.08, 0.15, eT);
-      envBlend = 0.96;
-      envIntensity = MathUtils.lerp(0.11, 0.18, eT);
-      fogColor = new Color('#091228');
-      nightFactor = 1.0;
-      sunDisk = 0.0;
-      moonDisk = 1.35;
-      stars = 1.0;
-    } else if (s.lightMode === 'neon' && s.cursorNeonActive) {
-      // Deep obsidian Blade-Runner midnight sky so wet puddles mirror dark contrast & neon streaks blaze!
-      skyZenith = new Color('#01030a');
-      skyHorizon = new Color('#060b1c');
-      skyGlow = sampleNeonPalette(s.neonHueShift).multiplyScalar(0.45);
-      skyGlowStrength = 0.36;
-      sunCol = new Color('#5a7cd4');
-      sunIntensity = 0.16 + s.moonIntensity * 0.22;
-      hemiSky = new Color('#0c1430');
-      hemiGround = new Color('#05040a');
-      hemiIntensity = 0.07;
-      envBlend = 1.0;
-      envIntensity = 0.12;
-      fogColor = new Color('#060a18');
-      nightFactor = 1.0;
-      sunDisk = 0.0;
-      moonDisk = 0.25;
-      stars = 0.85;
+    let moonDir = new Vector3(0.02, 0.36, -0.93).normalize();
+    let moonCol = new Color('#cde4ff');
+    let moonDisk = 0.0;
+    let stars = 0.0;
+
+    let hemiSky = new Color('#a6d4ff');
+    let hemiGround = new Color('#585046');
+    let hemiIntensity = 0.56;
+    let envBlend = 0.0;
+    let envIntensity = 0.58;
+    let fogColor = new Color('#c4dcf2');
+    let fogDensity = 0.0011;
+    let exposure = 1.06;
+    let nightFactor = 0.0;
+
+    let wetness = 0.0;
+    let puddleStrength = 0.0;
+    let rainIntensity = 0.0;
+    let snowIntensity = 0.0;
+    let snowAccum = 0.0;
+
+    let lightPower = 0.05; // drives tiered lamps/windows/neon
+    let sparkMode = 0.0;
+    let neonFlicker = 0.0;
+
+    // =========================================================================
+    // AXIS 1: DAYLIGHT — Heavy Gloomy Overcast (0.0) <-> Radiant Sunny Day (1.0)
+    // =========================================================================
+    if (mode === 'daylight') {
+      const v = s.daylightLevel;
+      const e = MathUtils.smoothstep(v, 0.0, 1.0);
+      const sunBreak = MathUtils.smoothstep(v, 0.22, 0.95);
+
+      skyZenith.set('#3d4654').lerp(new Color('#125ad0'), e);
+      skyHorizon.set('#6b7482').lerp(new Color('#cfe8ff'), e);
+      skyGlow.set('#848c99').lerp(new Color('#fff0cc'), sunBreak);
+      skyGlowStrength = MathUtils.lerp(0.12, 0.58, sunBreak);
+
+      cloudCover = MathUtils.lerp(0.96, 0.04, Math.pow(e, 0.82));
+      cloudLight.set('#7c8696').lerp(new Color('#ffffff'), e);
+      cloudDark.set('#3e4654').lerp(new Color('#b0c6e0'), e);
+
+      // Diagonal crisp sunlight slicing down Mercer Ave so buildings & trees cast bold architectural shadows as sun breaks out!
+      const elevRad = MathUtils.degToRad(MathUtils.lerp(32, 54, sunBreak));
+      const azRad = MathUtils.degToRad(MathUtils.lerp(152, 134, sunBreak));
+      sunDir.set(Math.cos(elevRad) * Math.sin(azRad), Math.sin(elevRad), -Math.cos(elevRad) * Math.cos(azRad)).normalize();
+      skySunDir.set(MathUtils.lerp(-0.08, 0.16, sunBreak), MathUtils.lerp(0.24, 0.44, sunBreak), -0.88).normalize();
+
+      sunCol.set('#aeb8c8').lerp(new Color('#fff3d4'), sunBreak);
+      sunIntensity = MathUtils.lerp(0.28, 7.6, Math.pow(sunBreak, 1.15));
+      sunDisk = MathUtils.lerp(0.0, 1.15, sunBreak);
+
+      hemiSky.set('#667080').lerp(new Color('#aad8ff'), e);
+      hemiGround.set('#2a2d34').lerp(new Color('#645a4e'), e);
+      hemiIntensity = MathUtils.lerp(0.32, 0.62, e);
+      envBlend = MathUtils.lerp(0.35, 0.0, e);
+      envIntensity = MathUtils.lerp(0.28, 0.64, e);
+
+      fogColor.set('#6d7684').lerp(new Color('#c8e2f8'), e);
+      fogDensity = MathUtils.lerp(0.0029, 0.0008, e);
+      exposure = MathUtils.lerp(0.76, 1.14, e);
+      nightFactor = 0.0;
+      lightPower = MathUtils.lerp(0.18, 0.04, e); // subtle overcast shop glow fades out in bright sun
+      wetness = MathUtils.lerp(0.12, 0.0, MathUtils.smoothstep(v, 0.0, 0.45));
+      puddleStrength = 0.0;
     }
 
-    // Compute world-space directional sun / moon vector.
-    const elevRad = MathUtils.degToRad(elevDeg);
-    const azRad = MathUtils.degToRad(azDeg);
-    const lightDir = new Vector3(
-      Math.cos(elevRad) * Math.sin(azRad),
-      Math.sin(elevRad),
-      -Math.cos(elevRad) * Math.cos(azRad),
-    ).normalize();
+    // =========================================================================
+    // AXIS 2: NIGHTLIGHT — Pitch-Dark Overcast Night (0.0) <-> Bright Full-Moon Night (1.0)
+    // =========================================================================
+    else if (mode === 'nightlight') {
+      const v = s.nightlightLevel;
+      const e = MathUtils.smoothstep(v, 0.0, 1.0);
+      const moonRise = MathUtils.smoothstep(v, 0.16, 0.96);
 
-    // Update sky dome uniforms — project sun/moon visual disk into the visible canyon sky gap (-Z)
-    // so viewers see the atmospheric glow & orb respond to cursor motion while directional light rakes the facades!
+      skyZenith.set('#010206').lerp(new Color('#030a20'), e);
+      skyHorizon.set('#03060f').lerp(new Color('#0d1d42'), e);
+      skyGlow.set('#080d1c').lerp(new Color('#4278cc'), moonRise);
+      skyGlowStrength = MathUtils.lerp(0.03, 0.22, moonRise);
+
+      cloudCover = MathUtils.lerp(0.95, 0.05, Math.pow(e, 0.85));
+      cloudLight.set('#141a28').lerp(new Color('#44649c'), e);
+      cloudDark.set('#03050a').lerp(new Color('#0d1936'), e);
+
+      // Luminous full moon rising cleanly in the center sky gap between skyscrapers while directional silver moonlight rakes the facades!
+      const elevRad = MathUtils.degToRad(MathUtils.lerp(18, 44, moonRise));
+      const azRad = MathUtils.degToRad(MathUtils.lerp(-144, -128, moonRise));
+      sunDir.set(Math.cos(elevRad) * Math.sin(azRad), Math.sin(elevRad), -Math.cos(elevRad) * Math.cos(azRad)).normalize();
+      moonDir.set(MathUtils.lerp(-0.08, 0.02, moonRise), MathUtils.lerp(0.16, 0.30, moonRise), -0.95).normalize();
+      skySunDir.set(0.3, -0.4, -0.8).normalize();
+
+      sunCol.set('#4c6aa8').lerp(new Color('#9ecbff'), moonRise);
+      sunIntensity = MathUtils.lerp(0.03, 5.4, Math.pow(moonRise, 1.25));
+      sunDisk = 0.0;
+      moonDisk = MathUtils.lerp(0.0, 1.25, moonRise);
+      stars = MathUtils.lerp(0.0, 1.35, MathUtils.smoothstep(v, 0.22, 0.88));
+
+      hemiSky.set('#070b16').lerp(new Color('#2c4e8e'), e);
+      hemiGround.set('#020308').lerp(new Color('#0f1628'), e);
+      hemiIntensity = MathUtils.lerp(0.04, 0.28, e);
+      envBlend = 0.96;
+      envIntensity = MathUtils.lerp(0.04, 0.28, e);
+
+      fogColor.set('#040710').lerp(new Color('#122246'), e);
+      fogDensity = MathUtils.lerp(0.0042, 0.0018, e);
+      exposure = MathUtils.lerp(0.68, 1.14, e);
+      nightFactor = 1.0;
+
+      // Keep artificial street neon very quiet so the viewer 100% focuses on the dark night <-> moonlight contrast!
+      lightPower = 0.08;
+      sparkMode = 0.25;
+      wetness = 0.52;
+      puddleStrength = 0.42;
+    }
+
+    // =========================================================================
+    // AXIS 3: NIGHT LIGHTS — Faint Flickering Sparks (0.0) <-> Full Flickering Neon Blaze (1.0)
+    // =========================================================================
+    else if (mode === 'night_lights') {
+      const v = s.nightLightsLevel;
+      const e = MathUtils.smoothstep(v, 0.0, 1.0);
+
+      // Lock the night sky rock-steady so 100% of the visual transformation is pure city lighting & neon flicker!
+      skyZenith.set('#030714');
+      skyHorizon.set('#0a1228');
+      skyGlow.set('#222a54').lerp(new Color('#6e2462'), MathUtils.smoothstep(v, 0.55, 1.0));
+      skyGlowStrength = MathUtils.lerp(0.16, 0.46, e);
+      cloudCover = 0.14;
+      cloudLight.set('#1a2442');
+      cloudDark.set('#060a18');
+
+      sunDir.set(-0.4, 0.6, 0.65).normalize();
+      moonDir.set(-0.14, 0.34, -0.92).normalize();
+      sunCol.set('#5a7cc4');
+      sunIntensity = 0.22;
+      sunDisk = 0.0;
+      moonDisk = 0.38;
+      stars = 0.72;
+
+      hemiSky.set('#080d1e').lerp(new Color('#18244a'), e);
+      hemiGround.set('#020206').lerp(new Color('#100a1c'), e);
+      hemiIntensity = MathUtils.lerp(0.035, 0.14, e);
+      envBlend = 1.0;
+      envIntensity = MathUtils.lerp(0.025, 0.24, e);
+
+      fogColor.set('#070c1c').lerp(new Color('#10142c'), e);
+      fogDensity = 0.0028;
+      exposure = MathUtils.lerp(0.84, 1.12, e);
+      nightFactor = 1.0;
+
+      // Wet asphalt stays constant so reflections light up cleanly as each light tier ignites!
+      wetness = 0.88;
+      puddleStrength = 0.82;
+      lightPower = v;
+      // Low end (0..0.35): scattered faint twinkling sparks!
+      sparkMode = 1.0 - MathUtils.smoothstep(v, 0.20, 0.55);
+      // High end (0.65..1.0): living cyberpunk neon tube flicker!
+      neonFlicker = MathUtils.smoothstep(v, 0.62, 1.0);
+    }
+
+    // =========================================================================
+    // AXIS 4: WEATHER — Dry (0.0) -> Damp Wet (0.28) -> Heavy Rain (0.58) -> Heavy Snowfall & Snow Cover (1.0)
+    // =========================================================================
+    else if (mode === 'weather') {
+      const v = s.weatherLevel;
+      const dampT = MathUtils.smoothstep(v, 0.04, 0.32);
+      const rainIn = MathUtils.smoothstep(v, 0.22, 0.56);
+      const rainOut = 1.0 - MathUtils.smoothstep(v, 0.58, 0.76);
+      rainIntensity = rainIn * rainOut;
+
+      const snowFallIn = MathUtils.smoothstep(v, 0.58, 0.84);
+      snowIntensity = snowFallIn;
+      snowAccum = MathUtils.smoothstep(v, 0.64, 0.98);
+
+      // Cool cinematic blue-hour twilight backdrop so dry road, wet mirror puddles, silver rain streaks,
+      // AND white snowflakes + bright white snow accumulation ALL pop with maximum visual contrast!
+      skyZenith.set('#142c5c')
+        .lerp(new Color('#0a152e'), dampT)
+        .lerp(new Color('#1b2944'), snowFallIn);
+      skyHorizon.set('#445680')
+        .lerp(new Color('#1e2a46'), dampT)
+        .lerp(new Color('#4d5f7d'), snowFallIn);
+      skyGlow.set('#d88c66')
+        .lerp(new Color('#4e6496'), dampT)
+        .lerp(new Color('#8da4c8'), snowFallIn);
+      skyGlowStrength = MathUtils.lerp(0.68, 0.34, dampT);
+
+      cloudCover = MathUtils.lerp(0.18, 0.92, MathUtils.smoothstep(v, 0.05, 0.55));
+      cloudLight.set('#6a7b9e').lerp(new Color('#8a9bb8'), snowFallIn);
+      cloudDark.set('#1f2a42').lerp(new Color('#3a4864'), snowFallIn);
+
+      const elevRad = MathUtils.degToRad(34);
+      const azRad = MathUtils.degToRad(138);
+      sunDir.set(Math.cos(elevRad) * Math.sin(azRad), Math.sin(elevRad), -Math.cos(elevRad) * Math.cos(azRad)).normalize();
+      skySunDir.set(0.12, 0.16, -0.92).normalize();
+      sunCol.set('#d4a886').lerp(new Color('#88a8dc'), dampT).lerp(new Color('#c8ddfa'), snowFallIn);
+      sunIntensity = MathUtils.lerp(1.45, 0.65, dampT) + snowFallIn * 0.45;
+      sunDisk = 0.0;
+      moonDisk = 0.0;
+      stars = 0.0;
+
+      hemiSky.set('#425e94').lerp(new Color('#243658'), dampT).lerp(new Color('#6e86b0'), snowFallIn);
+      hemiGround.set('#221f2a').lerp(new Color('#121622'), dampT).lerp(new Color('#4c5a70'), snowAccum);
+      hemiIntensity = MathUtils.lerp(0.32, 0.22, dampT) + snowAccum * 0.24;
+      envBlend = MathUtils.lerp(0.75, 0.92, dampT) - snowAccum * 0.25;
+      envIntensity = MathUtils.lerp(0.32, 0.24, dampT) + snowAccum * 0.16;
+
+      fogColor.set('#2c3a5c').lerp(new Color('#182238'), dampT).lerp(new Color('#546682'), snowFallIn);
+      fogDensity = MathUtils.lerp(0.0016, 0.0038, dampT) + snowFallIn * 0.0014;
+      exposure = 1.04 + snowAccum * 0.04;
+      nightFactor = 0.82;
+
+      wetness = dampT * (1.0 - snowAccum * 0.62);
+      puddleStrength = MathUtils.smoothstep(v, 0.14, 0.52) * (1.0 - snowAccum * 0.78);
+      // Warm streetlamps & soft storefront neon stay gently lit so rain puddles & falling snow glow warmly!
+      lightPower = 0.62;
+    }
+
+    // Store telemetry on state
+    s.wetness = wetness;
+    s.puddleStrength = puddleStrength;
+    s.rainIntensity = rainIntensity;
+    s.snowIntensity = snowIntensity;
+    s.snowAccumulation = snowAccum;
+    s.cloudCover = cloudCover;
+    s.neonIntensity = lightPower;
+    s.exposure = exposure;
+    s.fogDensity = fogDensity;
+    this.activeFlickerIntensity = neonFlicker;
+    this.activeSparkMode = sparkMode;
+
+    // Push sky & directional light uniforms.
     this.uSkyZenith.value.copy(skyZenith);
     this.uSkyHorizon.value.copy(skyHorizon);
     this.uSkyGlow.value.copy(skyGlow);
     this.uSkyGlowStrength.value = skyGlowStrength;
-    if (isMoonMode) {
-      const skyAz = MathUtils.degToRad(MathUtils.lerp(-22, 22, s.cursorNormX));
-      const skyEl = MathUtils.degToRad(MathUtils.lerp(11, 34, MathUtils.clamp(1 - s.cursorNormY, 0, 1)));
-      this.uMoonDir.value.set(Math.cos(skyEl) * Math.sin(skyAz), Math.sin(skyEl), -Math.cos(skyEl) * Math.cos(skyAz)).normalize();
-      this.uSunDir.value.set(0.3, -0.4, -0.8).normalize();
-    } else if (isSunDrag) {
-      const skyAz = MathUtils.degToRad(MathUtils.lerp(-24, 24, s.cursorNormX));
-      const skyEl = MathUtils.degToRad(MathUtils.lerp(6, 36, MathUtils.clamp(1 - s.cursorNormY, 0, 1)));
-      this.uSunDir.value.set(Math.cos(skyEl) * Math.sin(skyAz), Math.sin(skyEl), -Math.cos(skyEl) * Math.cos(skyAz)).normalize();
-      this.uMoonDir.value.set(-0.28, 0.42, -0.86).normalize();
-    } else {
-      const skyAz = MathUtils.degToRad(MathUtils.clamp(azDeg * 0.22, -26, 26));
-      const skyEl = MathUtils.degToRad(MathUtils.clamp(elevDeg * 0.65, 5, 42));
-      this.uSunDir.value.set(Math.cos(skyEl) * Math.sin(skyAz), Math.sin(skyEl), -Math.cos(skyEl) * Math.cos(skyAz)).normalize();
-      this.uMoonDir.value.set(-0.18, 0.34, -0.92).normalize();
-    }
+    this.uCloudCover.value = cloudCover;
+    this.uCloudLightColor.value.copy(cloudLight);
+    this.uCloudDarkColor.value.copy(cloudDark);
+    this.uSunDir.value.copy(skySunDir);
     this.uSunDiskColor.value.copy(sunCol);
     this.uSunDiskStrength.value = sunDisk;
+    this.uMoonDir.value.copy(moonDir);
+    this.uMoonColor.value.copy(moonCol);
     this.uMoonStrength.value = moonDisk;
     this.uStarsStrength.value = stars;
 
-    // Update main directional shadow caster.
-    this.sun.position.copy(lightDir).multiplyScalar(86).add(new Vector3(0, 0, -14));
+    this.sun.position.copy(sunDir).multiplyScalar(86).add(new Vector3(0, 0, -14));
     this.sun.target.position.set(0, 1.5, -14);
     this.sun.target.updateMatrixWorld();
     this.sun.color.copy(sunCol);
     this.sun.intensity = sunIntensity;
     this.sun.shadow.needsUpdate = true;
 
-    // Update hemisphere, IBL blend, fog & exposure.
     this.hemi.color.copy(hemiSky);
     this.hemi.groundColor.copy(hemiGround);
     this.resolvedHemiIntensity = hemiIntensity;
     this.resolvedEnvIntensity = envIntensity;
-    this.resolvedExposure = s.exposure;
+    this.resolvedExposure = exposure;
 
     this.uNightEnvBlend.value = envBlend;
     this.uNightFactor.value = nightFactor;
-    this.uWetness.value = s.wetness;
-    this.uPuddleStrength.value = s.puddleStrength;
-    this.uNeonGlow.value = s.neonIntensity;
-    this.uRainIntensity.value = s.rainIntensity;
+    this.uWetness.value = wetness;
+    this.uPuddleStrength.value = puddleStrength;
+    this.uRainIntensity.value = rainIntensity;
+    this.uSnowAccum.value = snowAccum;
 
     if (!this.dioramaSuppressed) {
       this.scene.background.copy(skyHorizon);
       this.scene.fog.color.copy(fogColor);
-      this.scene.fog.density = s.fogDensity;
+      this.scene.fog.density = fogDensity;
       this.scene.environmentIntensity = this.resolvedEnvIntensity * this.interiorExposureScale.env;
       this.hemi.intensity = this.resolvedHemiIntensity * this.interiorExposureScale.hemi;
       this.renderer.toneMappingExposure = this.resolvedExposure + this.interiorExposureScale.exposureOffset;
     }
 
-    // Keep iconic storefront neon palette vivid & photographic (cyan / magenta / brass),
-    // gently tinted toward the active roaming neon accent without ever turning olive-green!
-    const cStore = new Color('#12f0ff');
-    const cBar = new Color('#ff228a');
-    const cBank = new Color('#ffbe64');
-    if (s.cursorNeonActive) {
-      const heroTint = sampleNeonPalette(s.neonHueShift);
-      cStore.lerp(heroTint, 0.35);
-      cBar.lerp(heroTint, 0.35);
-    }
-    this.uStoreNeonColor.value.copy(cStore);
-    this.uBarNeonColor.value.copy(cBar);
-    this.uBankNeonColor.value.copy(cBank);
+    // Particle systems visibility & opacity.
+    const showRain = !this.dioramaSuppressed && rainIntensity > 0.015;
+    this.rainGroup.visible = showRain;
+    if (this.rainMat) this.rainMat.opacity = MathUtils.clamp(rainIntensity * 0.48, 0, 0.50);
 
-    // Update practical streetlamp & storefront point lights.
-    const lampStrength = MathUtils.clamp((s.neonIntensity - 0.10) / 1.15, 0, 1.6);
+    const showSnow = !this.dioramaSuppressed && snowIntensity > 0.015;
+    this.snowGroup.visible = showSnow;
+    if (this.snowMat) this.snowMat.opacity = MathUtils.clamp(snowIntensity * 0.88, 0, 0.90);
+
+    // Immediately compute emissives & lights at current elapsedTime.
+    this._updateAnimatedLights(this.elapsedTime);
+  }
+
+  _updateAnimatedLights(t) {
+    const s = this.state;
+    const p = s.neonIntensity; // 0..1 lightPower
+    const isNightLightsMode = s.focusMode === 'night_lights';
+    const isDay = s.focusMode === 'daylight';
+    const sparkAmt = this.activeSparkMode;
+    const flickerAmt = this.activeFlickerIntensity;
+
+    // Tiered smooth ramp curves so sliding Night Lights 0 -> 1 awakens city layer by layer!
+    const lampRamp = isNightLightsMode ? MathUtils.smoothstep(p, 0.14, 0.58) : MathUtils.clamp(p * 1.1, 0, 1);
+    const interiorRamp = isNightLightsMode ? MathUtils.smoothstep(p, 0.28, 0.72) : MathUtils.clamp(p * 1.0, 0, 1);
+    const neonRamp = isNightLightsMode ? MathUtils.smoothstep(p, 0.46, 0.96) : MathUtils.clamp(p * 1.15, 0, 1.3);
+
+    // Synchronized flicker factors for storefront neon & road reflections!
+    const barFlk = evalNeonTubeFlicker(t, 0.17, flickerAmt);
+    const storeFlk = evalNeonTubeFlicker(t, 0.53, flickerAmt);
+    const bankFlk = 1.0 + Math.sin(t * 4.5) * 0.04 * flickerAmt;
+    this.uBarFlicker.value = barFlk;
+    this.uStoreFlicker.value = storeFlk;
+    this.uBankFlicker.value = bankFlk;
+    this.uNeonGlow.value = neonRamp * (isNightLightsMode ? 1.45 : 1.0);
+
+    // Update practical point lights.
     this.nightPoolLights.forEach((pl, i) => {
       const spec = this.lampPoolSpecs[i];
-      pl.intensity = spec.maxIntensity * lampStrength * (isMoonMode ? 0.55 : 1.0);
-      if (spec.kind === 'store') pl.color.copy(cStore);
-      else if (spec.kind === 'bar') pl.color.copy(cBar);
-      else if (spec.kind === 'bank') pl.color.copy(cBank);
+      if (isDay) {
+        pl.intensity = 0;
+        return;
+      }
+      if (spec.kind === 'lamp') {
+        const sparkTick = sparkAmt > 0.05 && i === 4 ? 0.06 * sparkAmt * evalSparkFlicker(t, spec.phase) : 0;
+        pl.intensity = spec.maxIntensity * (lampRamp + sparkTick);
+      } else if (spec.kind === 'bank') {
+        pl.intensity = spec.maxIntensity * interiorRamp * bankFlk;
+      } else if (spec.kind === 'bar') {
+        pl.intensity = spec.maxIntensity * neonRamp * barFlk;
+      } else if (spec.kind === 'store') {
+        pl.intensity = spec.maxIntensity * neonRamp * storeFlk;
+      } else if (spec.kind === 'neon_accent') {
+        const accFlk = evalNeonTubeFlicker(t, spec.phase, flickerAmt * 1.25);
+        pl.intensity = spec.maxIntensity * MathUtils.smoothstep(p, 0.62, 1.0) * accFlk;
+      }
     });
 
-    // Update cursor-tracked 3D roaming neon lights.
-    if (s.cursorNeonActive) {
-      const worldX = MathUtils.lerp(-7.4, 7.4, s.cursorNormX);
-      const worldY = MathUtils.lerp(6.8, 1.6, s.cursorNormY);
-      const worldZ = MathUtils.lerp(-0.8, -14.5, (1 - s.cursorNormY) * 0.65);
-      const primaryNeon = sampleNeonPalette(s.neonHueShift);
-      const secondaryNeon = sampleNeonPalette((s.neonHueShift + 0.55) % 1);
-
-      this.cursorNeonKey.position.set(worldX, worldY, worldZ);
-      this.cursorNeonKey.color.copy(primaryNeon);
-      this.cursorNeonKey.intensity = 115.0 * Math.max(0.65, s.neonIntensity * 0.72);
-
-      this.cursorNeonFill.position.set(-worldX * 0.5, 2.8, worldZ - 8.5);
-      this.cursorNeonFill.color.copy(secondaryNeon);
-      this.cursorNeonFill.intensity = 42.0 * Math.max(0.5, s.neonIntensity * 0.60);
-
-      this.uCursorLightPos.value.set(worldX, worldY, worldZ);
-      this.uCursorLightColor.value.copy(primaryNeon);
-      this.uCursorLightStrength.value = 1.85 * Math.max(0.65, s.neonIntensity * 0.72);
-    } else {
-      this.cursorNeonKey.intensity = 0;
-      this.cursorNeonFill.intensity = 0;
-      this.uCursorLightStrength.value = 0;
-    }
-
-    // Update all tracked emissive materials (keep Afterglow & 24/7 crisp iconic neon hues!).
-    const neonFactor = MathUtils.clamp(s.neonIntensity, 0, 1.8);
-    const heroAccent = sampleNeonPalette(s.neonHueShift);
-    const tmpEmissive = new Color();
+    // Update every tracked emissive material with real staggered twinkling (low) & neon flicker (high)!
     for (const [mat, info] of this.trackedEmissives.entries()) {
-      if (info.kind === 'off') {
+      if (info.tier === 'off') {
         mat.emissiveIntensity = 0;
         continue;
       }
-      const mixT = info.kind === 'skyline' || info.kind === 'window'
-        ? MathUtils.clamp(nightFactor * 1.15, 0, 1.3)
-        : MathUtils.clamp(neonFactor, 0, 1.45);
-      mat.emissiveIntensity = info.dayFactor + (info.nightFactor - info.dayFactor) * mixT;
-      if (mat.emissive) {
-        if (s.cursorNeonActive && (info.kind === 'neon_cyan' || info.kind === 'neon_magenta')) {
-          tmpEmissive.copy(info.baseColor).lerp(heroAccent, 0.25);
-          mat.emissive.copy(tmpEmissive);
-        } else {
-          mat.emissive.copy(info.baseColor);
-        }
+      if (isDay) {
+        mat.emissiveIntensity = info.dayFactor;
+        continue;
+      }
+
+      if (info.tier === 'spark') {
+        // Distant skyline tiny windows & red traffic dots: always softly flickering even at 0%!
+        const twinkle = evalSparkFlicker(t, info.phase);
+        const minSpark = 0.22 * twinkle;
+        mat.emissiveIntensity = MathUtils.lerp(minSpark, info.maxFactor, MathUtils.clamp(p * 1.1, 0, 1));
+      } else if (info.tier === 'spark_warm') {
+        const twinkle = evalSparkFlicker(t, info.phase);
+        const minSpark = isNightLightsMode ? 0.28 * twinkle : 0.08 * twinkle;
+        mat.emissiveIntensity = MathUtils.lerp(minSpark, info.maxFactor, lampRamp);
+      } else if (info.tier === 'lamp') {
+        const minSpark = isNightLightsMode ? 0.22 * sparkAmt * evalSparkFlicker(t, info.phase) : 0.08;
+        mat.emissiveIntensity = MathUtils.lerp(minSpark, info.maxFactor, lampRamp);
+      } else if (info.tier === 'interior') {
+        const minSpark = isNightLightsMode ? 0.05 * sparkAmt * evalSparkFlicker(t, info.phase) : 0.06;
+        mat.emissiveIntensity = MathUtils.lerp(minSpark, info.maxFactor, interiorRamp);
+      } else if (info.tier === 'neon') {
+        const flk = info.kind === 'neon_magenta'
+          ? barFlk
+          : info.kind === 'neon_cyan'
+            ? storeFlk
+            : evalNeonTubeFlicker(t, info.phase, flickerAmt);
+        const minOff = isNightLightsMode ? 0.02 : 0.04;
+        mat.emissiveIntensity = MathUtils.lerp(minOff, info.maxFactor * flk, neonRamp);
       }
     }
 
-    // Boost shop interior lights smoothly at dusk/night so interiors glow invitingly through glass storefronts.
-    const interiorBoost = MathUtils.lerp(0.75, 1.55, MathUtils.clamp(nightFactor * 0.8 + neonFactor * 0.25, 0, 1));
+    // Shop interior PointLights follow interiorRamp cleanly.
+    const intScale = isDay
+      ? MathUtils.lerp(0.85, 0.55, s.daylightLevel)
+      : MathUtils.lerp(0.06, 1.55, interiorRamp);
     for (const [light, info] of this.trackedInteriorLights.entries()) {
-      light.intensity = info.baseIntensity * interiorBoost;
-    }
-
-    // Smooth rain streaks visibility & opacity.
-    const rainOn = !this.dioramaSuppressed && s.rainIntensity > 0.02;
-    this.rainGroup.visible = rainOn;
-    if (this.rainMat) {
-      this.rainMat.opacity = MathUtils.clamp(s.rainIntensity * 0.42, 0, 0.44);
+      light.intensity = info.baseIntensity * intScale;
     }
   }
 
   update(dt, camera) {
+    const safeDt = Math.min(dt, 0.05);
+    this.elapsedTime += safeDt;
+
     if (camera) {
       this.skyDome.position.copy(camera.position);
     }
+
+    // Keep twinkling sparks & flickering neon tubes alive every frame!
+    if (!this.dioramaSuppressed && (this.activeFlickerIntensity > 0.01 || this.activeSparkMode > 0.01)) {
+      this._updateAnimatedLights(this.elapsedTime);
+    }
+
     if (this.rainGroup.visible && this.rainMesh) {
-      const fall = Math.min(dt, 0.05) * (0.65 + this.state.rainIntensity * 0.9);
+      const fall = safeDt * (0.7 + this.state.rainIntensity * 0.95);
       for (let i = 0; i < this.rainCount; i++) {
         const drop = this.rainDrops[i];
         drop.y -= drop.speed * fall;
@@ -1605,10 +1541,26 @@ export class AtmosphereController {
       }
       this.rainMesh.instanceMatrix.needsUpdate = true;
     }
+
+    if (this.snowGroup.visible && this.snowMesh) {
+      const windRate = 0.55 + this.state.snowIntensity * 0.75;
+      for (let i = 0; i < this.snowCount; i++) {
+        const fl = this.snowFlakes[i];
+        fl.y -= fl.speed * safeDt * windRate;
+        if (fl.y < -0.2) fl.y = 16.0;
+        const swayX = fl.baseX + Math.sin(this.elapsedTime * 1.45 + fl.phase) * 0.65;
+        const swayZ = fl.z + Math.cos(this.elapsedTime * 1.1 + fl.phase) * 0.25;
+        const sc = fl.scale * (0.55 + this.state.snowIntensity * 0.65);
+        this.snowDummy.makeScale(sc, sc, sc);
+        this.snowDummy.setPosition(swayX, fl.y, swayZ);
+        this.snowMesh.setMatrixAt(i, this.snowDummy);
+      }
+      this.snowMesh.instanceMatrix.needsUpdate = true;
+    }
   }
 
   renderReflection(camera) {
-    if (this.dioramaSuppressed || this.uWetness.value < 0.08) return;
+    if (this.dioramaSuppressed || this.uWetness.value < 0.08 || this.uSnowAccum.value > 0.88) return;
 
     this.renderer.getDrawingBufferSize(this.tmpSize);
     this.reflectionTarget.setSize(
@@ -1639,37 +1591,62 @@ export class AtmosphereController {
     this.renderer.setRenderTarget(prevTarget);
   }
 
-  getClockString() {
-    const totalMins = Math.round(((this.state.timeOfDay % 24) + 24) % 24 * 60) % (24 * 60);
-    const hh = String(Math.floor(totalMins / 60)).padStart(2, '0');
-    const mm = String(totalMins % 60).padStart(2, '0');
-    return `${hh}:${mm}`;
+  getActiveLevel() {
+    const s = this.state;
+    if (s.focusMode === 'daylight') return s.daylightLevel;
+    if (s.focusMode === 'nightlight') return s.nightlightLevel;
+    if (s.focusMode === 'night_lights') return s.nightLightsLevel;
+    return s.weatherLevel;
+  }
+
+  getStatusBadge(lang = 'en') {
+    const s = this.state;
+    const v = this.getActiveLevel();
+    if (s.focusMode === 'daylight') {
+      if (v < 0.30) return lang === 'zh' ? '阴天' : 'Overcast';
+      if (v < 0.68) return lang === 'zh' ? '多云' : 'Partly Cloudy';
+      return lang === 'zh' ? '晴天' : 'Bright Sun';
+    }
+    if (s.focusMode === 'nightlight') {
+      if (v < 0.28) return lang === 'zh' ? '极暗深夜' : 'Pitch Dark';
+      if (v < 0.68) return lang === 'zh' ? '微月夜' : 'Moonrise';
+      return lang === 'zh' ? '皎洁满月' : 'Full Moon';
+    }
+    if (s.focusMode === 'night_lights') {
+      if (v < 0.25) return lang === 'zh' ? '点点微灯' : 'Faint Sparks';
+      if (v < 0.68) return lang === 'zh' ? '街灯点亮' : 'Streetlights';
+      return lang === 'zh' ? '霓虹闪烁' : 'Neon Flicker';
+    }
+    if (v < 0.16) return lang === 'zh' ? '干燥' : 'Dry';
+    if (v < 0.36) return lang === 'zh' ? '潮湿' : 'Damp';
+    if (v < 0.68) return lang === 'zh' ? '大雨' : 'Heavy Rain';
+    return lang === 'zh' ? '漫天大雪' : 'Heavy Snow';
   }
 
   getState() {
     return {
       ...this.state,
-      clock: this.getClockString(),
+      activeLevel: this.getActiveLevel(),
+      statusEn: this.getStatusBadge('en'),
+      statusZh: this.getStatusBadge('zh'),
     };
   }
 
   exportRecipe() {
     return {
-      schema: 'freeblock.atmosphere.v1',
+      schema: 'freeblock.atmosphere.v2',
       preset: this.state.preset,
-      lightMode: this.state.lightMode,
-      timeOfDay: Number(this.state.timeOfDay.toFixed(2)),
-      clock: this.getClockString(),
-      sunAzimuthDeg: Number(this.state.sunAzimuthDeg.toFixed(1)),
-      sunElevationDeg: Number(this.state.sunElevationDeg.toFixed(1)),
+      focusMode: this.state.focusMode,
+      daylightLevel: Number(this.state.daylightLevel.toFixed(2)),
+      nightlightLevel: Number(this.state.nightlightLevel.toFixed(2)),
+      nightLightsLevel: Number(this.state.nightLightsLevel.toFixed(2)),
+      weatherLevel: Number(this.state.weatherLevel.toFixed(2)),
       wetness: Number(this.state.wetness.toFixed(2)),
-      puddleStrength: Number(this.state.puddleStrength.toFixed(2)),
-      neonIntensity: Number(this.state.neonIntensity.toFixed(2)),
-      neonHueShift: Number(this.state.neonHueShift.toFixed(2)),
       rainIntensity: Number(this.state.rainIntensity.toFixed(2)),
-      moonIntensity: Number(this.state.moonIntensity.toFixed(2)),
+      snowIntensity: Number(this.state.snowIntensity.toFixed(2)),
+      snowAccumulation: Number(this.state.snowAccumulation.toFixed(2)),
+      cloudCover: Number(this.state.cloudCover.toFixed(2)),
       exposure: Number(this.state.exposure.toFixed(2)),
-      fogDensity: Number(this.state.fogDensity.toFixed(4)),
     };
   }
 
@@ -1681,9 +1658,8 @@ export class AtmosphereController {
     this.sun.target.removeFromParent();
     this.hemi.removeFromParent();
     for (const pl of this.nightPoolLights) pl.removeFromParent();
-    this.cursorNeonKey.removeFromParent();
-    this.cursorNeonFill.removeFromParent();
     this.rainGroup.removeFromParent();
+    this.snowGroup.removeFromParent();
     this.dayEnv.dispose();
     this.duskEnv.dispose();
     this.drainageMap.dispose();
@@ -1692,6 +1668,10 @@ export class AtmosphereController {
     if (this.rainMesh) {
       this.rainMesh.geometry.dispose();
       this.rainMat?.dispose();
+    }
+    if (this.snowMesh) {
+      this.snowMesh.geometry.dispose();
+      this.snowMat?.dispose();
     }
   }
 }

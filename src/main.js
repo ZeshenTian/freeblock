@@ -115,25 +115,23 @@ const I18N = {
     mode_slots: 'Slots',
     mode_inspector: 'Inspector',
     lighting_title: 'Lighting',
-    drag_light_on: 'Drag Canvas to Light',
+    drag_light_on: 'Drag Canvas to Adjust',
     drag_light_off: 'Orbit Camera Mode',
-    lmode_sun: 'Sun',
-    lmode_day: '24h',
-    lmode_moon: 'Moon',
-    lmode_neon: 'Neon',
+    lmode_day: 'Day',
+    lmode_night: 'Night',
+    lmode_lights: 'Lights',
+    lmode_weather: 'Weather',
     presets_label: 'Atmosphere Presets',
-    preset_golden: 'Golden Hour',
-    preset_day: 'Clear Day',
-    preset_dusk: 'Cyber Dusk',
-    preset_rain: 'Neon Rain',
-    preset_moon: 'Moonlight',
-    param_time: 'Time',
-    param_wet: 'Wetness',
-    param_neon: 'Neon',
-    param_hue: 'Hue',
-    param_rain: 'Rain',
-    param_exp: 'Exposure',
-    play_24h: '24h Cycle',
+    preset_overcast: 'Overcast',
+    preset_sunny: 'Sunny Day',
+    preset_moon: 'Full Moon',
+    preset_neon: 'Neon Blaze',
+    preset_snow: 'Winter Snow',
+    param_day: 'Daylight',
+    param_night: 'Night Sky',
+    param_lights: 'Lights',
+    param_weather: 'Weather',
+    play_demo: 'Auto Sweep',
     export_recipe: 'Recipe',
     toast_recipe_exported: 'Exported lighting-recipe.json',
     workbench_title: 'Street Slots',
@@ -181,25 +179,23 @@ const I18N = {
     mode_slots: '槽位',
     mode_inspector: '检视',
     lighting_title: '实时光影',
-    drag_light_on: '拖动画面调光',
+    drag_light_on: '拖动画面调节',
     drag_light_off: '相机旋转模式',
-    lmode_sun: '日光',
-    lmode_day: '昼夜',
-    lmode_moon: '月光',
-    lmode_neon: '霓虹',
+    lmode_day: '白天',
+    lmode_night: '夜晚',
+    lmode_lights: '灯光',
+    lmode_weather: '雨雪',
     presets_label: '氛围预设',
-    preset_golden: '黄金落日',
-    preset_day: '晴朗正午',
-    preset_dusk: '赛博暮色',
-    preset_rain: '霓虹雨夜',
-    preset_moon: '清冷月夜',
-    param_time: '时间',
-    param_wet: '湿滑',
-    param_neon: '霓虹',
-    param_hue: '色相',
-    param_rain: '雨量',
-    param_exp: '曝光',
-    play_24h: '昼夜循环',
+    preset_overcast: '阴天昼景',
+    preset_sunny: '晴朗正午',
+    preset_moon: '皎洁明月',
+    preset_neon: '霓虹闪烁',
+    preset_snow: '漫天大雪',
+    param_day: '白天明暗',
+    param_night: '夜晚明暗',
+    param_lights: '夜景灯光',
+    param_weather: '雨雪天气',
+    play_demo: '自动演示',
     export_recipe: '配方',
     toast_recipe_exported: '已导出 lighting-recipe.json',
     workbench_title: '街区槽位',
@@ -639,18 +635,14 @@ async function main() {
   const lightingClockEl = document.getElementById('lighting-clock');
   const btnDragLightToggle = document.getElementById('btn-drag-light-toggle');
   const btnPlayDaycycle = document.getElementById('btn-play-daycycle');
-  const sliderTime = document.getElementById('slider-time');
-  const sliderWetness = document.getElementById('slider-wetness');
-  const sliderNeon = document.getElementById('slider-neon');
-  const sliderHue = document.getElementById('slider-hue');
-  const sliderRain = document.getElementById('slider-rain');
-  const sliderExposure = document.getElementById('slider-exposure');
-  const valTime = document.getElementById('val-time');
-  const valWetness = document.getElementById('val-wetness');
-  const valNeon = document.getElementById('val-neon');
-  const valHue = document.getElementById('val-hue');
-  const valRain = document.getElementById('val-rain');
-  const valExposure = document.getElementById('val-exposure');
+  const sliderDaylight = document.getElementById('slider-daylight');
+  const sliderNightlight = document.getElementById('slider-nightlight');
+  const sliderNightLights = document.getElementById('slider-night-lights');
+  const sliderWeather = document.getElementById('slider-weather');
+  const valDaylight = document.getElementById('val-daylight');
+  const valNightlight = document.getElementById('val-nightlight');
+  const valNightLights = document.getElementById('val-night-lights');
+  const valWeather = document.getElementById('val-weather');
   const slotCardsEl = document.getElementById('slot-cards');
   const dropOverlay = document.getElementById('drop-overlay');
   const dropTargetLabel = document.getElementById('drop-target-label');
@@ -722,7 +714,7 @@ async function main() {
   const sun = atmosphere.sun;
   const skyDome = atmosphere.skyDome;
   const hemi = atmosphere.hemi;
-  atmosphere.applyPreset('golden_hour');
+  atmosphere.applyPreset('sunny_day');
 
   const camera = new PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 380);
   camera.rotation.order = 'YXZ';
@@ -736,6 +728,14 @@ async function main() {
   const clayMat = new MeshStandardMaterial({ color: 0xd9dee6, roughness: 0.85, metalness: 0.05 });
   const wireMat = new MeshBasicMaterial({ color: 0x49d4c3, wireframe: true });
 
+  const TSL_UPGRADED_MATS = new Set([
+    'mat_road_asphalt', 'mat_sidewalk_concrete', 'mat_curb_granite',
+    'mat_road_marking_white', 'mat_road_marking_yellow', 'mat_tree_foliage',
+    'mat_awning_burgundy', 'mat_awning_blue', 'mat_awning_olive', 'mat_awning_green',
+    'mat_awning_red', 'mat_awning_stripe', 'mat_hydrant_red', 'mat_usps_blue_hero',
+    'mat_cornice_dark', 'mat_cornice_green', 'mat_newspaper_red',
+  ]);
+
   // Shared helper to prepare any loaded/created GLB object for WebGPU lighting & walk-in doors.
   function prepareStreetObject(root, { moduleId, isBaseStreet = false, storeOriginalMats = null }) {
     const applyDerivatives = useDerivativeNormals && isBaseStreet;
@@ -743,8 +743,7 @@ async function main() {
     root.traverse(node => {
       if (!node.isMesh) return;
       const mats = [].concat(node.material).map(m => {
-        // Leave road & sidewalk PBR materials intact for AtmosphereController TSL wet-street upgrade.
-        const skipDeriv = isBaseStreet && (m?.name === 'mat_road_asphalt' || m?.name === 'mat_sidewalk_concrete');
+        const skipDeriv = TSL_UPGRADED_MATS.has(m?.name);
         if (!materialCache.has(m)) {
           materialCache.set(m, upgradeWebGpuNormalMaterial(m, applyDerivatives && !skipDeriv));
         }
@@ -1931,22 +1930,18 @@ async function main() {
 
   function syncLightingUI() {
     const st = atmosphere.getState();
-    if (lightingClockEl) lightingClockEl.textContent = st.clock;
-    if (sliderTime) sliderTime.value = st.timeOfDay.toFixed(2);
-    if (valTime) valTime.textContent = st.clock;
-    if (sliderWetness) sliderWetness.value = st.wetness.toFixed(2);
-    if (valWetness) valWetness.textContent = `${Math.round(st.wetness * 100)}%`;
-    if (sliderNeon) sliderNeon.value = st.neonIntensity.toFixed(2);
-    if (valNeon) valNeon.textContent = st.neonIntensity.toFixed(2);
-    if (sliderHue) sliderHue.value = st.neonHueShift.toFixed(2);
-    if (valHue) valHue.textContent = `${Math.round(st.neonHueShift * 360)}°`;
-    if (sliderRain) sliderRain.value = st.rainIntensity.toFixed(2);
-    if (valRain) valRain.textContent = `${Math.round(st.rainIntensity * 100)}%`;
-    if (sliderExposure) sliderExposure.value = st.exposure.toFixed(2);
-    if (valExposure) valExposure.textContent = st.exposure.toFixed(2);
+    if (lightingClockEl) lightingClockEl.textContent = currentLang === 'zh' ? st.statusZh : st.statusEn;
+    if (sliderDaylight) sliderDaylight.value = st.daylightLevel.toFixed(2);
+    if (valDaylight) valDaylight.textContent = `${Math.round(st.daylightLevel * 100)}%`;
+    if (sliderNightlight) sliderNightlight.value = st.nightlightLevel.toFixed(2);
+    if (valNightlight) valNightlight.textContent = `${Math.round(st.nightlightLevel * 100)}%`;
+    if (sliderNightLights) sliderNightLights.value = st.nightLightsLevel.toFixed(2);
+    if (valNightLights) valNightLights.textContent = `${Math.round(st.nightLightsLevel * 100)}%`;
+    if (sliderWeather) sliderWeather.value = st.weatherLevel.toFixed(2);
+    if (valWeather) valWeather.textContent = `${Math.round(st.weatherLevel * 100)}%`;
 
     document.querySelectorAll('[data-light-mode]').forEach(btn => {
-      btn.setAttribute('aria-pressed', String(btn.dataset.lightMode === st.lightMode));
+      btn.setAttribute('aria-pressed', String(btn.dataset.lightMode === st.focusMode));
     });
     document.querySelectorAll('[data-atmo-preset]').forEach(btn => {
       btn.setAttribute('aria-pressed', String(btn.dataset.atmoPreset === st.preset));
@@ -2100,11 +2095,7 @@ async function main() {
   document.querySelectorAll('[data-light-mode]').forEach(btn => {
     btn.addEventListener('click', () => {
       playDayCycle = false;
-      const mode = btn.dataset.lightMode;
-      if (mode === 'moon') atmosphere.applyPreset('moonlight');
-      else if (mode === 'neon') atmosphere.applyPreset('neon_rain');
-      else if (mode === 'sun') atmosphere.applyPreset('golden_hour');
-      atmosphere.setParams({ lightMode: mode });
+      atmosphere.setFocusMode(btn.dataset.lightMode);
       dragLightEnabled = true;
       if (appMode === 'lighting' && !freeRoam) controls.enabled = false;
       syncLightingUI();
@@ -2117,30 +2108,24 @@ async function main() {
       syncLightingUI();
     });
   });
-  sliderTime?.addEventListener('input', () => {
+  sliderDaylight?.addEventListener('input', () => {
     playDayCycle = false;
-    atmosphere.setTimeOfDay(Number(sliderTime.value), { autoAtmosphere: true });
+    atmosphere.setDaylight(Number(sliderDaylight.value));
     syncLightingUI();
   });
-  sliderWetness?.addEventListener('input', () => {
-    const w = Number(sliderWetness.value);
-    atmosphere.setParams({ wetness: w, puddleStrength: Math.min(1, w * 0.96) });
+  sliderNightlight?.addEventListener('input', () => {
+    playDayCycle = false;
+    atmosphere.setNightlight(Number(sliderNightlight.value));
     syncLightingUI();
   });
-  sliderNeon?.addEventListener('input', () => {
-    atmosphere.setParams({ neonIntensity: Number(sliderNeon.value) });
+  sliderNightLights?.addEventListener('input', () => {
+    playDayCycle = false;
+    atmosphere.setNightLights(Number(sliderNightLights.value));
     syncLightingUI();
   });
-  sliderHue?.addEventListener('input', () => {
-    atmosphere.setParams({ neonHueShift: Number(sliderHue.value) });
-    syncLightingUI();
-  });
-  sliderRain?.addEventListener('input', () => {
-    atmosphere.setParams({ rainIntensity: Number(sliderRain.value) });
-    syncLightingUI();
-  });
-  sliderExposure?.addEventListener('input', () => {
-    atmosphere.setParams({ exposure: Number(sliderExposure.value) });
+  sliderWeather?.addEventListener('input', () => {
+    playDayCycle = false;
+    atmosphere.setWeather(Number(sliderWeather.value));
     syncLightingUI();
   });
   btnPlayDaycycle?.addEventListener('click', () => {
@@ -2383,8 +2368,8 @@ async function main() {
     simTime += dt;
 
     if (playDayCycle && appMode === 'lighting') {
-      const nextHour = (atmosphere.state.timeOfDay + dt * 1.45) % 24;
-      atmosphere.setTimeOfDay(nextHour, { autoAtmosphere: true });
+      const wave = 0.5 - 0.5 * Math.cos(simTime * 0.85);
+      atmosphere.dragLight(wave, 0.5, atmosphere.state.focusMode);
       syncLightingUI();
     }
     atmosphere.update(dt, camera);
@@ -2599,7 +2584,7 @@ async function main() {
     },
   };
 
-  // Day 3 structured real-time atmosphere handle.
+  // Day 3 structured real-time 4-axis atmosphere handle.
   window.__freeblockAtmosphere = {
     presets: Object.keys(ATMOSPHERE_PRESETS),
     applyPreset: id => {
@@ -2607,8 +2592,28 @@ async function main() {
       syncLightingUI();
       return st;
     },
-    setTimeOfDay: (hours, opts) => {
-      const st = atmosphere.setTimeOfDay(hours, opts);
+    setFocusMode: mode => {
+      const st = atmosphere.setFocusMode(mode);
+      syncLightingUI();
+      return st;
+    },
+    setDaylight: v => {
+      const st = atmosphere.setDaylight(v);
+      syncLightingUI();
+      return st;
+    },
+    setNightlight: v => {
+      const st = atmosphere.setNightlight(v);
+      syncLightingUI();
+      return st;
+    },
+    setNightLights: v => {
+      const st = atmosphere.setNightLights(v);
+      syncLightingUI();
+      return st;
+    },
+    setWeather: v => {
+      const st = atmosphere.setWeather(v);
       syncLightingUI();
       return st;
     },
