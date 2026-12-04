@@ -1,27 +1,17 @@
-// FreeBlock Day 2 (v0.1.5) — Lego Street Slots Workbench + Day 1 Asset Inspector.
-// Reuses standalone StreetSlotLoader, procedural easter eggs, disposeModelAssets & street-slots.json.
+// FreeBlock Day 3 (v0.2.0) — Real-Time Drag-to-Light Lookdev, Lego Street Slots & Asset Inspector.
+// Reuses standalone AtmosphereController, StreetSlotLoader, procedural easter eggs & street-slots.json.
 import {
   AgXToneMapping,
   AdditiveBlending,
-  BackSide,
   BoxGeometry,
   CanvasTexture,
   Color,
-  DataTexture,
-  DataUtils,
-  DirectionalLight,
   DoubleSide,
   EdgesGeometry,
-  EquirectangularReflectionMapping,
   Float32BufferAttribute,
-  FogExp2,
   Group,
-  HalfFloatType,
-  HemisphereLight,
   LineBasicMaterial,
   LineSegments,
-  LinearFilter,
-  LinearSRGBColorSpace,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
@@ -32,28 +22,25 @@ import {
   PlaneGeometry,
   PointLight,
   Quaternion,
-  RepeatWrapping,
   REVISION,
-  RGBAFormat,
   RingGeometry,
   Scene,
-  SphereGeometry,
   SRGBColorSpace,
   Vector3,
 } from 'three';
 import {
   MeshPhysicalNodeMaterial,
   MeshStandardNodeMaterial,
-  PMREMGenerator,
   WebGPURenderer,
 } from 'three/webgpu';
-import { normalView, pmremTexture, positionView, texture, uv, vec2 } from 'three/tsl';
+import { normalView, positionView, texture, uv, vec2 } from 'three/tsl';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { disposeModelAssets } from '../client/world/dispose-assets.js';
 import { StreetSlotLoader, computeObjectBounds } from '../client/world/slot-loader.js';
 import { EASTER_EGG_CATALOG } from '../client/world/procedural-easter-eggs.js';
+import { AtmosphereController, ATMOSPHERE_PRESETS } from '../client/world/atmosphere-controller.js';
 import slotsManifest from '../client/world/mercer/assets/street-slots.json' with { type: 'json' };
 
 const MODULE_CATALOG = {
@@ -100,6 +87,12 @@ const SLOT_LABELS = {
   slot_afterglow_bar: { en: 'Slot 3', zh: '槽位 3', shortEn: 'SLOT 3' },
 };
 
+const LIGHTING_HERO_CAMERA = {
+  pos: [-0.15, 1.92, 8.75],
+  target: [0.0, 2.55, -24.0],
+  fov: 49,
+};
+
 const SLOT_CAMERAS = {
   overview: { pos: [1.4, 7.2, 18.8], target: [0.6, 2.5, -8.2], fov: 46 },
   slot_convenience_store: { pos: [3.2, 2.6, 2.6], target: [-10.2, 1.85, -2.5], fov: 44 },
@@ -118,8 +111,31 @@ const SLOT_PRESETS = [
 
 const I18N = {
   en: {
+    mode_lighting: 'Lighting',
     mode_slots: 'Slots',
     mode_inspector: 'Inspector',
+    lighting_title: 'Lighting',
+    drag_light_on: 'Drag Canvas to Light',
+    drag_light_off: 'Orbit Camera Mode',
+    lmode_sun: 'Sun',
+    lmode_day: '24h',
+    lmode_moon: 'Moon',
+    lmode_neon: 'Neon',
+    presets_label: 'Atmosphere Presets',
+    preset_golden: 'Golden Hour',
+    preset_day: 'Clear Day',
+    preset_dusk: 'Cyber Dusk',
+    preset_rain: 'Neon Rain',
+    preset_moon: 'Moonlight',
+    param_time: 'Time',
+    param_wet: 'Wetness',
+    param_neon: 'Neon',
+    param_hue: 'Hue',
+    param_rain: 'Rain',
+    param_exp: 'Exposure',
+    play_24h: '24h Cycle',
+    export_recipe: 'Recipe',
+    toast_recipe_exported: 'Exported lighting-recipe.json',
     workbench_title: 'Street Slots',
     open_workbench: 'Slots',
     adjust_slot: 'Adjust',
@@ -161,8 +177,31 @@ const I18N = {
     toast_invalid_file: 'Please drop a .glb or .gltf file',
   },
   zh: {
+    mode_lighting: '光影',
     mode_slots: '槽位',
     mode_inspector: '检视',
+    lighting_title: '实时光影',
+    drag_light_on: '拖动画面调光',
+    drag_light_off: '相机旋转模式',
+    lmode_sun: '日光',
+    lmode_day: '昼夜',
+    lmode_moon: '月光',
+    lmode_neon: '霓虹',
+    presets_label: '氛围预设',
+    preset_golden: '黄金落日',
+    preset_day: '晴朗正午',
+    preset_dusk: '赛博暮色',
+    preset_rain: '霓虹雨夜',
+    preset_moon: '清冷月夜',
+    param_time: '时间',
+    param_wet: '湿滑',
+    param_neon: '霓虹',
+    param_hue: '色相',
+    param_rain: '雨量',
+    param_exp: '曝光',
+    play_24h: '昼夜循环',
+    export_recipe: '配方',
+    toast_recipe_exported: '已导出 lighting-recipe.json',
     workbench_title: '街区槽位',
     open_workbench: '槽位',
     adjust_slot: '微调',
@@ -228,35 +267,6 @@ const MODULE_INTERIOR_LIGHTS = {
     [[0.0, 2.6, -2.4], 0xffbc7d, 5.5, 10],
   ],
 };
-
-function buildDaylightSky(sunPos) {
-  const geometry = new SphereGeometry(320, 40, 20);
-  const positions = geometry.attributes.position;
-  const colors = new Float32BufferAttribute(new Float32Array(positions.count * 3), 3);
-  const zenith = new Color('#1e66cc');
-  const horizon = new Color('#c9e1f6');
-  const glow = new Color('#ffe4b8');
-  const sunDir = sunPos.clone().normalize();
-  const dir = new Vector3();
-  const c = new Color();
-  for (let i = 0; i < positions.count; i++) {
-    dir.fromBufferAttribute(positions, i).normalize();
-    const alt = Math.max(0, dir.y);
-    const sunAlign = Math.max(0, dir.dot(sunDir)) ** 2.4;
-    c.copy(horizon).lerp(zenith, alt ** 0.55);
-    const halo = Math.exp(-5.0 * alt) * (0.22 + 0.78 * sunAlign) * 0.42;
-    colors.setXYZ(i, c.r + glow.r * halo, c.g + glow.g * halo, c.b + glow.b * halo);
-  }
-  geometry.setAttribute('color', colors);
-  const mesh = new Mesh(
-    geometry,
-    new MeshBasicMaterial({ vertexColors: true, side: BackSide, depthWrite: false, fog: false }),
-  );
-  mesh.name = 'Daylight sky dome';
-  mesh.frustumCulled = false;
-  mesh.renderOrder = -20;
-  return mesh;
-}
 
 function openBankDoors(assembly) {
   if (!assembly || assembly.userData.__doorsOpened) return;
@@ -340,46 +350,6 @@ function openModuleDoors(modId, root) {
     if (door) door.rotateY(yaw);
   }
   root.userData.__doorsOpened = true;
-}
-
-function buildStudioEnvironment(renderer) {
-  const width = 256;
-  const height = 128;
-  const pixels = new Uint16Array(width * height * 4);
-  const half = DataUtils.toHalfFloat;
-  const halfOne = half(1);
-  for (let x = 0; x < width; x++) {
-    const u = (x + 0.5) / width;
-    const angle = u * Math.PI * 2;
-    const warmKey = Math.pow(Math.max(0, Math.cos(angle - 0.8)), 4);
-    const coolRim = Math.pow(Math.max(0, Math.cos(angle + 2.1)), 3);
-    for (let y = 0; y < height; y++) {
-      const elev = (y + 0.5) / height - 0.5;
-      let r; let g; let b;
-      if (elev >= 0) {
-        const horizon = Math.exp(-3.8 * elev);
-        r = 0.28 + 0.56 * horizon + 1.15 * warmKey * horizon + 0.14 * coolRim;
-        g = 0.44 + 0.48 * horizon + 0.85 * warmKey * horizon + 0.34 * coolRim;
-        b = 0.78 + 0.32 * horizon + 0.42 * warmKey * horizon + 0.52 * coolRim;
-      } else {
-        const bounce = 0.18 + 0.16 * Math.exp(elev * 9);
-        r = bounce * 1.02; g = bounce * 0.98; b = bounce * 0.96;
-      }
-      const idx = (y * width + x) * 4;
-      pixels[idx] = half(r); pixels[idx + 1] = half(g); pixels[idx + 2] = half(b); pixels[idx + 3] = halfOne;
-    }
-  }
-  const eq = new DataTexture(pixels, width, height, RGBAFormat, HalfFloatType);
-  eq.mapping = EquirectangularReflectionMapping;
-  eq.colorSpace = LinearSRGBColorSpace;
-  eq.minFilter = eq.magFilter = LinearFilter;
-  eq.wrapS = RepeatWrapping;
-  eq.needsUpdate = true;
-  const pmrem = new PMREMGenerator(renderer);
-  const rt = pmrem.fromEquirectangular(eq);
-  pmrem.dispose();
-  eq.dispose();
-  return rt;
 }
 
 function upgradeWebGpuNormalMaterial(source, useDerivativeNormals) {
@@ -663,7 +633,24 @@ async function main() {
   const statusEl = document.getElementById('a11y-status');
   const toastEl = document.getElementById('toast');
   const slotsWorkbench = document.getElementById('slots-workbench');
+  const lightingWorkbench = document.getElementById('lighting-workbench');
   const inspectorToolbar = document.getElementById('inspector-toolbar');
+  const lightDragReticle = document.getElementById('light-drag-reticle');
+  const lightingClockEl = document.getElementById('lighting-clock');
+  const btnDragLightToggle = document.getElementById('btn-drag-light-toggle');
+  const btnPlayDaycycle = document.getElementById('btn-play-daycycle');
+  const sliderTime = document.getElementById('slider-time');
+  const sliderWetness = document.getElementById('slider-wetness');
+  const sliderNeon = document.getElementById('slider-neon');
+  const sliderHue = document.getElementById('slider-hue');
+  const sliderRain = document.getElementById('slider-rain');
+  const sliderExposure = document.getElementById('slider-exposure');
+  const valTime = document.getElementById('val-time');
+  const valWetness = document.getElementById('val-wetness');
+  const valNeon = document.getElementById('val-neon');
+  const valHue = document.getElementById('val-hue');
+  const valRain = document.getElementById('val-rain');
+  const valExposure = document.getElementById('val-exposure');
   const slotCardsEl = document.getElementById('slot-cards');
   const dropOverlay = document.getElementById('drop-overlay');
   const dropTargetLabel = document.getElementById('drop-target-label');
@@ -682,7 +669,12 @@ async function main() {
   const requestedMode = params.get('mode');
   let appMode = requestedMode === 'inspector' || (!requestedMode && params.has('module'))
     ? 'inspector'
-    : 'slots';
+    : requestedMode === 'slots'
+      ? 'slots'
+      : 'lighting';
+  let dragLightEnabled = true;
+  let draggingLight = false;
+  let playDayCycle = false;
 
   function t(key) {
     return I18N[currentLang]?.[key] || I18N.en[key] || key;
@@ -722,30 +714,15 @@ async function main() {
   }
 
   const scene = new Scene();
-  scene.background = new Color('#b8d4ee');
-  scene.fog = new FogExp2('#c6dcf0', 0.00085);
-
-  const envRt = buildStudioEnvironment(renderer);
-  scene.environment = null;
-  scene.environmentNode = pmremTexture(envRt.texture);
-  scene.environmentIntensity = 0.54;
-
-  const sun = new DirectionalLight('#ffe6be', 5.0);
-  sun.position.set(24, 34, 22);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  sun.shadow.bias = -0.0004;
-  sun.shadow.normalBias = 0.025;
-  Object.assign(sun.shadow.camera, { left: -38, right: 38, top: 38, bottom: -38, near: 2, far: 140 });
-  sun.shadow.autoUpdate = false;
-  sun.shadow.needsUpdate = true;
-  scene.add(sun);
-
-  const skyDome = buildDaylightSky(sun.position);
-  scene.add(skyDome);
-
-  const hemi = new HemisphereLight('#8ec5ff', '#3a322d', 0.46);
-  scene.add(hemi);
+  const atmosphere = new AtmosphereController({
+    scene,
+    renderer,
+    shelters: slotsManifest.dryShelters,
+  });
+  const sun = atmosphere.sun;
+  const skyDome = atmosphere.skyDome;
+  const hemi = atmosphere.hemi;
+  atmosphere.applyPreset('golden_hour');
 
   const camera = new PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.1, 380);
   camera.rotation.order = 'YXZ';
@@ -766,12 +743,15 @@ async function main() {
     root.traverse(node => {
       if (!node.isMesh) return;
       const mats = [].concat(node.material).map(m => {
-        if (!materialCache.has(m)) materialCache.set(m, upgradeWebGpuNormalMaterial(m, applyDerivatives));
+        // Leave road & sidewalk PBR materials intact for AtmosphereController TSL wet-street upgrade.
+        const skipDeriv = isBaseStreet && (m?.name === 'mat_road_asphalt' || m?.name === 'mat_sidewalk_concrete');
+        if (!materialCache.has(m)) {
+          materialCache.set(m, upgradeWebGpuNormalMaterial(m, applyDerivatives && !skipDeriv));
+        }
         return materialCache.get(m);
       });
       const resolved = Array.isArray(node.material) ? mats : mats[0];
       node.material = resolved;
-      if (storeOriginalMats) storeOriginalMats.set(node, resolved);
       node.castShadow = true;
       node.receiveShadow = true;
     });
@@ -785,6 +765,16 @@ async function main() {
         }
         root.userData.__interiorLightsAdded = true;
       }
+    }
+    if (isBaseStreet) {
+      atmosphere.attachStreet(root);
+    } else {
+      atmosphere.attachModule(root);
+    }
+    if (storeOriginalMats) {
+      root.traverse(node => {
+        if (node.isMesh) storeOriginalMats.set(node, node.material);
+      });
     }
   }
 
@@ -896,10 +886,12 @@ async function main() {
     dioramaMode = Boolean(enabled);
     if (dioramaMode) ensureDioramaPlinth();
     dioramaPlinth.visible = dioramaMode;
-    skyDome.visible = !dioramaMode;
-    scene.background.copy(dioramaMode ? DIORAMA_BG : DAYLIGHT_BG);
-    scene.fog.color.copy(dioramaMode ? DIORAMA_FOG : DAYLIGHT_FOG);
-    scene.fog.density = dioramaMode ? 0.00018 : 0.00085;
+    atmosphere.setDioramaSuppressed(dioramaMode);
+    if (dioramaMode) {
+      scene.background.copy(DIORAMA_BG);
+      scene.fog.color.copy(DIORAMA_FOG);
+      scene.fog.density = 0.00018;
+    }
     if (slotLoader.baseStreetRoot) {
       slotLoader.baseStreetRoot.traverse(n => {
         if (n.name === 'far_city_ground_plane' || n.name === 'manhattan_skyline') {
@@ -1381,8 +1373,12 @@ async function main() {
 
   function startExitAnimation({ slotId, object, dispose, pivotGroup }, animate) {
     flushExitAnimsForSlot(slotId);
-    if (!animate) {
+    const wrappedDispose = () => {
+      atmosphere.detachModule(object);
       dispose();
+    };
+    if (!animate) {
+      wrappedDispose();
       return;
     }
     const spec = slotLoader.getSlotState(slotId).spec;
@@ -1393,7 +1389,7 @@ async function main() {
     innerOffset.add(object);
     holder.add(innerOffset);
     pivotGroup.add(holder);
-    activeExitAnims.push({ slotId, holder, elapsed: 0, duration: 0.38, dispose });
+    activeExitAnims.push({ slotId, holder, elapsed: 0, duration: 0.38, dispose: wrappedDispose });
   }
 
   function startLandingAnimation(slotId, animate) {
@@ -1811,7 +1807,7 @@ async function main() {
     manualCamera = false;
     cameraTween = null;
     freeRoam = Boolean(enabled);
-    controls.enabled = !freeRoam;
+    controls.enabled = !freeRoam && !(appMode === 'lighting' && dragLightEnabled);
     if (freeRoam) {
       turntable = false;
       document.getElementById('turntable-btn').setAttribute('aria-pressed', 'false');
@@ -1822,6 +1818,7 @@ async function main() {
     }
     document.getElementById('roam-btn').setAttribute('aria-pressed', String(freeRoam));
     document.getElementById('slots-roam-btn').setAttribute('aria-pressed', String(freeRoam));
+    document.getElementById('lighting-roam-btn')?.setAttribute('aria-pressed', String(freeRoam));
   }
 
   function applyCameraFor(modId) {
@@ -1932,18 +1929,83 @@ async function main() {
     if (slotsInitialized) syncSlotsUI();
   }
 
+  function syncLightingUI() {
+    const st = atmosphere.getState();
+    if (lightingClockEl) lightingClockEl.textContent = st.clock;
+    if (sliderTime) sliderTime.value = st.timeOfDay.toFixed(2);
+    if (valTime) valTime.textContent = st.clock;
+    if (sliderWetness) sliderWetness.value = st.wetness.toFixed(2);
+    if (valWetness) valWetness.textContent = `${Math.round(st.wetness * 100)}%`;
+    if (sliderNeon) sliderNeon.value = st.neonIntensity.toFixed(2);
+    if (valNeon) valNeon.textContent = st.neonIntensity.toFixed(2);
+    if (sliderHue) sliderHue.value = st.neonHueShift.toFixed(2);
+    if (valHue) valHue.textContent = `${Math.round(st.neonHueShift * 360)}°`;
+    if (sliderRain) sliderRain.value = st.rainIntensity.toFixed(2);
+    if (valRain) valRain.textContent = `${Math.round(st.rainIntensity * 100)}%`;
+    if (sliderExposure) sliderExposure.value = st.exposure.toFixed(2);
+    if (valExposure) valExposure.textContent = st.exposure.toFixed(2);
+
+    document.querySelectorAll('[data-light-mode]').forEach(btn => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.lightMode === st.lightMode));
+    });
+    document.querySelectorAll('[data-atmo-preset]').forEach(btn => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.atmoPreset === st.preset));
+    });
+    if (btnDragLightToggle) {
+      const active = appMode === 'lighting' && dragLightEnabled && !freeRoam;
+      btnDragLightToggle.setAttribute('aria-pressed', String(active));
+      const labelSpan = btnDragLightToggle.querySelector('[data-i18n]');
+      if (labelSpan) labelSpan.textContent = active ? t('drag_light_on') : t('drag_light_off');
+    }
+    if (btnPlayDaycycle) {
+      btnPlayDaycycle.setAttribute('aria-pressed', String(playDayCycle));
+    }
+    document.body.dataset.dragLight = (appMode === 'lighting' && dragLightEnabled && !freeRoam) ? '1' : '0';
+  }
+
+  function downloadLightingRecipe() {
+    const recipe = atmosphere.exportRecipe();
+    const blob = new Blob([JSON.stringify(recipe, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'lighting-recipe.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast(t('toast_recipe_exported'));
+    return recipe;
+  }
+
   function syncDockVisibility() {
-    if (appMode !== 'slots') {
+    if (appMode === 'inspector') {
       slotsWorkbench.hidden = true;
+      if (lightingWorkbench) lightingWorkbench.hidden = true;
       if (dockReopenBtn) dockReopenBtn.hidden = true;
       return;
     }
+    if (appMode === 'lighting') {
+      slotsWorkbench.hidden = true;
+      if (lightingWorkbench) lightingWorkbench.hidden = dockCollapsed;
+      if (dockReopenBtn) {
+        dockReopenBtn.hidden = !dockCollapsed;
+        const lbl = dockReopenBtn.querySelector('[data-i18n]');
+        if (lbl) lbl.textContent = t('mode_lighting');
+      }
+      return;
+    }
+    if (lightingWorkbench) lightingWorkbench.hidden = true;
     slotsWorkbench.hidden = dockCollapsed;
-    if (dockReopenBtn) dockReopenBtn.hidden = !dockCollapsed;
+    if (dockReopenBtn) {
+      dockReopenBtn.hidden = !dockCollapsed;
+      const lbl = dockReopenBtn.querySelector('[data-i18n]');
+      if (lbl) lbl.textContent = t('open_workbench');
+    }
   }
 
   async function setMode(nextMode, { startEmpty = false } = {}) {
-    appMode = nextMode === 'inspector' ? 'inspector' : 'slots';
+    appMode = nextMode === 'inspector' ? 'inspector' : nextMode === 'slots' ? 'slots' : 'lighting';
     document.body.dataset.mode = appMode;
 
     document.querySelectorAll('[data-mode-btn]').forEach(btn => {
@@ -1954,16 +2016,32 @@ async function main() {
     turntable = false;
     document.getElementById('turntable-btn').setAttribute('aria-pressed', 'false');
 
-    if (appMode === 'slots') {
+    if (appMode === 'lighting') {
+      cubeShowcaseActive = false;
+      worldPivotGroup.rotation.y = 0;
+      setDioramaMode(false);
+      dismissCubeOrbit({ instant: true });
+      inspectorGroup.visible = false;
+      inspectorToolbar.hidden = true;
+      syncDockVisibility();
+      slotLoader.rootGroup.visible = true;
+      await initSlotsWorld({ startEmpty });
+      easeCameraTo(LIGHTING_HERO_CAMERA, { instant: true });
+      controls.enabled = !dragLightEnabled;
+      syncLightingUI();
+    } else if (appMode === 'slots') {
+      playDayCycle = false;
       inspectorGroup.visible = false;
       inspectorToolbar.hidden = true;
       syncDockVisibility();
       slotLoader.rootGroup.visible = true;
       worldPivotGroup.rotation.y = 0;
       await initSlotsWorld({ startEmpty });
+      controls.enabled = true;
       focusOverview(true);
       updateSlotsStats();
     } else {
+      playDayCycle = false;
       cubeShowcaseActive = false;
       worldPivotGroup.rotation.y = 0;
       setDioramaMode(false);
@@ -1972,10 +2050,12 @@ async function main() {
       syncDockVisibility();
       inspectorToolbar.hidden = false;
       inspectorGroup.visible = true;
+      controls.enabled = true;
       await selectModule(params.get('module') || activeModuleId);
     }
 
     applyLanguage(currentLang);
+    syncLightingUI();
     sun.shadow.needsUpdate = true;
     return appMode;
   }
@@ -1997,6 +2077,79 @@ async function main() {
       syncDockVisibility();
     });
   }
+  document.getElementById('lighting-collapse-btn')?.addEventListener('click', () => {
+    dockCollapsed = true;
+    syncDockVisibility();
+  });
+  document.getElementById('lighting-reset-cam-btn')?.addEventListener('click', () => {
+    easeCameraTo(LIGHTING_HERO_CAMERA, { duration: 0.65 });
+  });
+  document.getElementById('lighting-roam-btn')?.addEventListener('click', () => {
+    setFreeRoam(!freeRoam);
+    syncLightingUI();
+  });
+  if (btnDragLightToggle) {
+    btnDragLightToggle.addEventListener('click', () => {
+      if (freeRoam) setFreeRoam(false);
+      dragLightEnabled = !dragLightEnabled;
+      controls.enabled = !dragLightEnabled;
+      if (!dragLightEnabled && lightDragReticle) lightDragReticle.hidden = true;
+      syncLightingUI();
+    });
+  }
+  document.querySelectorAll('[data-light-mode]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      playDayCycle = false;
+      const mode = btn.dataset.lightMode;
+      if (mode === 'moon') atmosphere.applyPreset('moonlight');
+      else if (mode === 'neon') atmosphere.applyPreset('neon_rain');
+      else if (mode === 'sun') atmosphere.applyPreset('golden_hour');
+      atmosphere.setParams({ lightMode: mode });
+      dragLightEnabled = true;
+      if (appMode === 'lighting' && !freeRoam) controls.enabled = false;
+      syncLightingUI();
+    });
+  });
+  document.querySelectorAll('[data-atmo-preset]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      playDayCycle = false;
+      atmosphere.applyPreset(btn.dataset.atmoPreset);
+      syncLightingUI();
+    });
+  });
+  sliderTime?.addEventListener('input', () => {
+    playDayCycle = false;
+    atmosphere.setTimeOfDay(Number(sliderTime.value), { autoAtmosphere: true });
+    syncLightingUI();
+  });
+  sliderWetness?.addEventListener('input', () => {
+    const w = Number(sliderWetness.value);
+    atmosphere.setParams({ wetness: w, puddleStrength: Math.min(1, w * 0.96) });
+    syncLightingUI();
+  });
+  sliderNeon?.addEventListener('input', () => {
+    atmosphere.setParams({ neonIntensity: Number(sliderNeon.value) });
+    syncLightingUI();
+  });
+  sliderHue?.addEventListener('input', () => {
+    atmosphere.setParams({ neonHueShift: Number(sliderHue.value) });
+    syncLightingUI();
+  });
+  sliderRain?.addEventListener('input', () => {
+    atmosphere.setParams({ rainIntensity: Number(sliderRain.value) });
+    syncLightingUI();
+  });
+  sliderExposure?.addEventListener('input', () => {
+    atmosphere.setParams({ exposure: Number(sliderExposure.value) });
+    syncLightingUI();
+  });
+  btnPlayDaycycle?.addEventListener('click', () => {
+    playDayCycle = !playDayCycle;
+    syncLightingUI();
+  });
+  document.getElementById('btn-export-recipe')?.addEventListener('click', () => {
+    downloadLightingRecipe();
+  });
   if (dockReopenBtn) {
     dockReopenBtn.addEventListener('click', () => {
       dockCollapsed = false;
@@ -2121,15 +2274,40 @@ async function main() {
     else applyCameraFor(activeModuleId);
   });
 
-  // Pointer & keyboard controls.
+  // Pointer & keyboard controls (supports Direct Drag-to-Light in Lighting mode + Free Roam + Orbit).
+  function applyCanvasLightDrag(e) {
+    const rect = canvas.getBoundingClientRect();
+    const nx = Math.max(0, Math.min(1, (e.clientX - rect.left) / Math.max(1, rect.width)));
+    const ny = Math.max(0, Math.min(1, (e.clientY - rect.top) / Math.max(1, rect.height)));
+    atmosphere.dragLight(nx, ny);
+    syncLightingUI();
+    if (lightDragReticle && document.body.dataset.clean !== '1') {
+      lightDragReticle.hidden = false;
+      lightDragReticle.style.left = `${e.clientX}px`;
+      lightDragReticle.style.top = `${e.clientY}px`;
+      lightDragReticle.classList.add('is-dragging');
+    }
+  }
+
   canvas.addEventListener('pointerdown', e => {
     cameraTween = null;
+    if (appMode === 'lighting' && dragLightEnabled && !freeRoam && e.button === 0 && !e.altKey) {
+      playDayCycle = false;
+      draggingLight = true;
+      canvas.setPointerCapture?.(e.pointerId);
+      applyCanvasLightDrag(e);
+      return;
+    }
     if (!freeRoam) return;
     draggingRoam = true;
     lastPointer = { x: e.clientX, y: e.clientY };
     canvas.setPointerCapture?.(e.pointerId);
   });
   canvas.addEventListener('pointermove', e => {
+    if (draggingLight) {
+      applyCanvasLightDrag(e);
+      return;
+    }
     if (!freeRoam || !draggingRoam) return;
     const dx = e.clientX - lastPointer.x;
     const dy = e.clientY - lastPointer.y;
@@ -2138,7 +2316,13 @@ async function main() {
     roamPitch = Math.max(-1.2, Math.min(1.2, roamPitch - dy * 0.0035));
     camera.rotation.set(roamPitch, roamYaw, 0, 'YXZ');
   });
-  const stopDrag = () => { draggingRoam = false; };
+  const stopDrag = () => {
+    draggingRoam = false;
+    if (draggingLight) {
+      draggingLight = false;
+      lightDragReticle?.classList.remove('is-dragging');
+    }
+  };
   canvas.addEventListener('pointerup', stopDrag);
   canvas.addEventListener('pointercancel', stopDrag);
 
@@ -2172,11 +2356,9 @@ async function main() {
   }
 
   function updateInteriorExposure() {
-    const inFullStreet = appMode === 'slots' || activeModuleId === 'all_district';
+    const inFullStreet = appMode === 'lighting' || appMode === 'slots' || activeModuleId === 'all_district';
     if (!inFullStreet) {
-      scene.environmentIntensity = 0.54;
-      hemi.intensity = 0.46;
-      renderer.toneMappingExposure = 1.06;
+      atmosphere.setInteriorBlend({ envScale: 1.0, hemiScale: 1.0, exposureOffset: 0.0 });
       return;
     }
     const p = camera.position;
@@ -2185,13 +2367,27 @@ async function main() {
     const wBar = smoothBoxWeight(p, 9.3, 17.8, -7.0, 1.5, 3.5, 1.6);
     const wSum = Math.min(1, wStore + wBank + wBar);
     const ext = 1 - wSum;
-    scene.environmentIntensity = 0.54 * ext + 0.28 * wStore + 0.30 * wBank + 0.14 * wBar;
-    hemi.intensity = 0.46 * ext + 0.26 * wStore + 0.28 * wBank + 0.12 * wBar;
-    renderer.toneMappingExposure = 1.06 * ext + 1.04 * wStore + 1.06 * wBank + 1.14 * wBar;
+    const envScale = ext + 0.52 * wStore + 0.56 * wBank + 0.28 * wBar;
+    const hemiScale = ext + 0.56 * wStore + 0.60 * wBank + 0.28 * wBar;
+    const exposureOffset = -0.02 * wStore + 0.0 * wBank + 0.08 * wBar;
+    atmosphere.setInteriorBlend({ envScale, hemiScale, exposureOffset });
+  }
+
+  function renderSceneFrame() {
+    updateInteriorExposure();
+    atmosphere.renderReflection(camera);
+    renderer.render(scene, camera);
   }
 
   function tickSimulation(dt) {
     simTime += dt;
+
+    if (playDayCycle && appMode === 'lighting') {
+      const nextHour = (atmosphere.state.timeOfDay + dt * 1.45) % 24;
+      atmosphere.setTimeOfDay(nextHour, { autoAtmosphere: true });
+      syncLightingUI();
+    }
+    atmosphere.update(dt, camera);
 
     // 1. Update Day 2 holograms, procedural easter eggs, orbital Rubik's pods, landing & exit animations, and pulse rings.
     if (appMode === 'slots' && slotsInitialized) {
@@ -2334,8 +2530,8 @@ async function main() {
 
   // Backwards-compatible Day 1 debug handle.
   window.__freeblock = {
-    version: '0.1.5',
-    stage: 'day02',
+    version: '0.2.0',
+    stage: 'day03',
     ready: true,
     backend,
     selectModule: async modId => {
@@ -2362,8 +2558,7 @@ async function main() {
       updateInteriorExposure();
     },
     renderOnce() {
-      updateInteriorExposure();
-      renderer.render(scene, camera);
+      renderSceneFrame();
     },
     roamStep(dt, moveF = 1, moveR = 0) {
       if (!freeRoam) setFreeRoam(true);
@@ -2397,20 +2592,46 @@ async function main() {
       disposeModelAssets(dioramaPlinth);
       slotLoader.dispose();
       for (const entry of moduleCache.values()) disposeModelAssets(entry.scenes);
-      skyDome.geometry.dispose();
-      skyDome.material.dispose();
+      atmosphere.dispose();
       clayMat.dispose();
       wireMat.dispose();
-      envRt.dispose();
       renderer.dispose();
     },
   };
 
-  // Day 2 structured debug & automation handle.
+  // Day 3 structured real-time atmosphere handle.
+  window.__freeblockAtmosphere = {
+    presets: Object.keys(ATMOSPHERE_PRESETS),
+    applyPreset: id => {
+      const st = atmosphere.applyPreset(id);
+      syncLightingUI();
+      return st;
+    },
+    setTimeOfDay: (hours, opts) => {
+      const st = atmosphere.setTimeOfDay(hours, opts);
+      syncLightingUI();
+      return st;
+    },
+    dragLight: (nx, ny, mode) => {
+      const st = atmosphere.dragLight(nx, ny, mode);
+      syncLightingUI();
+      return st;
+    },
+    setParams: patch => {
+      const st = atmosphere.setParams(patch);
+      syncLightingUI();
+      return st;
+    },
+    getState: () => atmosphere.getState(),
+    exportRecipe: () => atmosphere.exportRecipe(),
+  };
+
+  // Day 2 & Day 3 structured debug & automation handle.
   window.__freeblockDebug = {
-    version: '0.1.5',
+    version: '0.2.0',
     backend,
     loader: slotLoader,
+    atmosphere: window.__freeblockAtmosphere,
     getMode: () => appMode,
     setMode,
     getSlots: () => slotLoader.getSlots().map(s => ({
@@ -2455,7 +2676,7 @@ async function main() {
     },
     stepFrame(dt = 1 / 30) {
       tickSimulation(dt);
-      renderer.render(scene, camera);
+      renderSceneFrame();
     },
     getActiveAnimationCount: () =>
       activeLandingAnims.size + activeExitAnims.length + activePulseRings.length,
@@ -2478,8 +2699,8 @@ async function main() {
     const dt = Math.min(0.1, Math.max(0, (now - lastTime) / 1000));
     lastTime = now;
     tickSimulation(dt);
-    renderer.render(scene, camera);
+    renderSceneFrame();
   });
 }
 
-main().catch(err => console.error('[FreeBlock Day 2] Init failed:', err));
+main().catch(err => console.error('[FreeBlock Day 3] Init failed:', err));

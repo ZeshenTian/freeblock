@@ -724,3 +724,97 @@ progress::-webkit-progress-value {
   background: var(--accent);
   color: var(--accent-ink);
 }
+
+/* Day 3: Minimal Real-Time Lighting Workbench */
+.dock-title-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.clock-readout {
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: var(--surface-soft);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.light-mode-pills {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.light-mode-pills .soft-btn {
+  padding: 8px 4px;
+  font-size: 12px;
+}
+
+.soft-btn[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.primary-btn[aria-pressed="false"] {
+  background: var(--surface-soft);
+  color: var(--ink);
+}
+
+.primary-btn[aria-pressed="false"]:hover {
+  background: var(--surface-hover);
+}
+
+.preset-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.section-caption {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.preset-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.preset-wide {
+  grid-column: span 2;
+}
+
+/* Interactive Drag-to-Light Cursor Ring (hidden in clean capture mode) */
+.light-drag-reticle {
+  position: fixed;
+  width: 56px;
+  height: 56px;
+  margin-left: -28px;
+  margin-top: -28px;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.14);
+  pointer-events: none;
+  z-index: 15;
+  transform: scale(1);
+  transition: transform 90ms ease-out;
+}
+
+.light-drag-reticle.is-dragging {
+  transform: scale(0.86);
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.light-drag-reticle[hidden] {
+  display: none;
+}
+
+body[data-drag-light="1"] #viewport {
+  cursor: crosshair;
+}
