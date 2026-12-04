@@ -11,7 +11,7 @@ Branch: [`day3`](https://github.com/ZeshenTian/freeblock/tree/day3) · **100% Or
 </p>
 
 <p align="center">
-  <img src="../media/day3-contact-sheet.jpg" alt="FreeBlock Day 3 — 16-Frame Real-Time Weather & Lighting Contact Sheet" width="100%" />
+  <img src="../media/day3-contact-sheet.jpg" alt="FreeBlock Day 3 — 2×5 Ten-State Real-Time Weather & Lighting Showcase" width="100%" />
 </p>
 
 ## What's New in Day 3

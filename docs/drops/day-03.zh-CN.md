@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <img src="../media/day3-contact-sheet.jpg" alt="FreeBlock Day 3 — 16 格实时光影与雨雪全景巡检图" width="100%" />
+  <img src="../media/day3-contact-sheet.jpg" alt="FreeBlock Day 3 — 2×5 十种实时光影与雨雪变换场景全景" width="100%" />
 </p>
 
 ## Day 3 核心亮点
