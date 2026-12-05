@@ -12,8 +12,8 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Three.js WebGPU](https://img.shields.io/badge/Three.js-WebGPU%20%2F%20WebGL2-black.svg)](#quick-start)
-[![Current Drop](https://img.shields.io/badge/Release-Day%203%20%C2%B7%20M1%20Complete-brightgreen.svg)](#whats-new)
-[![Live M1 Demo](https://img.shields.io/badge/%E2%9C%A8%20Play%20Live%20M1%20Workbench-GitHub%20Pages-0071e3.svg)](https://zeshentian.github.io/freeblock/)
+[![Current Drop](https://img.shields.io/badge/Release-Day%204%20%C2%B7%20v0.3--auto--nav-brightgreen.svg)](#whats-new)
+[![Live Workbench](https://img.shields.io/badge/%E2%9C%A8%20Play%20Live%20Workbench-GitHub%20Pages-0071e3.svg)](https://zeshentian.github.io/freeblock/)
 [![Watch Teaser](https://img.shields.io/badge/%E2%96%B6%20Watch%2020s%20Teaser-MP4-ff2e63.svg)](https://github.com/ZeshenTian/freeblock/releases/download/v0.1/freeblock-teaser-en.mp4)
 
 </div>
@@ -22,8 +22,8 @@
 
 ## Quick Start
 
-> 🌐 **Try the M1 Interactive Workbench right in your browser (no install needed):** **[https://zeshentian.github.io/freeblock/](https://zeshentian.github.io/freeblock/)**
-> Drag live weather (`Dry → Rain → Snow`), flickering neon, overcast/sun, full moon, Lego street slots, and 3D asset inspector—deployed directly from `main` via GitHub Pages.
+> 🌐 **Try the Interactive Workbench right in your browser (no install needed):** **[https://zeshentian.github.io/freeblock/](https://zeshentian.github.io/freeblock/)**
+> Explore Day 4 Auto-Nav X-Ray scanning & click-to-route A* pathfinding, Day 3 live rain-to-snow weather & flickering neon, Day 2 Lego street slots, and Day 1 3D asset inspector—deployed directly from `main` via GitHub Pages.
 
 ```bash
 git clone https://github.com/ZeshenTian/freeblock.git
@@ -33,7 +33,7 @@ npm run dev
 ```
 
 Then open the local URL printed in your terminal (default `localhost:4173`).
-Optional URL params: `?mode=lighting` (Day 3 weather & lighting workbench default), `?preset=winter_snow` / `neon_blaze` / `full_moon` / `sunny_day` / `overcast_day`, `?mode=slots` (Day 2 Lego slots), `?mode=inspector` (Day 1 viewer), `?backend=webgl2` to test WebGL2 fallback, `?lang=zh` for Chinese UI, `?hud=0` for clean recording view.
+Optional URL params: `?mode=autonav` (Day 4 auto-nav default), `?route=cross_street` / `store_to_bank` / `overpass_run`, `?mode=lighting` (Day 3 weather & lighting), `?preset=winter_snow` / `neon_blaze` / `full_moon` / `sunny_day` / `overcast_day`, `?mode=slots` (Day 2 Lego slots), `?mode=inspector` (Day 1 viewer), `?backend=webgl2` to test WebGL2 fallback, `?lang=zh` for Chinese UI, `?hud=0` for clean recording view.
 
 ---
 
@@ -97,34 +97,35 @@ Optional URL params: `?mode=lighting` (Day 3 weather & lighting workbench defaul
 
 ## What's New
 
-### Day 3 (`v0.2.0`) — 4-Axis Real-Time Weather & Lighting Workbench, `atmosphere-controller.js` & Reusable AI Skill
+### Day 4 (`v0.3-auto-nav`) — Automatic 3D Scene Scanner, A* Walk Grid & X-Ray Pathfinding Workbench
 
-Branch: [`day3`](https://github.com/ZeshenTian/freeblock/tree/day3) · Details: [Day 3](docs/drops/day-03.md) · Tech Spec: [`docs/ATMOSPHERE.md`](docs/ATMOSPHERE.md) · **100% Original MIT License · Zero API Keys Needed**
+Branch: [`day4`](https://github.com/ZeshenTian/freeblock/tree/day4) · Details: [Day 4](docs/drops/day-04.md) · Tech Spec: [`docs/AUTO-NAV.md`](docs/AUTO-NAV.md) · **100% Original MIT License · Zero API Keys Needed**
 
 <p align="center">
-  <img src="docs/media/day3-cover-16x9.jpg" alt="FreeBlock Day 3 — Real-Time WebGPU Weather, Vivid Neon, Daylight & Full Moon" width="100%" />
+  <img src="docs/media/day4-cover-16x9.jpg" alt="FreeBlock Day 4 — Automatic 3D Floor Detection, Room Scanner & Live A* Walk Grid" width="100%" />
 </p>
 
-1. **Open-Source Playable Weather & Lighting Workbench (Default Mode)**
-   - **4 Focused Drag-on-Canvas Axes**: Switch between **Weather** (`Dry → Damp → Heavy Rain & Ripples → 3D Snowfall & Tire-Rut Snow Accumulation`), **Lights** (`Faint Twinkling Sparks → Vivid Flickering Neon + Synced Wet-Road Reflections`), **Day** (`Heavy Overcast → Crisp Blue-Sky Sun & Shadows`), and **Night** (`Pitch Dark → Starry Full Moon & Moon Shadows`), then drag directly across the 3D street at 60 FPS.
-   - **5 Presets + Recipe JSON + Shareable URL**: Toggle `Winter Snow`, `Neon Blaze`, `Sunny Day`, `Full Moon`, or `Overcast`, export/import `lighting-recipe.json`, copy a shareable playground URL, or drop your own custom `.glb` in **Slots (Day 2)** and test it under snow, rain, and neon right away.
-   - **Single Geometry / PBR Set**: `0` extra Day/Night/Snow GLBs, `0` runtime shader recompiles, and automatic dry-shelter masking under overpasses & awnings.
+1. **Interactive X-Ray Auto-Nav Workbench (Default Mode)**
+   - **Zero-Bake Spatial Scan (`< 200 ms`)**: Automatically detects 75+ walkable ground meshes, 9 street & shop zones, 70+ obstacles, and 6,300+ walkable cells across sidewalks, road, and all 3 walk-in shop interiors—no Blender navmesh baking required.
+   - **High-Contrast X-Ray Overlays**: Toggle **Walk Grid** (glowing instanced tiles + radar sweep), **Zones & Obstacles** (color-coded room boxes + coral obstacle wireframes), **A* Path** (luminous 3D path ribbon + gliding orb), and **X-Ray Dim**.
+   - **3 Demo Routes + Live Click-to-Route + Hot-Swap Rescan**: Try **Cross Street**, **Store → Bank** (walks out of the open 24/7 Store door, around sidewalk props, and straight into First Reserve Bank Lobby), **Overpass Run**, click any walkable floor to route live, or swap a custom `.glb` in **Slots** mode and hit **Rescan Scene**.
 
-2. **5-Line Standalone `AtmosphereController` ([`client/world/atmosphere-controller.js`](client/world/atmosphere-controller.js))**
-   Drop the full WebGPU / WebGL2 TSL weather & lighting engine into any Three.js (`r180+`) scene with zero UI coupling (full spec in [`docs/ATMOSPHERE.md`](docs/ATMOSPHERE.md)):
+2. **5-Line Standalone L2 Auto-Nav Stack ([`client/world/`](client/world/))**
+   Drop `world-scanner.js`, `floor-detector.js`, `walk-grid.js`, and `geometry.js` into any Three.js scene with zero UI or NPC coupling (full spec in [`docs/AUTO-NAV.md`](docs/AUTO-NAV.md)):
 
    ```js
-   import { AtmosphereController } from './client/world/atmosphere-controller.js';
+   import { scanWorld } from './client/world/world-scanner.js';
+   import { createWalkGrid } from './client/world/walk-grid.js';
 
-   const atmosphere = new AtmosphereController({ scene, renderer });
-   atmosphere.attachStreet(streetRoot);
-   atmosphere.setWeather(0.95); // Dry -> Damp -> Rain -> Heavy Snow + Accumulation
+   const snapshot = scanWorld(scene, { discoveryStart: { x: -6.5, y: 1.6, z: -6.0 } });
+   const grid = createWalkGrid(snapshot.ground, queries, {
+     gridCellSize: 0.45, npcRadius: 0.35, npcHeight: 1.7,
+     walkBounds: { minX: -18, maxX: 18, minZ: -34, maxZ: 10 },
+   });
+   const { points } = grid.route(grid.project(start), grid.project(goal)); // smoothed A* waypoints
    ```
 
-3. **Reusable Open-Source AI Skill: [`webgpu-atmosphere-weather`](skills/webgpu-atmosphere-weather/SKILL.md)**
-   Drop [`skills/webgpu-atmosphere-weather/`](skills/webgpu-atmosphere-weather/SKILL.md) into Claude Code, Codex, Antigravity, or Cursor so your agent can build rain-to-snow shaders, AgX-safe vivid neon, planar wet reflections, and dynamic clouds/moon on any Three.js scene without hitting WebGPU pitfalls.
-
-> Looking for earlier drops (e.g., [Day 2](docs/drops/day-02.md) Lego Street Slots & `slot-loader.js`, or [Day 1](docs/drops/day-01.md) MIT `.glb` assets & `web-3d-world` Skill)? Browse every drop in the [30-Day Open-Source Roadmap](#30-day-open-source-roadmap) below.
+> Looking for earlier drops ([Day 3](docs/drops/day-03.md) 4-Axis Weather/Lighting & `atmosphere-controller.js`, [Day 2](docs/drops/day-02.md) Lego Street Slots & `slot-loader.js`, or [Day 1](docs/drops/day-01.md) MIT `.glb` assets & `web-3d-world` Skill)? Browse every drop in the [30-Day Open-Source Roadmap](#30-day-open-source-roadmap) below.
 
 ---
 
@@ -148,7 +149,7 @@ Every drop lands on its own branch (`day1`, `day2`, ...) with a dedicated page, 
 | **Day 1** | ✅ Live | MIT 3D world assets (4 `.glb` modules), browser 3D viewer & `web-3d-world` AI Skill | [Day 1](docs/drops/day-01.md) | [`day1`](https://github.com/ZeshenTian/freeblock/tree/day1) |
 | **Day 2** | ✅ Live | Modular Lego street slots workbench, standalone `slot-loader.js`, procedural Easter Eggs & custom `.glb` auto-fit | [Day 2](docs/drops/day-02.md) | [`day2`](https://github.com/ZeshenTian/freeblock/tree/day2) |
 | **Day 3** | ✅ Live | 4-axis real-time weather (rain→snow) & lighting workbench, standalone `atmosphere-controller.js`, JSON recipes & `webgpu-atmosphere-weather` AI Skill | [Day 3](docs/drops/day-03.md) | [`day3`](https://github.com/ZeshenTian/freeblock/tree/day3) |
-| **Day 4** | 🔜 Coming Soon | Auto 3D floor detection, room scanner & A* walk-grid generator | — | — |
+| **Day 4** | ✅ Live | Auto 3D floor detection, room/obstacle scanner, A* walk-grid stack & X-Ray pathfinding workbench | [Day 4](docs/drops/day-04.md) | [`day4`](https://github.com/ZeshenTian/freeblock/tree/day4) |
 | **Day 5** | 🔜 Coming Soon | Curb-tolerant physics walking & one-key Ghost Mode free-fly camera | — | — |
 | **Day 6** | 🔜 Coming Soon | Markerless 3D affordance detector (seats & 8-direction approach anchors) | — | — |
 | **Day 7** | 🔜 Coming Soon | Custom interactive fixture registry & 14 built-in street props | — | — |
@@ -188,4 +189,4 @@ Every drop lands on its own branch (`day1`, `day2`, ...) with a dedicated page, 
 
 ## License
 
-All code, documentation, skills, and 3D `.glb` assets in Day 1 – Day 3 (`v0.2.0`) are released under the [MIT License](LICENSE). See [ASSETS.md](ASSETS.md), [docs/SLOTS.md](docs/SLOTS.md), and [docs/ATMOSPHERE.md](docs/ATMOSPHERE.md) for the asset, slot & atmosphere specifications.
+All code, documentation, skills, and 3D `.glb` assets in Day 1 – Day 4 (`v0.3.0`) are released under the [MIT License](LICENSE). See [ASSETS.md](ASSETS.md), [docs/SLOTS.md](docs/SLOTS.md), [docs/ATMOSPHERE.md](docs/ATMOSPHERE.md), and [docs/AUTO-NAV.md](docs/AUTO-NAV.md) for the asset, slot, atmosphere & auto-nav specifications.

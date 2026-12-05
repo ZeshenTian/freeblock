@@ -12,8 +12,8 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Three.js WebGPU](https://img.shields.io/badge/Three.js-WebGPU%20%2F%20WebGL2-black.svg)](#快速运行)
-[![当前进度](https://img.shields.io/badge/Release-Day%203%20%C2%B7%20M1%20%E9%87%8C%E7%A8%8B%E7%A2%91%E8%BE%BE%E6%88%90-brightgreen.svg)](#最新更新)
-[![在线试玩 M1 工作台](https://img.shields.io/badge/%E2%9C%A8%20%E5%9C%A8%E7%BA%BF%E8%AF%95%E7%8E%A9%20M1%20%E5%B7%A5%E4%BD%9C%E5%8F%B0-GitHub%20Pages-0071e3.svg)](https://zeshentian.github.io/freeblock/)
+[![当前进度](https://img.shields.io/badge/Release-Day%204%20%C2%B7%20v0.3--auto--nav-brightgreen.svg)](#最新更新)
+[![在线试玩工作台](https://img.shields.io/badge/%E2%9C%A8%20%E5%9C%A8%E7%BA%BF%E8%AF%95%E7%8E%A9%E5%B7%A5%E4%BD%9C%E5%8F%B0-GitHub%20Pages-0071e3.svg)](https://zeshentian.github.io/freeblock/)
 [![观看 20 秒预告片](https://img.shields.io/badge/%E2%96%B6%20%E8%A7%82%E7%9C%8B%2020%E7%A7%92%E9%A2%84%E5%91%8A%E7%89%87-MP4-ff2e63.svg)](https://github.com/ZeshenTian/freeblock/releases/download/v0.1/freeblock-teaser-zh.mp4)
 
 </div>
@@ -22,8 +22,8 @@
 
 ## 快速运行
 
-> 🌐 **免安装直接在线试玩（M1 里程碑静态展示台）**：**[https://zeshentian.github.io/freeblock/](https://zeshentian.github.io/freeblock/)**
-> 打开浏览器就能直接拖滑雨转雪、高饱和霓虹、白天阴晴/满月、乐高槽位与 3D 资产检视（由 GitHub Pages 自动部署，默认英文，可随时一键切中文）。
+> 🌐 **免安装直接在线试玩工作台**：**[https://zeshentian.github.io/freeblock/](https://zeshentian.github.io/freeblock/)**
+> 打开浏览器就能直接体验 Day 4 自动寻路扫描与点击实时 A* 绕障、Day 3 雨转雪与高饱和霓虹、Day 2 乐高槽位与 Day 1 3D 资产检视（由 GitHub Pages 自动部署，默认英文，可随时一键切中文）。
 
 ```bash
 git clone https://github.com/ZeshenTian/freeblock.git
@@ -33,7 +33,7 @@ npm run dev
 ```
 
 启动后打开终端里显示的本地地址即可体验（默认端口 `4173`）。
-可选 URL 参数：`?mode=lighting`（Day 3 默认雨雪与光影工作台）、`?preset=winter_snow` / `neon_blaze` / `full_moon` / `sunny_day` / `overcast_day`、`?mode=slots`（Day 2 乐高槽位）、`?mode=inspector`（Day 1 资产检视）、`?backend=webgl2` 强制体验 WebGL2 回退、`?lang=zh` 切换中文界面、`?hud=0` 隐藏界面用于录屏。
+可选 URL 参数：`?mode=autonav`（Day 4 默认自动寻路工作台）、`?route=cross_street` / `store_to_bank` / `overpass_run`、`?mode=lighting`（Day 3 雨雪光影）、`?preset=winter_snow` / `neon_blaze` / `full_moon` / `sunny_day` / `overcast_day`、`?mode=slots`（Day 2 乐高槽位）、`?mode=inspector`（Day 1 资产检视）、`?backend=webgl2` 强制体验 WebGL2 回退、`?lang=zh` 切换中文界面、`?hud=0` 隐藏界面用于录屏。
 
 ---
 
@@ -97,34 +97,35 @@ npm run dev
 
 ## 最新更新
 
-### Day 3（`v0.2.0`）— 4 轴实时雨雪与光影工作台、`atmosphere-controller.js` & 可复用 AI Skill
+### Day 4（`v0.3-auto-nav`）— 任意 3D 场景自动扫描、A* 寻路网格与 X-Ray 透视工作台
 
-对应分支：[`day3`](https://github.com/ZeshenTian/freeblock/tree/day3) · 详情：[Day 3](docs/drops/day-03.zh-CN.md) · 技术规范：[`docs/ATMOSPHERE.md`](docs/ATMOSPHERE.md#中文技术规范与接入说明) · **100% 原创 MIT 协议 · 无需任何 API Key**
+对应分支：[`day4`](https://github.com/ZeshenTian/freeblock/tree/day4) · 详情：[Day 4](docs/drops/day-04.zh-CN.md) · 技术规范：[`docs/AUTO-NAV.md`](docs/AUTO-NAV.md#中文技术规范与接入说明) · **100% 原创 MIT 协议 · 无需任何 API Key**
 
 <p align="center">
-  <img src="docs/media/day3-cover-16x9.jpg" alt="FreeBlock Day 3 — WebGPU 实时雨雪天气、高饱和霓虹、晴阴白天与皎洁满月" width="100%" />
+  <img src="docs/media/day4-cover-16x9.jpg" alt="FreeBlock Day 4 — 自动 3D 地面检测、区域扫描与实时 A* 寻路网格" width="100%" />
 </p>
 
-1. **开源可玩「实时天气与光影工作台」（默认打开即玩）**
-   - **4 组独立聚焦拖动轴**：点选 **雨雪**（干燥 → 潮湿反光 → 大雨涟漪 → 3D 漫天大雪与车辙积雪）、**灯光**（点点微光 → 高饱和霓虹闪烁 + 湿路同步彩光倒影）、**白天**（厚云阴天 → 晴朗正午锐利阴影）、**夜晚**（极暗深夜 → 星空皎洁满月），直接在 3D 画面上左右拖动即可 60 FPS 实时调节。
-   - **5 套氛围预设 + 配方导入导出 + 分享链接**：内置漫天大雪、霓虹闪烁、晴朗正午、皎洁明月、阴天昼景；支持导入/导出 `lighting-recipe.json` 配方、一键复制分享链接；还能在 **槽位（Day 2）** 拖入你自己的 `.glb` 建筑，切回光影模式立刻看它淋雨、积雪、亮霓虹。
-   - **单套模型零额外资产**：无需导白天/夜晚/雪景多套模型，零运行期着色器重编译，高架桥与遮阳棚下自动软边缘避雪避雨。
+1. **开源可玩「X-Ray 自动寻路工作台」（默认入口）**
+   - **零烘焙 `< 200 ms` 全场景自动扫描**：无需在 Blender 里手工画导航网格，自动识别 75+ 地面网格、9 个街区与店铺区域、70+ 障碍物以及 6,300+ 可行走网格点（覆盖人行道、马路与三家敞开店门的室内空间）。
+   - **高对比 3D X-Ray 透视叠层**：一键开关 **寻路网格**（发光格层 + 雷达扫描波）、**区域与障碍**（分色房间边界 + 珊瑚红障碍线框）、**A* 路径**（发光 3D 路径丝带 + 实时穿行光球）与 **透视压暗**。
+   - **3 条一键路线 + 点击地面实时寻路 + 换装重扫**：内置 **跨街寻路**、**便利店→银行**（从便利店室内穿过店门绕障直入银行大堂）、**北行高架桥**；在 3D 地面任意点一下即可实时生成 A* 路线，还能在「槽位」换入自己的 `.glb` 后一键重扫。
 
-2. **5 行代码接入自己的 Three.js 项目（[`client/world/atmosphere-controller.js`](client/world/atmosphere-controller.js)）**
-   零 DOM/UI 耦合，完整 TSL 渲染原理解析与 API 说明见 [`docs/ATMOSPHERE.md`](docs/ATMOSPHERE.md#中文技术规范与接入说明)：
+2. **5 行代码复用零耦合 L2 自动寻路 4 件套（[`client/world/`](client/world/)）**
+   `world-scanner.js`、`floor-detector.js`、`walk-grid.js`、`geometry.js` 零 UI/NPC 耦合，可直接接入任意 Three.js 场景（完整说明见 [`docs/AUTO-NAV.md`](docs/AUTO-NAV.md#中文技术规范与接入说明)）：
 
    ```js
-   import { AtmosphereController } from './client/world/atmosphere-controller.js';
+   import { scanWorld } from './client/world/world-scanner.js';
+   import { createWalkGrid } from './client/world/walk-grid.js';
 
-   const atmosphere = new AtmosphereController({ scene, renderer });
-   atmosphere.attachStreet(streetRoot);
-   atmosphere.setWeather(0.95); // 干燥 -> 潮湿 -> 大雨涟漪 -> 漫天大雪与积雪
+   const snapshot = scanWorld(scene, { discoveryStart: { x: -6.5, y: 1.6, z: -6.0 } });
+   const grid = createWalkGrid(snapshot.ground, queries, {
+     gridCellSize: 0.45, npcRadius: 0.35, npcHeight: 1.7,
+     walkBounds: { minX: -18, maxX: 18, minZ: -34, maxZ: 10 },
+   });
+   const { points } = grid.route(grid.project(start), grid.project(goal)); // 平滑 A* 路点
    ```
 
-3. **可复用开源 AI Skill：[`webgpu-atmosphere-weather`](skills/webgpu-atmosphere-weather/SKILL.md)**
-   把 [`skills/webgpu-atmosphere-weather/`](skills/webgpu-atmosphere-weather/SKILL.md) 放进 Claude Code、Codex、Antigravity 或 Cursor，让 AI 按我们的 5 步实战手册与避坑清单，直接给你的 Three.js 项目做出同款雨转雪、高饱和霓虹与实时光影系统。
-
-> 想看往期每日内容（如 [Day 2](docs/drops/day-02.zh-CN.md) 乐高街区槽位工作台与 `slot-loader.js`，或 [Day 1](docs/drops/day-01.zh-CN.md) 4 套原创 `.glb` 资产与 `web-3d-world` Skill）？直接在下方 [30 天逐日开源路线图](#30-天逐日开源路线图) 里点开对应日期即可。
+> 想看往期每日内容（[Day 3](docs/drops/day-03.zh-CN.md) 4 轴实时雨雪光影与 `atmosphere-controller.js`、[Day 2](docs/drops/day-02.zh-CN.md) 乐高街区槽位与 `slot-loader.js`，或 [Day 1](docs/drops/day-01.zh-CN.md) 4 套原创 `.glb` 资产与 `web-3d-world` Skill）？直接在下方 [30 天逐日开源路线图](#30-天逐日开源路线图) 里点开对应日期即可。
 
 ---
 
@@ -148,7 +149,7 @@ npm run dev
 | **Day 1** | ✅ 已开源 | 原创 MIT 3D 世界资产（4 套 `.glb` 模块）、免 Key 3D 查看器与 `web-3d-world` AI Skill | [Day 1](docs/drops/day-01.zh-CN.md) | [`day1`](https://github.com/ZeshenTian/freeblock/tree/day1) |
 | **Day 2** | ✅ 已开源 | 乐高式街区店铺槽位工作台、独立 `slot-loader.js`、程序化彩蛋与自定义 `.glb` 自动贴合 | [Day 2](docs/drops/day-02.zh-CN.md) | [`day2`](https://github.com/ZeshenTian/freeblock/tree/day2) |
 | **Day 3** | ✅ 已开源 | 4 轴实时雨雪与光影工作台、独立 `atmosphere-controller.js`、JSON 配方与 `webgpu-atmosphere-weather` AI Skill | [Day 3](docs/drops/day-03.zh-CN.md) | [`day3`](https://github.com/ZeshenTian/freeblock/tree/day3) |
-| **Day 4** | 🔜 即将开源 | 任意 3D 场景自动地板检测、房间扫描与 A* 行走网格生成 | — | — |
+| **Day 4** | ✅ 已开源 | 任意 3D 场景自动地板检测、区域障碍扫描、A* 行走网格与 X-Ray 透视工作台 | [Day 4](docs/drops/day-04.zh-CN.md) | [`day4`](https://github.com/ZeshenTian/freeblock/tree/day4) |
 | **Day 5** | 🔜 即将开源 | 越马路牙子物理步行系统与一键 Ghost Mode 自由飞行镜头 | — | — |
 | **Day 6** | 🔜 即将开源 | 无标记 3D 交互点检测器（自动识别座椅与 8 方向靠近锚点） | — | — |
 | **Day 7** | 🔜 即将开源 | 10 分钟接入自定义交互物件注册表 + 14 个街区内置互动范例 | — | — |
@@ -188,4 +189,4 @@ npm run dev
 
 ## 开源协议
 
-Day 1 – Day 3（`v0.2.0`）全部代码、文档、Skill 与 3D `.glb` 资产均采用 [MIT License](LICENSE) 开源。完整资产、槽位与氛围规范见 [ASSETS.md](ASSETS.md)、[docs/SLOTS.md](docs/SLOTS.md) 与 [docs/ATMOSPHERE.md](docs/ATMOSPHERE.md#中文技术规范与接入说明)。
+Day 1 – Day 4（`v0.3.0`）全部代码、文档、Skill 与 3D `.glb` 资产均采用 [MIT License](LICENSE) 开源。完整资产、槽位、氛围与自动寻路规范见 [ASSETS.md](ASSETS.md)、[docs/SLOTS.md](docs/SLOTS.md)、[docs/ATMOSPHERE.md](docs/ATMOSPHERE.md#中文技术规范与接入说明) 与 [docs/AUTO-NAV.md](docs/AUTO-NAV.md#中文技术规范与接入说明)。

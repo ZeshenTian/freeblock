@@ -1,31 +1,44 @@
-// FreeBlock Day 3 (v0.2.0) — Real-Time Drag-to-Light Lookdev, Lego Street Slots & Asset Inspector.
-// Reuses standalone AtmosphereController, StreetSlotLoader, procedural easter eggs & street-slots.json.
+// FreeBlock Day 4 (v0.3.0) — Auto-Nav Scene Scanner & A* Walk Grid, 4-Axis Lighting, Lego Street Slots & Asset Inspector.
+// Reuses standalone L2 Auto-Nav modules (world-scanner, floor-detector, walk-grid, geometry), AtmosphereController & StreetSlotLoader.
 import {
   AgXToneMapping,
   AdditiveBlending,
+  Box3,
   BoxGeometry,
+  BufferGeometry,
   CanvasTexture,
   Color,
+  CurvePath,
+  CylinderGeometry,
   DoubleSide,
   EdgesGeometry,
   Float32BufferAttribute,
   Group,
+  InstancedMesh,
   LineBasicMaterial,
+  LineCurve3,
   LineSegments,
+  Matrix3,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshPhysicalMaterial,
   MeshStandardMaterial,
+  Object3D,
   PCFShadowMap,
   PerspectiveCamera,
   PlaneGeometry,
   PointLight,
   Quaternion,
+  Raycaster,
   REVISION,
   RingGeometry,
   Scene,
+  SphereGeometry,
   SRGBColorSpace,
+  Triangle,
+  TubeGeometry,
+  Vector2,
   Vector3,
 } from 'three';
 import {
@@ -41,6 +54,8 @@ import { disposeModelAssets } from '../client/world/dispose-assets.js';
 import { StreetSlotLoader, computeObjectBounds } from '../client/world/slot-loader.js';
 import { EASTER_EGG_CATALOG } from '../client/world/procedural-easter-eggs.js';
 import { AtmosphereController, ATMOSPHERE_PRESETS } from '../client/world/atmosphere-controller.js';
+import { scanWorld } from '../client/world/world-scanner.js';
+import { createWalkGrid } from '../client/world/walk-grid.js';
 import slotsManifest from '../client/world/mercer/assets/street-slots.json' with { type: 'json' };
 
 const MODULE_CATALOG = {
@@ -93,6 +108,33 @@ const LIGHTING_HERO_CAMERA = {
   fov: 49,
 };
 
+const AUTONAV_WALK_BOUNDS = { minX: -18, maxX: 18, minZ: -34, maxZ: 10 };
+const AUTONAV_CELL_SIZE = 0.45;
+
+const AUTONAV_CAMERAS = {
+  aerial: { pos: [0.8, 17.8, 22.5], target: [0.0, 2.0, -14.2], fov: 46 },
+  shops: { pos: [5.6, 7.2, -5.2], target: [-10.8, 1.3, -7.4], fov: 48 },
+  street: { pos: [-0.3, 4.9, 12.6], target: [0.0, 1.6, -18.0], fov: 48 },
+};
+
+const AUTONAV_ROUTES = {
+  cross_street: {
+    from: { x: -6.4, y: 0, z: -2.4 },
+    to: { x: 11.2, y: 0, z: -2.8 },
+  },
+  store_to_bank: {
+    from: { x: -11.2, y: 0, z: -2.5 },
+    to: { x: -11.6, y: 0, z: -12.0 },
+  },
+  overpass_run: {
+    from: { x: -6.4, y: 0, z: 5.5 },
+    to: { x: 6.4, y: 0, z: -29.0 },
+  },
+};
+
+const XRAY_DIM_BG = new Color('#070d19');
+const XRAY_DIM_FOG = new Color('#070d19');
+
 const SLOT_CAMERAS = {
   overview: { pos: [1.4, 7.2, 18.8], target: [0.6, 2.5, -8.2], fov: 46 },
   slot_convenience_store: { pos: [3.2, 2.6, 2.6], target: [-10.2, 1.85, -2.5], fov: 44 },
@@ -111,9 +153,34 @@ const SLOT_PRESETS = [
 
 const I18N = {
   en: {
+    mode_autonav: 'Auto-Nav',
     mode_lighting: 'Lighting',
     mode_slots: 'Slots',
     mode_inspector: 'Inspector',
+    autonav_title: 'Auto-Nav',
+    rescan_scene: 'Rescan Scene',
+    click_to_route_hint: 'Click any walkable floor to compute a live A* route',
+    nav_floors: 'Floors',
+    nav_zones: 'Zones',
+    nav_cells: 'Walk Cells',
+    nav_waypoints: 'A* Waypoints',
+    nav_scan_ms: 'Scan ms',
+    nav_routes_label: 'Demo A* Routes',
+    route_cross: 'Cross Street',
+    route_bank: 'Store → Bank',
+    route_overpass: 'Overpass Run',
+    nav_layers_label: 'X-Ray Overlays',
+    layer_grid: 'Walk Grid',
+    layer_zones: 'Zones & Obstacles',
+    layer_path: 'A* Path',
+    layer_xray: 'X-Ray Dim',
+    nav_cameras_label: 'Camera Angles',
+    cam_aerial: 'Aerial',
+    cam_shops: 'Shops',
+    cam_street: 'Street',
+    toast_rescanned: 'Rescanned scene & rebuilt A* walk grid',
+    toast_route_ok: 'A* route computed',
+    toast_route_blocked: 'Target is blocked — pick a walkable floor cell',
     lighting_title: 'Lighting',
     drag_light_on: 'Drag Canvas to Adjust',
     drag_light_off: 'Orbit Camera Mode',
@@ -180,9 +247,34 @@ const I18N = {
     toast_invalid_file: 'Please drop a .glb or .gltf file',
   },
   zh: {
+    mode_autonav: '自动寻路',
     mode_lighting: '光影',
     mode_slots: '槽位',
     mode_inspector: '检视',
+    autonav_title: '自动寻路',
+    rescan_scene: '一键重新扫描',
+    click_to_route_hint: '点击任意可行走地面，实时计算 A* 绕障路线',
+    nav_floors: '地面网格',
+    nav_zones: '识别区域',
+    nav_cells: '可行走格',
+    nav_waypoints: 'A* 路点',
+    nav_scan_ms: '扫描耗时',
+    nav_routes_label: '演示寻路路线',
+    route_cross: '跨街寻路',
+    route_bank: '便利店→银行',
+    route_overpass: '北行高架桥',
+    nav_layers_label: '3D 透视叠层',
+    layer_grid: '寻路网格',
+    layer_zones: '区域与障碍',
+    layer_path: 'A* 路径',
+    layer_xray: '透视压暗',
+    nav_cameras_label: '观察机位',
+    cam_aerial: '全景俯拍',
+    cam_shops: '店铺门洞',
+    cam_street: '低空长街',
+    toast_rescanned: '已重新扫描场景并重建 A* 行走网格',
+    toast_route_ok: '已实时生成 A* 平滑路线',
+    toast_route_blocked: '该位置存在障碍或不可行走，请点击网格区域',
     lighting_title: '实时光影',
     drag_light_on: '拖动画面调节',
     drag_light_off: '相机旋转模式',
@@ -638,6 +730,13 @@ async function main() {
   const statMats = document.getElementById('stat-mats');
   const statusEl = document.getElementById('a11y-status');
   const toastEl = document.getElementById('toast');
+  const autoNavWorkbench = document.getElementById('autonav-workbench');
+  const autoNavStatusBadge = document.getElementById('autonav-status-badge');
+  const navStatFloors = document.getElementById('nav-stat-floors');
+  const navStatZones = document.getElementById('nav-stat-zones');
+  const navStatCells = document.getElementById('nav-stat-cells');
+  const navStatWaypoints = document.getElementById('nav-stat-waypoints');
+  const navStatMs = document.getElementById('nav-stat-ms');
   const slotsWorkbench = document.getElementById('slots-workbench');
   const lightingWorkbench = document.getElementById('lighting-workbench');
   const inspectorToolbar = document.getElementById('inspector-toolbar');
@@ -669,11 +768,16 @@ async function main() {
 
   let currentLang = params.get('lang') === 'zh' ? 'zh' : 'en';
   const requestedMode = params.get('mode');
+  const hasLightingParam =
+    params.has('preset') || params.has('axis') || params.has('weather') || params.has('lights');
   let appMode = requestedMode === 'inspector' || (!requestedMode && params.has('module'))
     ? 'inspector'
     : requestedMode === 'slots'
       ? 'slots'
-      : 'lighting';
+      : requestedMode === 'lighting' || (!requestedMode && hasLightingParam)
+        ? 'lighting'
+        : 'autonav';
+  const requestedRoute = params.get('route');
   let dragLightEnabled = true;
   let draggingLight = false;
   let playDayCycle = false;
@@ -819,6 +923,7 @@ async function main() {
   const inspectorGroup = new Group();
   inspectorGroup.name = 'day1_inspector_group';
   inspectorGroup.visible = false;
+  inspectorGroup.userData.ciwNavigationExcluded = true;
   scene.add(inspectorGroup);
 
   let activeModuleId = 'mod_base_street';
@@ -830,6 +935,7 @@ async function main() {
   // Day 2 Lego Street Slots State, Loader, Holograms & Animations
   // =========================================================================
   let slotsInitialized = false;
+  let autoNavDirty = true;
   let selectedSlotId = 'slot_convenience_store';
   let pendingUploadSlotId = 'slot_convenience_store';
 
@@ -849,6 +955,7 @@ async function main() {
       });
     },
     onChange() {
+      autoNavDirty = true;
       syncSlotsUI();
       updateSlotsStats();
       sun.shadow.needsUpdate = true;
@@ -867,6 +974,7 @@ async function main() {
   dioramaPlinth.name = 'diorama_floating_plinth';
   dioramaPlinth.visible = false;
   dioramaPlinth.userData.__ignoreStats = true;
+  dioramaPlinth.userData.ciwNavigationExcluded = true;
   let dioramaPlinthBuilt = false;
   worldPivotGroup.add(dioramaPlinth);
   scene.add(worldPivotGroup);
@@ -936,12 +1044,860 @@ async function main() {
   }
 
   // =========================================================================
+  // Day 4 Auto-Nav Scanner, A* Walk Grid & X-Ray 3D Overlays
+  // =========================================================================
+  const autoNavGroup = new Group();
+  autoNavGroup.name = 'day4_autonav_overlays';
+  autoNavGroup.visible = false;
+  autoNavGroup.userData.__ignoreStats = true;
+  autoNavGroup.userData.ciwNavigationExcluded = true;
+  scene.add(autoNavGroup);
+
+  const navGridGroup = new Group();
+  navGridGroup.name = 'autonav_walk_grid';
+  const navZonesGroup = new Group();
+  navZonesGroup.name = 'autonav_zones_obstacles';
+  const navPathGroup = new Group();
+  navPathGroup.name = 'autonav_astar_path';
+  const navSweepGroup = new Group();
+  navSweepGroup.name = 'autonav_scan_sweep';
+  autoNavGroup.add(navGridGroup, navZonesGroup, navPathGroup, navSweepGroup);
+
+  const autoNavLayers = {
+    grid: true,
+    zones: true,
+    path: true,
+    xray: true,
+  };
+  let autoNavReady = false;
+  let autoNavSnapshot = null;
+  let autoNavGrid = null;
+  let autoNavGroundMeshes = [];
+  let autoNavWalkCells = []; // [{ x, y, z, normDist, colorHex }]
+  let autoNavGridMesh = null;
+  let autoNavScanMs = 0;
+  let autoNavActiveRoute = requestedRoute && AUTONAV_ROUTES[requestedRoute] ? requestedRoute : 'cross_street';
+  let autoNavActiveCam = 'aerial';
+  let autoNavCurrentPath = null; // { routeKey, status, waypoints, segments, totalLength, from, to }
+  let autoNavOrb = null; // { root, ring, dist, speed }
+  let autoNavGoalRing = null;
+  let autoNavScanReveal = 1.0;
+  let autoNavScanAnimActive = false;
+  let autoNavScanAnimDuration = 1.8;
+  let autoNavSweepMesh = null;
+
+  const _navDummy = new Object3D();
+  const _navColor = new Color();
+  const _navRaycaster = new Raycaster();
+  const _navNdc = new Vector2();
+  const _navDown = new Vector3(0, -1, 0);
+  const _navOrigin = new Vector3();
+  const _navNormalMat = new Matrix3();
+  const _navWorldNormal = new Vector3();
+
+  function disposeGroupChildren(group) {
+    while (group.children.length) {
+      const child = group.children.pop();
+      disposeModelAssets(child);
+    }
+  }
+
+  function buildAutoNavQueries(root, groundMeshes, obstacleBoxes, floorY, walkBounds) {
+    const minValidY = floorY - 0.65;
+    const maxValidY = floorY + 1.25;
+    const wallMinY = floorY + 0.28;
+    const wallMaxY = floorY + 1.75;
+    const pad = 1.2;
+    const bMinX = walkBounds.minX - pad;
+    const bMaxX = walkBounds.maxX + pad;
+    const bMinZ = walkBounds.minZ - pad;
+    const bMaxZ = walkBounds.maxZ + pad;
+
+    const bucketKey = (ix, iz) => `${ix},${iz}`;
+    const groundBuckets = new Map();
+    const wallBuckets = new Map();
+    const groundSet = new Set(groundMeshes);
+
+    const a = new Vector3();
+    const b = new Vector3();
+    const c = new Vector3();
+    const ab = new Vector3();
+    const ac = new Vector3();
+    const cross = new Vector3();
+    const meshBox = new Box3();
+
+    function indexMeshTriangles(mesh, isGround) {
+      const geom = mesh.geometry;
+      const pos = geom?.getAttribute('position');
+      if (!pos || !pos.array?.length) return;
+      if (!geom.boundingBox) geom.computeBoundingBox();
+      meshBox.copy(geom.boundingBox).applyMatrix4(mesh.matrixWorld);
+      if (
+        meshBox.max.x < bMinX || meshBox.min.x > bMaxX ||
+        meshBox.max.z < bMinZ || meshBox.min.z > bMaxZ
+      ) return;
+      if (isGround && (meshBox.max.y < minValidY || meshBox.min.y > maxValidY)) return;
+      if (!isGround && (meshBox.max.y < wallMinY || meshBox.min.y > wallMaxY)) return;
+
+      const idx = geom.index;
+      const triCount = Math.floor((idx ? idx.count : pos.count) / 3);
+      const mat = mesh.matrixWorld;
+      for (let t = 0; t < triCount; t++) {
+        const i0 = idx ? idx.getX(t * 3) : t * 3;
+        const i1 = idx ? idx.getX(t * 3 + 1) : t * 3 + 1;
+        const i2 = idx ? idx.getX(t * 3 + 2) : t * 3 + 2;
+        a.fromBufferAttribute(pos, i0).applyMatrix4(mat);
+        b.fromBufferAttribute(pos, i1).applyMatrix4(mat);
+        c.fromBufferAttribute(pos, i2).applyMatrix4(mat);
+
+        const tMinX = Math.min(a.x, b.x, c.x);
+        const tMaxX = Math.max(a.x, b.x, c.x);
+        const tMinZ = Math.min(a.z, b.z, c.z);
+        const tMaxZ = Math.max(a.z, b.z, c.z);
+        if (tMaxX < bMinX || tMinX > bMaxX || tMaxZ < bMinZ || tMinZ > bMaxZ) continue;
+
+        const tMinY = Math.min(a.y, b.y, c.y);
+        const tMaxY = Math.max(a.y, b.y, c.y);
+        ab.subVectors(b, a);
+        ac.subVectors(c, a);
+        cross.crossVectors(ab, ac);
+        const len = cross.length();
+        if (len < 1e-6) continue;
+        const ny = cross.y / len;
+
+        if (isGround) {
+          if (ny < 0.7 || tMaxY < minValidY || tMinY > maxValidY) continue;
+          const rec = {
+            ax: a.x, ay: a.y, az: a.z,
+            bx: b.x, by: b.y, bz: b.z,
+            cx: c.x, cy: c.y, cz: c.z,
+            minX: tMinX, maxX: tMaxX, minZ: tMinZ, maxZ: tMaxZ,
+          };
+          const x0 = Math.floor(Math.max(bMinX, tMinX));
+          const x1 = Math.floor(Math.min(bMaxX, tMaxX));
+          const z0 = Math.floor(Math.max(bMinZ, tMinZ));
+          const z1 = Math.floor(Math.min(bMaxZ, tMaxZ));
+          for (let ix = x0; ix <= x1; ix++) {
+            for (let iz = z0; iz <= z1; iz++) {
+              const k = bucketKey(ix, iz);
+              let list = groundBuckets.get(k);
+              if (!list) { list = []; groundBuckets.set(k, list); }
+              list.push(rec);
+            }
+          }
+        } else {
+          // Vertical structural walls, storefront mullions & columns blocking human passage.
+          if (Math.abs(ny) >= 0.72 || tMaxY < wallMinY || tMinY > wallMaxY) continue;
+          const tri = new Triangle(a.clone(), b.clone(), c.clone());
+          const rec = { tri, stamp: 0 };
+          const x0 = Math.floor(Math.max(bMinX, tMinX));
+          const x1 = Math.floor(Math.min(bMaxX, tMaxX));
+          const z0 = Math.floor(Math.max(bMinZ, tMinZ));
+          const z1 = Math.floor(Math.min(bMaxZ, tMaxZ));
+          for (let ix = x0; ix <= x1; ix++) {
+            for (let iz = z0; iz <= z1; iz++) {
+              const k = bucketKey(ix, iz);
+              let list = wallBuckets.get(k);
+              if (!list) { list = []; wallBuckets.set(k, list); }
+              list.push(rec);
+            }
+          }
+        }
+      }
+    }
+
+    for (const mesh of groundMeshes) {
+      indexMeshTriangles(mesh, true);
+    }
+
+    root.traverseVisible(node => {
+      if (!node.isMesh || node.isInstancedMesh || node.isSkinnedMesh) return;
+      if (node.name === 'far_city_ground_plane' || node.name === 'manhattan_skyline' || node.name === 'veh_templates') return;
+      for (let p = node; p; p = p.parent) {
+        if (p.userData?.ciwNavigationExcluded) return;
+      }
+      indexMeshTriangles(node, false);
+    });
+
+    // Keep only obstacle boxes overlapping walkBounds and body height.
+    const localObstacles = obstacleBoxes.filter(box =>
+      box.max.x >= bMinX && box.min.x <= bMaxX &&
+      box.max.z >= bMinZ && box.min.z <= bMaxZ &&
+      box.max.y >= wallMinY && box.min.y <= wallMaxY
+    );
+
+    const bodyBox = new Box3();
+    let queryStamp = 0;
+
+    return {
+      raycastGround(x, z) {
+        const list = groundBuckets.get(bucketKey(Math.floor(x), Math.floor(z)));
+        if (!list) return null;
+        let bestY = null;
+        for (let i = 0; i < list.length; i++) {
+          const t = list[i];
+          if (x < t.minX || x > t.maxX || z < t.minZ || z > t.maxZ) continue;
+          const v0x = t.cx - t.ax;
+          const v0z = t.cz - t.az;
+          const v1x = t.bx - t.ax;
+          const v1z = t.bz - t.az;
+          const v2x = x - t.ax;
+          const v2z = z - t.az;
+          const denom = v0x * v1z - v1x * v0z;
+          if (Math.abs(denom) < 1e-8) continue;
+          const inv = 1 / denom;
+          const u = (v2x * v1z - v1x * v2z) * inv;
+          const v = (v0x * v2z - v2x * v0z) * inv;
+          if (u >= -1e-4 && v >= -1e-4 && u + v <= 1 + 1e-4) {
+            const y = t.ay + u * (t.cy - t.ay) + v * (t.by - t.ay);
+            if (y >= minValidY && y <= maxValidY && (bestY === null || y > bestY)) {
+              bestY = y;
+            }
+          }
+        }
+        return bestY;
+      },
+      hasBodyClearance(point, radius = 0.35, height = 1.7) {
+        const minX = point.x - radius;
+        const maxX = point.x + radius;
+        const minY = point.y + 0.28;
+        const maxY = point.y + height;
+        const minZ = point.z - radius;
+        const maxZ = point.z + radius;
+        for (let i = 0; i < localObstacles.length; i++) {
+          const box = localObstacles[i];
+          if (
+            maxX > box.min.x && minX < box.max.x &&
+            maxY > box.min.y && minY < box.max.y &&
+            maxZ > box.min.z && minZ < box.max.z
+          ) {
+            return false;
+          }
+        }
+        bodyBox.min.set(minX, minY, minZ);
+        bodyBox.max.set(maxX, maxY, maxZ);
+        const stamp = ++queryStamp;
+        const x0 = Math.floor(minX);
+        const x1 = Math.floor(maxX);
+        const z0 = Math.floor(minZ);
+        const z1 = Math.floor(maxZ);
+        for (let ix = x0; ix <= x1; ix++) {
+          for (let iz = z0; iz <= z1; iz++) {
+            const list = wallBuckets.get(bucketKey(ix, iz));
+            if (!list) continue;
+            for (let j = 0; j < list.length; j++) {
+              const rec = list[j];
+              if (rec.stamp === stamp) continue;
+              rec.stamp = stamp;
+              if (bodyBox.intersectsTriangle(rec.tri)) return false;
+            }
+          }
+        }
+        return true;
+      },
+    };
+  }
+
+  function appendBoxEdges(outVerts, minX, minY, minZ, maxX, maxY, maxZ) {
+    const c = [
+      [minX, minY, minZ], [maxX, minY, minZ], [maxX, minY, maxZ], [minX, minY, maxZ],
+      [minX, maxY, minZ], [maxX, maxY, minZ], [maxX, maxY, maxZ], [minX, maxY, maxZ],
+    ];
+    const pairs = [
+      [0, 1], [1, 2], [2, 3], [3, 0],
+      [4, 5], [5, 6], [6, 7], [7, 4],
+      [0, 4], [1, 5], [2, 6], [3, 7],
+    ];
+    for (const [a, b] of pairs) {
+      outVerts.push(c[a][0], c[a][1], c[a][2], c[b][0], c[b][1], c[b][2]);
+    }
+  }
+
+  function buildSweepVisual() {
+    disposeGroupChildren(navSweepGroup);
+    const spanX = AUTONAV_WALK_BOUNDS.maxX - AUTONAV_WALK_BOUNDS.minX;
+    const beamGroup = new Group();
+
+    // Glowing vertical laser curtain + ground scan bar sweeping south -> north.
+    const barGeo = new BoxGeometry(spanX, 0.14, 0.32);
+    const barMat = new MeshBasicMaterial({
+      color: 0x67fff6,
+      transparent: true,
+      opacity: 0.96,
+      blending: AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false,
+    });
+    const bar = new Mesh(barGeo, barMat);
+    bar.position.set(0, 0.12, 0);
+    beamGroup.add(bar);
+
+    const curtainGeo = new PlaneGeometry(spanX, 4.2);
+    const curtainMat = new MeshBasicMaterial({
+      color: 0x22f3e6,
+      transparent: true,
+      opacity: 0.22,
+      side: DoubleSide,
+      blending: AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false,
+    });
+    const curtain = new Mesh(curtainGeo, curtainMat);
+    curtain.position.set(0, 2.1, 0);
+    beamGroup.add(curtain);
+
+    beamGroup.visible = false;
+    navSweepGroup.add(beamGroup);
+    autoNavSweepMesh = beamGroup;
+  }
+
+  function setAutoNavScanReveal(progress) {
+    const p = Math.max(0, Math.min(1, Number(progress)));
+    autoNavScanReveal = p;
+    if (autoNavGridMesh && autoNavWalkCells.length) {
+      const band = 0.08;
+      for (let i = 0; i < autoNavWalkCells.length; i++) {
+        const cell = autoNavWalkCells[i];
+        let s = 1;
+        if (p < 0.999) {
+          const edge = (p - cell.normDist + band) / band;
+          s = edge <= 0 ? 0.0001 : edge >= 1 ? 1 : edge * edge * (3 - 2 * edge);
+        }
+        _navDummy.position.set(cell.x, cell.y + 0.055, cell.z);
+        _navDummy.rotation.set(-Math.PI / 2, 0, 0);
+        _navDummy.scale.set(s, s, 1);
+        _navDummy.updateMatrix();
+        autoNavGridMesh.setMatrixAt(i, _navDummy.matrix);
+      }
+      autoNavGridMesh.instanceMatrix.needsUpdate = true;
+    }
+    if (autoNavSweepMesh) {
+      const showSweep = appMode === 'autonav' && autoNavLayers.grid && p > 0.005 && p < 0.995;
+      autoNavSweepMesh.visible = showSweep;
+      if (showSweep) {
+        const z = AUTONAV_WALK_BOUNDS.maxZ - p * (AUTONAV_WALK_BOUNDS.maxZ - AUTONAV_WALK_BOUNDS.minZ);
+        autoNavSweepMesh.position.set(0, 0, z);
+      }
+    }
+  }
+
+  function syncXrayDimState() {
+    if (dioramaMode) return;
+    const active = appMode === 'autonav' && autoNavLayers.xray;
+    atmosphere.setDioramaSuppressed(active);
+    if (active) {
+      scene.background.copy(XRAY_DIM_BG);
+      scene.fog.color.copy(XRAY_DIM_FOG);
+      scene.fog.density = 0.00055;
+      sun.intensity = 0.42;
+      atmosphere.setInteriorBlend({ envScale: 0.18, hemiScale: 0.22, exposureOffset: -0.46 });
+    } else {
+      atmosphere.setParams({});
+      updateInteriorExposure();
+    }
+  }
+
+  function buildAutoNavOverlays(snapshot, grid, { animateScan = false } = {}) {
+    disposeGroupChildren(navGridGroup);
+    disposeGroupChildren(navZonesGroup);
+    buildSweepVisual();
+
+    // 1. Walk Grid InstancedMesh (crisp glowing tiles, zero Z-fighting, WebGPU-safe size).
+    const cells = [];
+    const half = AUTONAV_CELL_SIZE * 0.5;
+    const zSpan = Math.max(0.01, AUTONAV_WALK_BOUNDS.maxZ - AUTONAV_WALK_BOUNDS.minZ);
+    const floorY = snapshot.floor?.floorY ?? 0;
+    for (let x = AUTONAV_WALK_BOUNDS.minX + half; x <= AUTONAV_WALK_BOUNDS.maxX - half; x += AUTONAV_CELL_SIZE) {
+      for (let z = AUTONAV_WALK_BOUNDS.minZ + half; z <= AUTONAV_WALK_BOUNDS.maxZ - half; z += AUTONAV_CELL_SIZE) {
+        const projected = grid.project({ x, y: floorY, z });
+        if (!projected) continue;
+        if (Math.hypot(projected.x - x, projected.z - z) > AUTONAV_CELL_SIZE * 0.55) continue;
+        const isInterior = projected.x < -8.65 || projected.x > 8.65;
+        const isRoad = projected.y < floorY - 0.06;
+        const colorHex = isInterior ? 0x34f5c5 : isRoad ? 0x0ea5e9 : 0x22f3e6;
+        const normDist = Math.max(0, Math.min(1, (AUTONAV_WALK_BOUNDS.maxZ - projected.z) / zSpan));
+        cells.push({ x: projected.x, y: projected.y, z: projected.z, normDist, colorHex });
+      }
+    }
+    autoNavWalkCells = cells;
+
+    if (cells.length > 0) {
+      const tileSize = AUTONAV_CELL_SIZE * 0.66;
+      const tileGeo = new PlaneGeometry(tileSize, tileSize);
+      const tileMat = new MeshBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.76,
+        depthWrite: false,
+        toneMapped: false,
+      });
+      const inst = new InstancedMesh(tileGeo, tileMat, cells.length);
+      inst.name = 'autonav_walk_cells_instanced';
+      inst.renderOrder = 2;
+      for (let i = 0; i < cells.length; i++) {
+        const c = cells[i];
+        _navDummy.position.set(c.x, c.y + 0.055, c.z);
+        _navDummy.rotation.set(-Math.PI / 2, 0, 0);
+        _navDummy.scale.set(1, 1, 1);
+        _navDummy.updateMatrix();
+        inst.setMatrixAt(i, _navDummy.matrix);
+        _navColor.setHex(c.colorHex);
+        inst.setColorAt(i, _navColor);
+      }
+      inst.instanceMatrix.needsUpdate = true;
+      if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
+      navGridGroup.add(inst);
+      autoNavGridMesh = inst;
+    } else {
+      autoNavGridMesh = null;
+    }
+
+    // 2. Color-coded Zones + Merged Obstacle Wireframes.
+    const zonePalette = [0xf59e0b, 0x38bdf8, 0xf472b6, 0xa78bfa, 0x34d399];
+    snapshot.zones.forEach((zone, idx) => {
+      const aabb = zone.aabb || {
+        min: { x: -8.8, y: floorY - 0.16, z: AUTONAV_WALK_BOUNDS.minZ },
+        max: { x: 8.8, y: floorY + 0.35, z: AUTONAV_WALK_BOUNDS.maxZ },
+      };
+      const hex = zonePalette[idx % zonePalette.length];
+      const w = Math.max(0.2, aabb.max.x - aabb.min.x);
+      const h = Math.max(0.2, Math.min(6.2, aabb.max.y - aabb.min.y));
+      const d = Math.max(0.2, aabb.max.z - aabb.min.z);
+      const cx = (aabb.min.x + aabb.max.x) * 0.5;
+      const cy = aabb.min.y + h * 0.5;
+      const cz = (aabb.min.z + aabb.max.z) * 0.5;
+
+      const boxVerts = [];
+      appendBoxEdges(boxVerts, aabb.min.x, aabb.min.y + 0.04, aabb.min.z, aabb.max.x, aabb.min.y + h, aabb.max.z);
+      const lineGeo = new BufferGeometry();
+      lineGeo.setAttribute('position', new Float32BufferAttribute(boxVerts, 3));
+      const lineMat = new LineBasicMaterial({ color: hex, transparent: true, opacity: 0.94, toneMapped: false });
+      const wireframe = new LineSegments(lineGeo, lineMat);
+      wireframe.renderOrder = 3;
+      navZonesGroup.add(wireframe);
+
+      // Subtle translucent tinted floor footprint for immediate zone readability.
+      const padGeo = new PlaneGeometry(w - 0.12, d - 0.12);
+      const padMat = new MeshBasicMaterial({
+        color: hex,
+        transparent: true,
+        opacity: zone.aabb ? 0.12 : 0.04,
+        side: DoubleSide,
+        depthWrite: false,
+        toneMapped: false,
+      });
+      const pad = new Mesh(padGeo, padMat);
+      pad.rotation.x = -Math.PI / 2;
+      pad.position.set(cx, Math.max(floorY, aabb.min.y) + 0.032, cz);
+      pad.renderOrder = 1;
+      navZonesGroup.add(pad);
+
+      // Corner vertical highlight rails for explicit room zones so 1080p renders pop cleanly.
+      if (zone.aabb) {
+        const railMat = new MeshBasicMaterial({
+          color: hex,
+          transparent: true,
+          opacity: 0.82,
+          blending: AdditiveBlending,
+          depthWrite: false,
+          toneMapped: false,
+        });
+        const railGeo = new BoxGeometry(0.055, h, 0.055);
+        for (const rx of [aabb.min.x, aabb.max.x]) {
+          for (const rz of [aabb.min.z, aabb.max.z]) {
+            const rail = new Mesh(railGeo, railMat);
+            rail.position.set(rx, cy, rz);
+            navZonesGroup.add(rail);
+          }
+        }
+      }
+    });
+
+    // Single-draw-call merged coral wireframes for all detected obstacle objects inside walkBounds.
+    const obstacleVerts = [];
+    for (const obj of snapshot.objects) {
+      if (obj.affordances?.isObstacle === false || !obj.aabb) continue;
+      const { min, max, center } = obj.aabb;
+      if (
+        center.x < AUTONAV_WALK_BOUNDS.minX - 1 || center.x > AUTONAV_WALK_BOUNDS.maxX + 1 ||
+        center.z < AUTONAV_WALK_BOUNDS.minZ - 1 || center.z > AUTONAV_WALK_BOUNDS.maxZ + 1
+      ) continue;
+      if (max.y < floorY - 0.3 || min.y > floorY + 2.8) continue;
+      appendBoxEdges(obstacleVerts, min.x, Math.max(floorY - 0.14, min.y), min.z, max.x, Math.min(floorY + 2.6, max.y), max.z);
+    }
+    if (obstacleVerts.length > 0) {
+      const obsGeo = new BufferGeometry();
+      obsGeo.setAttribute('position', new Float32BufferAttribute(obstacleVerts, 3));
+      const obsMat = new LineBasicMaterial({
+        color: 0xfb7185,
+        transparent: true,
+        opacity: 0.78,
+        toneMapped: false,
+      });
+      const obsLines = new LineSegments(obsGeo, obsMat);
+      obsLines.name = 'autonav_obstacles_wireframe';
+      obsLines.renderOrder = 3;
+      navZonesGroup.add(obsLines);
+    }
+
+    if (animateScan) {
+      autoNavScanAnimActive = true;
+      setAutoNavScanReveal(0.01);
+    } else {
+      autoNavScanAnimActive = false;
+      setAutoNavScanReveal(1.0);
+    }
+  }
+
+  function buildAutoNavPathVisual(waypoints) {
+    disposeGroupChildren(navPathGroup);
+    autoNavOrb = null;
+    autoNavGoalRing = null;
+    if (!waypoints || waypoints.length < 2) return { segments: [], totalLength: 0 };
+
+    const lifted = waypoints.map(p => new Vector3(p.x, p.y + 0.24, p.z));
+    const curvePath = new CurvePath();
+    const segments = [];
+    let totalLength = 0;
+    for (let i = 0; i < lifted.length - 1; i++) {
+      const a = lifted[i];
+      const b = lifted[i + 1];
+      const len = a.distanceTo(b);
+      if (len < 1e-4) continue;
+      curvePath.add(new LineCurve3(a, b));
+      segments.push({ a, b, startDist: totalLength, length: len });
+      totalLength += len;
+    }
+
+    if (segments.length > 0) {
+      const tubularSegments = Math.max(24, Math.min(180, Math.round(totalLength * 5)));
+      // High-contrast golden-yellow core ribbon tube (thick and razor sharp on WebGPU).
+      const coreGeo = new TubeGeometry(curvePath, tubularSegments, 0.1, 8, false);
+      const coreMat = new MeshBasicMaterial({
+        color: 0xfef08a,
+        toneMapped: false,
+      });
+      const coreMesh = new Mesh(coreGeo, coreMat);
+      coreMesh.renderOrder = 5;
+      navPathGroup.add(coreMesh);
+
+      // Additive luminous halo tube around the path.
+      const haloGeo = new TubeGeometry(curvePath, tubularSegments, 0.23, 8, false);
+      const haloMat = new MeshBasicMaterial({
+        color: 0xfacc15,
+        transparent: true,
+        opacity: 0.36,
+        blending: AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+      });
+      const haloMesh = new Mesh(haloGeo, haloMat);
+      haloMesh.renderOrder = 4;
+      navPathGroup.add(haloMesh);
+    }
+
+    // Start (emerald), intermediate turning waypoints (gold), and Goal (coral) beacons.
+    const startPt = waypoints[0];
+    const endPt = waypoints[waypoints.length - 1];
+
+    const addBeacon = (pt, hex, isGoal) => {
+      const holder = new Group();
+      holder.position.set(pt.x, pt.y + 0.06, pt.z);
+
+      const ringGeo = new RingGeometry(0.32, 0.56, 32);
+      const ringMat = new MeshBasicMaterial({
+        color: hex,
+        transparent: true,
+        opacity: 0.92,
+        side: DoubleSide,
+        depthWrite: false,
+        toneMapped: false,
+      });
+      const ring = new Mesh(ringGeo, ringMat);
+      ring.rotation.x = -Math.PI / 2;
+      ring.renderOrder = 5;
+      holder.add(ring);
+
+      const stemGeo = new CylinderGeometry(0.04, 0.04, 0.95, 8);
+      const stemMat = new MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.85, toneMapped: false });
+      const stem = new Mesh(stemGeo, stemMat);
+      stem.position.y = 0.48;
+      holder.add(stem);
+
+      const capGeo = new SphereGeometry(0.2, 14, 12);
+      const capMat = new MeshBasicMaterial({ color: hex, toneMapped: false });
+      const cap = new Mesh(capGeo, capMat);
+      cap.position.y = 0.98;
+      holder.add(cap);
+
+      navPathGroup.add(holder);
+      if (isGoal) autoNavGoalRing = ring;
+    };
+
+    addBeacon(startPt, 0x22c55e, false);
+    addBeacon(endPt, 0xf43f5e, true);
+
+    if (waypoints.length > 2) {
+      const nodeGeo = new SphereGeometry(0.14, 10, 8);
+      const nodeMat = new MeshBasicMaterial({ color: 0xfacc15, toneMapped: false });
+      for (let i = 1; i < waypoints.length - 1; i++) {
+        const dot = new Mesh(nodeGeo, nodeMat);
+        dot.position.set(waypoints[i].x, waypoints[i].y + 0.24, waypoints[i].z);
+        dot.renderOrder = 6;
+        navPathGroup.add(dot);
+      }
+    }
+
+    // Dynamic traveling glowing orb gliding smoothly along the A* path.
+    const orbRoot = new Group();
+    const orbCore = new Mesh(
+      new SphereGeometry(0.24, 16, 14),
+      new MeshBasicMaterial({ color: 0xffffff, toneMapped: false }),
+    );
+    orbCore.renderOrder = 7;
+    const orbGlow = new Mesh(
+      new SphereGeometry(0.46, 16, 14),
+      new MeshBasicMaterial({
+        color: 0x38f8e8,
+        transparent: true,
+        opacity: 0.48,
+        blending: AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+    );
+    orbGlow.renderOrder = 6;
+    const orbRing = new Mesh(
+      new RingGeometry(0.35, 0.62, 28),
+      new MeshBasicMaterial({
+        color: 0x38f8e8,
+        transparent: true,
+        opacity: 0.85,
+        side: DoubleSide,
+        blending: AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+    );
+    orbRing.rotation.x = -Math.PI / 2;
+    orbRing.position.y = -0.17;
+    orbRoot.add(orbCore, orbGlow, orbRing);
+    orbRoot.position.copy(lifted[0]);
+    navPathGroup.add(orbRoot);
+
+    autoNavOrb = { root: orbRoot, ring: orbRing, dist: 0, speed: 5.4 };
+    return { segments, totalLength };
+  }
+
+  function positionAutoNavOrbAt(dist) {
+    if (!autoNavOrb || !autoNavCurrentPath?.segments?.length) return;
+    const { segments, totalLength } = autoNavCurrentPath;
+    if (totalLength <= 1e-4) return;
+    const wrapped = ((dist % totalLength) + totalLength) % totalLength;
+    autoNavOrb.dist = wrapped;
+    for (let i = 0; i < segments.length; i++) {
+      const seg = segments[i];
+      if (wrapped <= seg.startDist + seg.length || i === segments.length - 1) {
+        const localT = seg.length > 1e-4 ? Math.max(0, Math.min(1, (wrapped - seg.startDist) / seg.length)) : 0;
+        autoNavOrb.root.position.lerpVectors(seg.a, seg.b, localT);
+        autoNavOrb.root.position.y += 0.16 + Math.sin(simTime * 5.2) * 0.05;
+        return;
+      }
+    }
+  }
+
+  function resolveWalkableAnchor(point) {
+    if (!autoNavGrid || !point) return null;
+    return autoNavGrid.project(point) || autoNavGrid.spawnNear(point) || null;
+  }
+
+  function routeAutoNavPoints(rawFrom, rawTo, { routeKey = 'custom', showFeedback = false } = {}) {
+    if (!autoNavGrid) return null;
+    const start = resolveWalkableAnchor(rawFrom);
+    const goal = resolveWalkableAnchor(rawTo);
+    if (!start || !goal) {
+      if (showFeedback) showToast(t('toast_route_blocked'));
+      return { routeKey, status: 'blocked', waypoints: [], totalLength: 0 };
+    }
+    const res = autoNavGrid.route(start, goal);
+    const waypoints = Array.isArray(res.points) && res.points.length ? [start, ...res.points] : [];
+    const status = waypoints.length >= 2 ? 'ok' : 'blocked';
+    const { segments, totalLength } = buildAutoNavPathVisual(waypoints);
+    autoNavActiveRoute = routeKey;
+    autoNavCurrentPath = { routeKey, status, waypoints, segments, totalLength, from: start, to: goal };
+    if (showFeedback) {
+      showToast(status === 'ok' ? `${t('toast_route_ok')} (${totalLength.toFixed(1)}m)` : t('toast_route_blocked'));
+    }
+    syncAutoNavUI();
+    return autoNavCurrentPath;
+  }
+
+  function showAutoNavRoute(routeKey) {
+    const spec = AUTONAV_ROUTES[routeKey] || AUTONAV_ROUTES.cross_street;
+    const resolvedKey = AUTONAV_ROUTES[routeKey] ? routeKey : 'cross_street';
+    return routeAutoNavPoints(spec.from, spec.to, { routeKey: resolvedKey, showFeedback: false });
+  }
+
+  function applyAutoNavCamera(presetKey, { instant = false } = {}) {
+    const key = AUTONAV_CAMERAS[presetKey] ? presetKey : 'aerial';
+    autoNavActiveCam = key;
+    easeCameraTo(AUTONAV_CAMERAS[key], { instant, duration: 0.72 });
+    syncAutoNavUI();
+  }
+
+  function syncAutoNavUI() {
+    autoNavGroup.visible = appMode === 'autonav';
+    navGridGroup.visible = autoNavLayers.grid;
+    navZonesGroup.visible = autoNavLayers.zones;
+    navPathGroup.visible = autoNavLayers.path;
+    if (autoNavSweepMesh && (!autoNavLayers.grid || appMode !== 'autonav')) {
+      autoNavSweepMesh.visible = false;
+    }
+
+    if (navStatFloors) navStatFloors.textContent = autoNavSnapshot ? String(autoNavSnapshot.ground.length) : '—';
+    if (navStatZones) navStatZones.textContent = autoNavSnapshot ? String(autoNavSnapshot.zones.length) : '—';
+    if (navStatCells) navStatCells.textContent = autoNavReady ? autoNavWalkCells.length.toLocaleString('en-US') : '—';
+    if (navStatWaypoints) navStatWaypoints.textContent = autoNavCurrentPath ? String(autoNavCurrentPath.waypoints.length) : '—';
+    if (navStatMs) navStatMs.textContent = autoNavReady ? `${Math.round(autoNavScanMs)} ms` : '—';
+    if (autoNavStatusBadge) {
+      const dist = autoNavCurrentPath?.totalLength ?? 0;
+      autoNavStatusBadge.textContent = dist > 0 ? `${dist.toFixed(1)} m` : (currentLang === 'zh' ? '就绪' : 'Ready');
+    }
+
+    document.querySelectorAll('[data-nav-route]').forEach(btn => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.navRoute === autoNavActiveRoute));
+    });
+    document.querySelectorAll('[data-nav-layer]').forEach(btn => {
+      const layer = btn.dataset.navLayer;
+      if (layer && Object.hasOwn(autoNavLayers, layer)) {
+        btn.setAttribute('aria-pressed', String(Boolean(autoNavLayers[layer])));
+      }
+    });
+    document.querySelectorAll('[data-nav-cam]').forEach(btn => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.navCam === autoNavActiveCam));
+    });
+    document.getElementById('autonav-roam-btn')?.setAttribute('aria-pressed', String(freeRoam));
+  }
+
+  async function scanAndBuildAutoNav({ animateScan = false, showFeedback = false } = {}) {
+    if (!slotsInitialized) await initSlotsWorld({ startEmpty: false });
+    worldPivotGroup.rotation.y = 0;
+    worldPivotGroup.updateMatrixWorld(true);
+    slotLoader.rootGroup.updateMatrixWorld(true);
+
+    const started = performance.now();
+    const zones = new Map();
+    const excludedZones = new Set([autoNavGroup, inspectorGroup, dioramaPlinth, orbitRigGroup]);
+    for (const holo of slotHolograms.values()) excludedZones.add(holo);
+
+    for (const st of slotLoader.getSlots()) {
+      if (st.mounted && st.object) {
+        zones.set(`zone_${st.slotId.replace(/^slot_/, '')}`, {
+          root: st.object,
+          name: st.label || st.slotId,
+        });
+      }
+    }
+
+    const snapshot = scanWorld(slotLoader.rootGroup, {
+      zones,
+      excludedZones,
+      discoveryStart: { x: -6.5, y: 1.6, z: -6.0 },
+    });
+
+    const floorY = snapshot.floor?.floorY ?? 0;
+    const obstacleBoxes = snapshot.objects
+      .filter(obj => obj.affordances?.isObstacle !== false && obj.aabb)
+      .map(obj => new Box3(
+        new Vector3(obj.aabb.min.x, obj.aabb.min.y, obj.aabb.min.z),
+        new Vector3(obj.aabb.max.x, obj.aabb.max.y, obj.aabb.max.z),
+      ));
+
+    const queries = buildAutoNavQueries(slotLoader.rootGroup, snapshot.ground, obstacleBoxes, floorY, AUTONAV_WALK_BOUNDS);
+    const grid = createWalkGrid(snapshot.ground, queries, {
+      gridCellSize: AUTONAV_CELL_SIZE,
+      npcRadius: 0.35,
+      npcHeight: 1.7,
+      walkBounds: AUTONAV_WALK_BOUNDS,
+    });
+
+    autoNavSnapshot = snapshot;
+    autoNavGrid = grid;
+    autoNavGroundMeshes = snapshot.ground;
+    autoNavReady = true;
+    autoNavDirty = false;
+
+    buildAutoNavOverlays(snapshot, grid, { animateScan });
+    autoNavScanMs = performance.now() - started;
+
+    let res = null;
+    if (AUTONAV_ROUTES[autoNavActiveRoute]) {
+      res = showAutoNavRoute(autoNavActiveRoute);
+    } else if (autoNavCurrentPath?.from && autoNavCurrentPath?.to) {
+      res = routeAutoNavPoints(autoNavCurrentPath.from, autoNavCurrentPath.to, { routeKey: 'custom' });
+    }
+    if (!res || res.status !== 'ok') {
+      res = showAutoNavRoute('cross_street');
+      if (!res || res.status !== 'ok') {
+        routeAutoNavPoints({ x: -6.4, y: 0, z: -2.0 }, { x: 6.4, y: 0, z: -8.0 }, { routeKey: 'cross_street' });
+      }
+    }
+
+    if (showFeedback) {
+      showToast(`${t('toast_rescanned')} (${autoNavWalkCells.length.toLocaleString('en-US')})`);
+    }
+    syncAutoNavUI();
+    return getAutoNavStats();
+  }
+
+  function getAutoNavStats() {
+    return {
+      ready: autoNavReady,
+      groundMeshes: autoNavSnapshot?.ground?.length ?? 0,
+      zonesCount: autoNavSnapshot?.zones?.length ?? 0,
+      objectsCount: autoNavSnapshot?.objects?.length ?? 0,
+      walkCells: autoNavWalkCells.length,
+      scanMs: Math.round(autoNavScanMs),
+      activeRoute: autoNavActiveRoute,
+      waypointsCount: autoNavCurrentPath?.waypoints?.length ?? 0,
+      pathStatus: autoNavCurrentPath?.status ?? 'none',
+      pathLength: Number((autoNavCurrentPath?.totalLength ?? 0).toFixed(2)),
+      layers: { ...autoNavLayers },
+      gridStats: autoNavGrid?.statistics ?? null,
+    };
+  }
+
+  function clickAutoNavWorldPoint(x, y, z, { showFeedback = true } = {}) {
+    if (!autoNavReady || !autoNavGrid) return null;
+    const from = autoNavCurrentPath?.from || AUTONAV_ROUTES.cross_street.from;
+    return routeAutoNavPoints(from, { x, y, z }, { routeKey: 'custom', showFeedback });
+  }
+
+  function handleAutoNavCanvasClick(e) {
+    if (appMode !== 'autonav' || freeRoam || !autoNavReady || !autoNavGroundMeshes.length) return;
+    const rect = canvas.getBoundingClientRect();
+    _navNdc.x = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
+    _navNdc.y = -((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
+    _navRaycaster.setFromCamera(_navNdc, camera);
+    _navRaycaster.far = 260;
+    const hits = _navRaycaster.intersectObjects(autoNavGroundMeshes, false);
+    const floorY = autoNavSnapshot?.floor?.floorY ?? 0;
+    const hit = hits.find(h => h.point.y >= floorY - 0.6 && h.point.y <= floorY + 1.2) || hits[0];
+    if (!hit) {
+      showToast(t('toast_route_blocked'));
+      return;
+    }
+    clickAutoNavWorldPoint(hit.point.x, hit.point.y, hit.point.z, { showFeedback: true });
+  }
+
+  // =========================================================================
   // 3D Rubik's Cube Orbital World Assembly Rig
   // =========================================================================
   const orbitRigGroup = new Group();
   orbitRigGroup.name = 'freeblock_cube_orbit_rig';
   orbitRigGroup.position.set(0, 0, WORLD_CENTER_Z);
   orbitRigGroup.visible = false;
+  orbitRigGroup.userData.ciwNavigationExcluded = true;
   scene.add(orbitRigGroup);
 
   // 5 floating Rubik's-cube world modules arranged cleanly in a 3D constellation around the central street island.
@@ -1468,6 +2424,7 @@ async function main() {
 
     for (const st of slotLoader.getSlots()) {
       const holo = buildSlotHologram(st.spec);
+      holo.userData.ciwNavigationExcluded = true;
       holo.visible = true;
       st.anchor.add(holo);
       slotHolograms.set(st.slotId, holo);
@@ -1895,7 +2852,8 @@ async function main() {
     document.getElementById('roam-btn').setAttribute('aria-pressed', String(freeRoam));
     document.getElementById('slots-roam-btn').setAttribute('aria-pressed', String(freeRoam));
     document.getElementById('lighting-roam-btn')?.setAttribute('aria-pressed', String(freeRoam));
-    syncLightingUI();
+    document.getElementById('autonav-roam-btn')?.setAttribute('aria-pressed', String(freeRoam));
+    syncAllUI();
   }
 
   function applyCameraFor(modId) {
@@ -1989,6 +2947,7 @@ async function main() {
   // =========================================================================
   function syncAllUI() {
     syncDockVisibility();
+    syncAutoNavUI();
     syncLightingUI();
     if (slotsInitialized) {
       syncSlotsUI();
@@ -2112,12 +3071,25 @@ async function main() {
 
   function syncDockVisibility() {
     if (appMode === 'inspector') {
+      if (autoNavWorkbench) autoNavWorkbench.hidden = true;
       slotsWorkbench.hidden = true;
       if (lightingWorkbench) lightingWorkbench.hidden = true;
       if (dockReopenBtn) dockReopenBtn.hidden = true;
       return;
     }
+    if (appMode === 'autonav') {
+      slotsWorkbench.hidden = true;
+      if (lightingWorkbench) lightingWorkbench.hidden = true;
+      if (autoNavWorkbench) autoNavWorkbench.hidden = dockCollapsed;
+      if (dockReopenBtn) {
+        dockReopenBtn.hidden = !dockCollapsed;
+        const lbl = dockReopenBtn.querySelector('[data-i18n]');
+        if (lbl) lbl.textContent = t('mode_autonav');
+      }
+      return;
+    }
     if (appMode === 'lighting') {
+      if (autoNavWorkbench) autoNavWorkbench.hidden = true;
       slotsWorkbench.hidden = true;
       if (lightingWorkbench) lightingWorkbench.hidden = dockCollapsed;
       if (dockReopenBtn) {
@@ -2127,6 +3099,7 @@ async function main() {
       }
       return;
     }
+    if (autoNavWorkbench) autoNavWorkbench.hidden = true;
     if (lightingWorkbench) lightingWorkbench.hidden = true;
     slotsWorkbench.hidden = dockCollapsed;
     if (dockReopenBtn) {
@@ -2137,10 +3110,18 @@ async function main() {
   }
 
   async function setMode(nextMode, { startEmpty = false } = {}) {
-    appMode = nextMode === 'inspector' ? 'inspector' : nextMode === 'slots' ? 'slots' : 'lighting';
+    appMode =
+      nextMode === 'inspector'
+        ? 'inspector'
+        : nextMode === 'slots'
+          ? 'slots'
+          : nextMode === 'lighting'
+            ? 'lighting'
+            : 'autonav';
     document.body.dataset.mode = appMode;
     hideLightReticle();
     if (dropOverlay) dropOverlay.hidden = true;
+    if (toastEl) toastEl.hidden = true;
     document.activeElement?.blur?.();
 
     document.querySelectorAll('[data-mode-btn]').forEach(btn => {
@@ -2151,7 +3132,8 @@ async function main() {
     turntable = false;
     document.getElementById('turntable-btn').setAttribute('aria-pressed', 'false');
 
-    if (appMode === 'lighting') {
+    if (appMode === 'autonav') {
+      playDayCycle = false;
       cubeShowcaseActive = false;
       worldPivotGroup.rotation.y = 0;
       setDioramaMode(false);
@@ -2161,10 +3143,31 @@ async function main() {
       syncDockVisibility();
       slotLoader.rootGroup.visible = true;
       await initSlotsWorld({ startEmpty });
+      if (!autoNavReady || autoNavDirty) {
+        await scanAndBuildAutoNav({ animateScan: !autoNavReady && document.body.dataset.clean !== '1' });
+      }
+      autoNavGroup.visible = true;
+      syncXrayDimState();
+      applyAutoNavCamera(autoNavActiveCam, { instant: true });
+      controls.enabled = true;
+    } else if (appMode === 'lighting') {
+      autoNavGroup.visible = false;
+      cubeShowcaseActive = false;
+      worldPivotGroup.rotation.y = 0;
+      setDioramaMode(false);
+      dismissCubeOrbit({ instant: true });
+      syncXrayDimState();
+      inspectorGroup.visible = false;
+      inspectorToolbar.hidden = true;
+      syncDockVisibility();
+      slotLoader.rootGroup.visible = true;
+      await initSlotsWorld({ startEmpty });
       easeCameraTo(LIGHTING_HERO_CAMERA, { instant: true });
       controls.enabled = !dragLightEnabled;
     } else if (appMode === 'slots') {
+      autoNavGroup.visible = false;
       playDayCycle = false;
+      syncXrayDimState();
       inspectorGroup.visible = false;
       inspectorToolbar.hidden = true;
       syncDockVisibility();
@@ -2174,11 +3177,13 @@ async function main() {
       controls.enabled = true;
       focusOverview(true);
     } else {
+      autoNavGroup.visible = false;
       playDayCycle = false;
       cubeShowcaseActive = false;
       worldPivotGroup.rotation.y = 0;
       setDioramaMode(false);
       dismissCubeOrbit({ instant: true });
+      syncXrayDimState();
       slotLoader.rootGroup.visible = false;
       syncDockVisibility();
       inspectorToolbar.hidden = false;
@@ -2209,6 +3214,38 @@ async function main() {
       syncDockVisibility();
     });
   }
+  document.getElementById('autonav-collapse-btn')?.addEventListener('click', () => {
+    dockCollapsed = true;
+    syncDockVisibility();
+  });
+  document.getElementById('autonav-reset-cam-btn')?.addEventListener('click', () => {
+    applyAutoNavCamera('aerial', { instant: false });
+  });
+  document.getElementById('autonav-roam-btn')?.addEventListener('click', () => {
+    setFreeRoam(!freeRoam);
+  });
+  document.getElementById('btn-rescan-scene')?.addEventListener('click', () => {
+    void scanAndBuildAutoNav({ animateScan: true, showFeedback: true });
+  });
+  document.querySelectorAll('[data-nav-route]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      showAutoNavRoute(btn.dataset.navRoute);
+    });
+  });
+  document.querySelectorAll('[data-nav-layer]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const layer = btn.dataset.navLayer;
+      if (!layer || !Object.hasOwn(autoNavLayers, layer)) return;
+      autoNavLayers[layer] = !autoNavLayers[layer];
+      if (layer === 'xray') syncXrayDimState();
+      syncAutoNavUI();
+    });
+  });
+  document.querySelectorAll('[data-nav-cam]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      applyAutoNavCamera(btn.dataset.navCam, { instant: false });
+    });
+  });
   document.getElementById('lighting-collapse-btn')?.addEventListener('click', () => {
     dockCollapsed = true;
     syncDockVisibility();
@@ -2425,8 +3462,15 @@ async function main() {
     }
   }
 
+  let navClickOrigin = null;
+
   canvas.addEventListener('pointerdown', e => {
     cameraTween = null;
+    if (appMode === 'autonav' && !freeRoam && e.button === 0) {
+      navClickOrigin = { x: e.clientX, y: e.clientY };
+    } else {
+      navClickOrigin = null;
+    }
     if (appMode === 'lighting' && dragLightEnabled && !freeRoam && e.button === 0 && !e.altKey) {
       playDayCycle = false;
       draggingLight = true;
@@ -2452,11 +3496,18 @@ async function main() {
     roamPitch = Math.max(-1.2, Math.min(1.2, roamPitch - dy * 0.0035));
     camera.rotation.set(roamPitch, roamYaw, 0, 'YXZ');
   });
-  const stopDrag = () => {
+  const stopDrag = e => {
     draggingRoam = false;
     if (draggingLight) {
       hideLightReticle();
     }
+    if (navClickOrigin && e && e.type === 'pointerup' && appMode === 'autonav' && !freeRoam) {
+      const moved = Math.hypot(e.clientX - navClickOrigin.x, e.clientY - navClickOrigin.y);
+      if (moved < 6) {
+        handleAutoNavCanvasClick(e);
+      }
+    }
+    navClickOrigin = null;
   };
   canvas.addEventListener('pointerup', stopDrag);
   canvas.addEventListener('pointercancel', stopDrag);
@@ -2491,7 +3542,12 @@ async function main() {
   }
 
   function updateInteriorExposure() {
-    const inFullStreet = appMode === 'lighting' || appMode === 'slots' || activeModuleId === 'all_district';
+    if (appMode === 'autonav' && autoNavLayers.xray && !dioramaMode) {
+      atmosphere.setInteriorBlend({ envScale: 0.18, hemiScale: 0.22, exposureOffset: -0.46 });
+      return;
+    }
+    const inFullStreet =
+      appMode === 'autonav' || appMode === 'lighting' || appMode === 'slots' || activeModuleId === 'all_district';
     if (!inFullStreet) {
       atmosphere.setInteriorBlend({ envScale: 1.0, hemiScale: 1.0, exposureOffset: 0.0 });
       return;
@@ -2523,6 +3579,24 @@ async function main() {
       syncLightingUI();
     }
     atmosphere.update(dt, camera);
+
+    // 0. Update Day 4 Auto-Nav scan sweep animation, traveling orb & goal beacon pulse.
+    if (appMode === 'autonav' && autoNavReady) {
+      if (autoNavScanAnimActive) {
+        const nextReveal = Math.min(1, autoNavScanReveal + dt / Math.max(0.2, autoNavScanAnimDuration));
+        setAutoNavScanReveal(nextReveal);
+        if (nextReveal >= 1) autoNavScanAnimActive = false;
+      }
+      if (autoNavOrb && autoNavLayers.path && autoNavCurrentPath?.totalLength > 0.05) {
+        positionAutoNavOrbAt(autoNavOrb.dist + autoNavOrb.speed * dt);
+        const pulse = 1 + Math.sin(simTime * 6.0) * 0.14;
+        autoNavOrb.ring.scale.setScalar(pulse);
+      }
+      if (autoNavGoalRing && autoNavLayers.path) {
+        const gp = 1 + Math.sin(simTime * 4.4) * 0.16;
+        autoNavGoalRing.scale.setScalar(gp);
+      }
+    }
 
     // 1. Update Day 2 holograms, procedural easter eggs, orbital Rubik's pods, landing & exit animations, and pulse rings.
     if (appMode === 'slots' && slotsInitialized) {
@@ -2665,8 +3739,8 @@ async function main() {
 
   // Backwards-compatible Day 1 debug handle.
   window.__freeblock = {
-    version: '0.2.0',
-    stage: 'day03',
+    version: '0.3.0',
+    stage: 'day04',
     ready: true,
     backend,
     selectModule: async modId => {
@@ -2724,6 +3798,10 @@ async function main() {
         disposeModelAssets(pod.scenes ? [pod.group, ...pod.scenes] : pod.group);
       }
       orbitPods.clear();
+      disposeGroupChildren(navGridGroup);
+      disposeGroupChildren(navZonesGroup);
+      disposeGroupChildren(navPathGroup);
+      disposeGroupChildren(navSweepGroup);
       disposeModelAssets(dioramaPlinth);
       slotLoader.dispose();
       for (const entry of moduleCache.values()) disposeModelAssets(entry.scenes);
@@ -2787,12 +3865,41 @@ async function main() {
     getShareUrl: () => buildShareableLookUrl(),
   };
 
-  // Day 2 & Day 3 structured debug & automation handle.
+  // Day 2, Day 3 & Day 4 structured debug & automation handle.
   window.__freeblockDebug = {
-    version: '0.2.0',
+    version: '0.3.0',
     backend,
     loader: slotLoader,
     atmosphere: window.__freeblockAtmosphere,
+    autoNav: {
+      rescan: (opts = {}) => scanAndBuildAutoNav({ animateScan: Boolean(opts.animate), showFeedback: false }),
+      getStats: getAutoNavStats,
+      setLayers(patch = {}) {
+        if (typeof patch.grid === 'boolean') autoNavLayers.grid = patch.grid;
+        if (typeof patch.zones === 'boolean') autoNavLayers.zones = patch.zones;
+        if (typeof patch.path === 'boolean') autoNavLayers.path = patch.path;
+        if (typeof patch.xray === 'boolean') {
+          autoNavLayers.xray = patch.xray;
+          syncXrayDimState();
+        }
+        syncAutoNavUI();
+        return { ...autoNavLayers };
+      },
+      showRoute: routeKey => showAutoNavRoute(routeKey),
+      routeBetween: (from, to) => routeAutoNavPoints(from, to, { routeKey: 'custom', showFeedback: false }),
+      clickWorldPoint: (x, y, z) => clickAutoNavWorldPoint(x, y, z, { showFeedback: false }),
+      setScanReveal(progress) {
+        autoNavScanAnimActive = false;
+        setAutoNavScanReveal(progress);
+      },
+      setOrbProgress(norm) {
+        if (!autoNavCurrentPath?.totalLength) return;
+        const tVal = Math.max(0, Math.min(1, Number(norm)));
+        positionAutoNavOrbAt(tVal * autoNavCurrentPath.totalLength);
+      },
+      applyCamera: (presetKey, instant = true) => applyAutoNavCamera(presetKey, { instant }),
+      getCurrentPath: () => autoNavCurrentPath,
+    },
     getMode: () => appMode,
     setMode,
     getSlots: () => slotLoader.getSlots().map(s => ({
@@ -2864,4 +3971,4 @@ async function main() {
   });
 }
 
-main().catch(err => console.error('[FreeBlock Day 3] Init failed:', err));
+main().catch(err => console.error('[FreeBlock Day 4] Init failed:', err));

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>FreeBlock — Real-Time Lighting, Street Slots &amp; 3D Inspector</title>
+  <title>FreeBlock — Auto-Nav A* Scanner, Real-Time Lighting, Street Slots &amp; 3D Inspector</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -13,7 +13,7 @@
   <script defer src="https://unpkg.com/reicon/cdn/reicon.js"></script>
   <link rel="stylesheet" href="./style.css" />
 </head>
-<body data-mode="lighting">
+<body data-mode="autonav">
   <canvas id="viewport" aria-label="FreeBlock 3D Viewport"></canvas>
   <div id="light-drag-reticle" class="light-drag-reticle" hidden aria-hidden="true"></div>
 
@@ -30,7 +30,10 @@
       <strong class="brand-name">FreeBlock</strong>
 
       <div class="mode-switcher" role="tablist" aria-label="Workspace Mode">
-        <button id="mode-lighting-btn" type="button" role="tab" data-mode-btn="lighting" aria-selected="true" data-i18n="mode_lighting">
+        <button id="mode-autonav-btn" type="button" role="tab" data-mode-btn="autonav" aria-selected="true" data-i18n="mode_autonav">
+          Auto-Nav
+        </button>
+        <button id="mode-lighting-btn" type="button" role="tab" data-mode-btn="lighting" aria-selected="false" data-i18n="mode_lighting">
           Lighting
         </button>
         <button id="mode-slots-btn" type="button" role="tab" data-mode-btn="slots" aria-selected="false" data-i18n="mode_slots">
@@ -66,8 +69,81 @@
     <progress id="asset-progress" max="100" value="0"></progress>
   </div>
 
+  <!-- Day 4: Minimal Right Auto-Nav Scanner & A* Pathfinding Workbench -->
+  <aside id="autonav-workbench" class="slots-dock" aria-label="Auto-Nav Scanner & A* Pathfinding Workbench" data-hud>
+    <div class="dock-header">
+      <div class="dock-title-group">
+        <h1 class="dock-heading" data-i18n="autonav_title">Auto-Nav</h1>
+        <span id="autonav-status-badge" class="clock-readout">0.0 m</span>
+      </div>
+      <div class="dock-header-actions">
+        <button id="autonav-reset-cam-btn" type="button" class="icon-btn" title="Aerial View" aria-label="Aerial View">
+          <span class="icon-box" aria-hidden="true">
+            <re-icon icon="eye" weight="outline" size="18" stroke-width="1.5" decorative></re-icon>
+          </span>
+        </button>
+        <button id="autonav-roam-btn" type="button" class="icon-btn" aria-pressed="false" title="Free Roam (WASD)" aria-label="Free Roam (WASD)">
+          <span class="icon-box" aria-hidden="true">
+            <re-icon icon="walk" weight="outline" size="18" stroke-width="1.5" decorative></re-icon>
+          </span>
+        </button>
+        <button id="autonav-collapse-btn" type="button" class="icon-btn" title="Hide Panel" aria-label="Hide Panel">
+          <span class="icon-box" aria-hidden="true">
+            <re-icon icon="sidebar" weight="outline" size="18" stroke-width="1.5" decorative></re-icon>
+          </span>
+        </button>
+      </div>
+    </div>
+
+    <div class="dock-actions">
+      <button id="btn-rescan-scene" type="button" class="primary-btn">
+        <span class="icon-box" aria-hidden="true">
+          <re-icon icon="refresh" weight="outline" size="18" stroke-width="1.5" decorative></re-icon>
+        </span>
+        <span data-i18n="rescan_scene">Rescan Scene</span>
+      </button>
+      <p class="autonav-hint" data-i18n="click_to_route_hint">Click any walkable floor to compute a live A* route</p>
+    </div>
+
+    <dl class="autonav-metrics" aria-label="Scan Telemetry">
+      <div><dt data-i18n="nav_floors">Floors</dt><dd id="nav-stat-floors">—</dd></div>
+      <div><dt data-i18n="nav_zones">Zones</dt><dd id="nav-stat-zones">—</dd></div>
+      <div><dt data-i18n="nav_cells">Walk Cells</dt><dd id="nav-stat-cells">—</dd></div>
+      <div><dt data-i18n="nav_waypoints">A* Waypoints</dt><dd id="nav-stat-waypoints">—</dd></div>
+      <div><dt data-i18n="nav_scan_ms">Scan ms</dt><dd id="nav-stat-ms">—</dd></div>
+    </dl>
+
+    <div class="preset-section">
+      <div class="section-caption" data-i18n="nav_routes_label">Demo A* Routes</div>
+      <div class="autonav-route-list" role="group" aria-label="Demo A* Routes">
+        <button type="button" class="soft-btn" data-nav-route="cross_street" aria-pressed="true" data-i18n="route_cross">Cross Street</button>
+        <button type="button" class="soft-btn" data-nav-route="store_to_bank" aria-pressed="false" data-i18n="route_bank">Store → Bank</button>
+        <button type="button" class="soft-btn" data-nav-route="overpass_run" aria-pressed="false" data-i18n="route_overpass">Overpass Run</button>
+      </div>
+    </div>
+
+    <div class="preset-section">
+      <div class="section-caption" data-i18n="nav_layers_label">X-Ray Overlays</div>
+      <div class="preset-grid" role="group" aria-label="X-Ray Overlays">
+        <button id="toggle-nav-grid" type="button" class="soft-btn" data-nav-layer="grid" aria-pressed="true" data-i18n="layer_grid">Walk Grid</button>
+        <button id="toggle-nav-zones" type="button" class="soft-btn" data-nav-layer="zones" aria-pressed="true" data-i18n="layer_zones">Zones &amp; Obstacles</button>
+        <button id="toggle-nav-path" type="button" class="soft-btn" data-nav-layer="path" aria-pressed="true" data-i18n="layer_path">A* Path</button>
+        <button id="toggle-nav-xray" type="button" class="soft-btn" data-nav-layer="xray" aria-pressed="true" data-i18n="layer_xray">X-Ray Dim</button>
+      </div>
+    </div>
+
+    <div class="preset-section">
+      <div class="section-caption" data-i18n="nav_cameras_label">Camera Angles</div>
+      <div class="autonav-cam-row" role="group" aria-label="Auto-Nav Camera Angles">
+        <button type="button" class="soft-btn" data-nav-cam="aerial" aria-pressed="true" data-i18n="cam_aerial">Aerial</button>
+        <button type="button" class="soft-btn" data-nav-cam="shops" aria-pressed="false" data-i18n="cam_shops">Shops</button>
+        <button type="button" class="soft-btn" data-nav-cam="street" aria-pressed="false" data-i18n="cam_street">Street</button>
+      </div>
+    </div>
+  </aside>
+
   <!-- Day 3: Minimal Right Focused 4-Axis Lighting & Weather Workbench -->
-  <aside id="lighting-workbench" class="slots-dock" aria-label="Real-Time Lighting & Weather Workbench" data-hud>
+  <aside id="lighting-workbench" class="slots-dock" aria-label="Real-Time Lighting & Weather Workbench" data-hud hidden>
     <div class="dock-header">
       <div class="dock-title-group">
         <h1 class="dock-heading" data-i18n="lighting_title">Lighting</h1>
@@ -176,7 +252,7 @@
   </aside>
 
   <!-- Day 2: Minimal Right Workbench -->
-  <aside id="slots-workbench" class="slots-dock" aria-label="Street Slots Workbench" data-hud>
+  <aside id="slots-workbench" class="slots-dock" aria-label="Street Slots Workbench" data-hud hidden>
     <div class="dock-header">
       <h1 class="dock-heading" data-i18n="workbench_title">Street Slots</h1>
       <div class="dock-header-actions">
