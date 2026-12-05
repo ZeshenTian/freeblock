@@ -12,7 +12,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Three.js WebGPU](https://img.shields.io/badge/Three.js-WebGPU%20%2F%20WebGL2-black.svg)](#quick-start)
-[![Current Drop](https://img.shields.io/badge/Release-Day%204%20%C2%B7%20v0.3--auto--nav-brightgreen.svg)](#whats-new)
+[![Current Drop](https://img.shields.io/badge/Release-Day%205%20%C2%B7%20v0.3.5--walk--ghost-brightgreen.svg)](#whats-new)
 [![Live Workbench](https://img.shields.io/badge/%E2%9C%A8%20Play%20Live%20Workbench-GitHub%20Pages-0071e3.svg)](https://zeshentian.github.io/freeblock/)
 [![Watch Teaser](https://img.shields.io/badge/%E2%96%B6%20Watch%2020s%20Teaser-MP4-ff2e63.svg)](https://github.com/ZeshenTian/freeblock/releases/download/v0.1/freeblock-teaser-en.mp4)
 
@@ -23,7 +23,7 @@
 ## Quick Start
 
 > 🌐 **Try the Interactive Workbench right in your browser (no install needed):** **[https://zeshentian.github.io/freeblock/](https://zeshentian.github.io/freeblock/)**
-> Explore Day 4 natural human guide NPC & click-anywhere A* pathfinding (with optional Walk Grid / X-Ray overlays), Day 3 live rain-to-snow weather & flickering neon, Day 2 Lego street slots, and Day 1 3D asset inspector—deployed directly from `main` via GitHub Pages.
+> Explore Day 5 curb-tolerant Rapier3D physics walking, wall-collision hex shield FX & one-key Ghost Mode free-fly (plus live street guide NPC & click-anywhere A* pathfinding), Day 3 live rain-to-snow weather & flickering neon, Day 2 Lego street slots, and Day 1 3D asset inspector—deployed directly from `main` via GitHub Pages.
 
 ```bash
 git clone https://github.com/ZeshenTian/freeblock.git
@@ -33,7 +33,7 @@ npm run dev
 ```
 
 Then open the local URL printed in your terminal (default `localhost:4173`).
-Optional URL params: `?mode=autonav` (Day 4 auto-nav default), `?route=cross_street` / `store_to_bank` / `overpass_run`, `?mode=lighting` (Day 3 weather & lighting), `?preset=winter_snow` / `neon_blaze` / `full_moon` / `sunny_day` / `overcast_day`, `?mode=slots` (Day 2 Lego slots), `?mode=inspector` (Day 1 viewer), `?backend=webgl2` to test WebGL2 fallback, `?lang=zh` for Chinese UI, `?hud=0` for clean recording view.
+Optional URL params: `?mode=walk` (Day 5 Walk & Ghost default), `?ghost=1` (boot directly in Ghost Mode), `?demo=curb_walk` / `ghost_fly`, `?mode=lighting` (Day 3 weather & lighting), `?preset=winter_snow` / `neon_blaze` / `full_moon` / `sunny_day` / `overcast_day`, `?mode=slots` (Day 2 Lego slots), `?mode=inspector` (Day 1 viewer), `?backend=webgl2` to test WebGL2 fallback, `?lang=zh` for Chinese UI, `?hud=0` for clean recording view.
 
 ---
 
@@ -97,38 +97,36 @@ Optional URL params: `?mode=autonav` (Day 4 auto-nav default), `?route=cross_str
 
 ## What's New
 
-### Day 4 (`v0.3-auto-nav`) — Zero-Bake 3D Scene Scanner, A* Walk Grid, Natural Guide NPC & Reusable AI Skill
+### Day 5 (`v0.3.5` · M2 Finale) — Curb-Tolerant Rapier3D Physics Walking, Mesh BVH, One-Key Ghost Mode & Reusable AI Skill
 
-Branch: [`day4`](https://github.com/ZeshenTian/freeblock/tree/day4) · Details: [Day 4](docs/drops/day-04.md) · Tech Spec: [`docs/AUTO-NAV.md`](docs/AUTO-NAV.md) · AI Skill: [`skills/auto-nav-npc-pathfinding`](skills/auto-nav-npc-pathfinding/SKILL.md) · **MIT Code & World + Open-Licensed Guide NPC ([`ASSETS.md`](ASSETS.md)) · Zero API Keys Needed**
+Branch: [`day5`](https://github.com/ZeshenTian/freeblock/tree/day5) · Details: [Day 5](docs/drops/day-05.md) · Tech Spec: [`docs/MOVEMENT.md`](docs/MOVEMENT.md) · AI Skill: [`skills/physics-walk-ghost-mode`](skills/physics-walk-ghost-mode/SKILL.md) · **100% MIT Code & World · Zero API Keys Needed**
 
 <p align="center">
-  <img src="docs/media/day4-cover-16x9.jpg" alt="FreeBlock Day 4 — Natural Human Guide NPC, Zero-Bake 3D Scene Scanner & Live A* Pathfinding" width="100%" />
+  <img src="docs/media/day5-cover-16x9.jpg" alt="FreeBlock Day 5 — Curb-Tolerant Rapier3D Walking, Wall Shield FX & One-Key Ghost Mode Free-Fly" width="100%" />
 </p>
 
-1. **Live Interactive Guide NPC & Click-Anywhere Auto-Nav Workbench (Default Mode)**
-   - **Natural Sunlit Street Encounter**: Open the live demo and meet **Alex**, a natural motion-captured local guide standing on sunny Mercer Ave (*"Heading to First Reserve Bank? I'll take you there."*). Click **Yes, take me there** and watch him nod, turn, weave around mailboxes and trash bins, and walk you straight through the open bronze double doors into First Reserve Bank Lobby.
-   - **Click Anywhere on the Map**: After arriving (or anytime via **Click Anywhere (Aerial)**), click **any** walkable spot—inside 24/7 Store, Bank Lobby, Afterglow Bar, sidewalks, asphalt road across `0.16 m` curbs, or under the Overpass—and Alex computes a fresh smoothed A* route from his current position and walks right there.
-   - **Zero-Bake Spatial Scan (`< 200 ms`) & Optional Inspector Overlays**: Automatically discovers 75+ walkable ground meshes, 9 street/shop zones, 70+ obstacles, and 6,300+ walk cells with zero Blender navmesh baking. Toggle **Walk Grid** (radar scan wave), **Zones & Obstacles**, **A* Path**, or **X-Ray Dim** anytime—or hot-swap a custom `.glb` in **Slots** mode and hit **Rescan Scene**.
+1. **Live Interactive `Walk & Ghost` Physics Workbench (Default Mode · Closes Milestone 2)**
+   - **One-Key Ghost Mode (`G`)**: Press `G` (or click **Ghost Mode**) to trigger a 3D phase-shift shockwave and fly straight through walls and roofs with `WASD` + `E / Space` (up) + `Q / C` (down) + `[ / ]` 3 speed tiers (`Slow 3.5` / `Cruise 8.5` / `Fast 18.0 m/s`), volumetric speed streaks, and automatic safe-ground landing when you toggle back.
+   - **Curb-Tolerant Rapier3D Walking**: Walk smoothly across the `16 cm` sidewalk curb (`-0.16 m` asphalt ↔ `0.00 m` concrete) with zero snagging (`21 cm` step clearance + smooth eye-height damping) while solid walls, pillars, and counters block cleanly with a holographic hex-shield impact ripple and smooth axis-split wall sliding.
+   - **Built-In Tours + Live Guide NPC**: Run **Curb & Store Walk** or **Ghost Flight** in one click, or click **Alex** (or any walkable spot) to combine Day 4 A* auto-nav directly inside the unified Walk & Ghost workbench.
 
-2. **Reusable 10-Line L2 Auto-Nav + NPC Pathfinder Stack & AI Skill**
-   Drop [`client/world/`](client/world/) (`world-scanner.js`, `floor-detector.js`, `walk-grid.js`, `geometry.js`) and [`client/npc/npc-navigator.js`](client/npc/npc-navigator.js) into any Three.js scene with zero UI coupling—or hand [`skills/auto-nav-npc-pathfinding/SKILL.md`](skills/auto-nav-npc-pathfinding/SKILL.md) to your coding agent (full spec in [`docs/AUTO-NAV.md`](docs/AUTO-NAV.md)):
+2. **Reusable 10-Line Dual-World Rapier3D Walking + Ghost Mode Stack & AI Skill**
+   Drop [`client/world/mercer/walking.js`](client/world/mercer/walking.js), [`client/world/collider-bvh.js`](client/world/collider-bvh.js), and [`client/world/ghost-mode.js`](client/world/ghost-mode.js) into any Three.js scene with zero UI coupling—or hand [`skills/physics-walk-ghost-mode/SKILL.md`](skills/physics-walk-ghost-mode/SKILL.md) to your coding agent (full spec in [`docs/MOVEMENT.md`](docs/MOVEMENT.md)):
 
    ```js
-   import { scanWorld } from './client/world/world-scanner.js';
-   import { createWalkGrid } from './client/world/walk-grid.js';
-   import { createNpcNavigator } from './client/npc/npc-navigator.js';
+   import { createWalking } from './client/world/mercer/walking.js';
+   import { createGhostModeController } from './client/world/ghost-mode.js';
 
-   const snapshot = scanWorld(scene, { discoveryStart: { x: -6.5, y: 1.6, z: -6.0 } });
-   const grid = createWalkGrid(snapshot.ground, queries, {
-     gridCellSize: 0.45, npcRadius: 0.35, npcHeight: 1.82,
-     walkBounds: { minX: -18, maxX: 18, minZ: -34, maxZ: 10 },
-   });
-   const guide = createNpcNavigator({ grid, parent: scene, modelUrl, mocapUrl });
-   await guide.load();
-   guide.moveTo({ x: -11.6, y: 0, z: -12.0 }); // call guide.update(dt) in render loop
+   const walking = await createWalking({ root: worldRoot, modules });
+   const ghost = createGhostModeController({ camera, canvas, toggleCode: 'KeyG' });
+
+   // In your render loop: smooth 16cm curb stepping + solid wall collision
+   const floorY = walking.floorAt(x, z);
+   const blocked = walking.blocks({ x, y: floorY, z }, 0.28, 1.68);
+   ghost.step(dt); // press G anytime to fly through walls & roofs
    ```
 
-> Looking for earlier drops ([Day 3](docs/drops/day-03.md) 4-Axis Weather/Lighting & `atmosphere-controller.js`, [Day 2](docs/drops/day-02.md) Lego Street Slots & `slot-loader.js`, or [Day 1](docs/drops/day-01.md) MIT `.glb` assets & `web-3d-world` Skill)? Browse every drop in the [30-Day Open-Source Roadmap](#30-day-open-source-roadmap) below.
+> Looking for earlier drops ([Day 4](docs/drops/day-04.md) Auto-Nav & Guide NPC, [Day 3](docs/drops/day-03.md) 4-Axis Weather/Lighting, [Day 2](docs/drops/day-02.md) Lego Street Slots, or [Day 1](docs/drops/day-01.md) MIT `.glb` assets & `web-3d-world` Skill)? Browse every drop in the [30-Day Open-Source Roadmap](#30-day-open-source-roadmap) below.
 
 ---
 
@@ -153,7 +151,7 @@ Every drop lands on its own branch (`day1`, `day2`, ...) with a dedicated page, 
 | **Day 2** | ✅ Live | Modular Lego street slots workbench, standalone `slot-loader.js`, procedural Easter Eggs & custom `.glb` auto-fit | [Day 2](docs/drops/day-02.md) | [`day2`](https://github.com/ZeshenTian/freeblock/tree/day2) |
 | **Day 3** | ✅ Live | 4-axis real-time weather (rain→snow) & lighting workbench, standalone `atmosphere-controller.js`, JSON recipes & `webgpu-atmosphere-weather` AI Skill | [Day 3](docs/drops/day-03.md) | [`day3`](https://github.com/ZeshenTian/freeblock/tree/day3) |
 | **Day 4** | ✅ Live | Zero-bake 3D floor/obstacle scanner, A* walk grid, natural guide NPC (`npc-navigator.js`), click-anywhere workbench & `auto-nav-npc-pathfinding` AI Skill | [Day 4](docs/drops/day-04.md) | [`day4`](https://github.com/ZeshenTian/freeblock/tree/day4) |
-| **Day 5** | 🔜 Coming Soon | Curb-tolerant physics walking & one-key Ghost Mode free-fly camera | — | — |
+| **Day 5** | ✅ Live | Curb-tolerant Rapier3D physics walking (`walking.js`), `three-mesh-bvh` collider proxy, one-key Ghost Mode free-fly (`ghost-mode.js`) & `physics-walk-ghost-mode` AI Skill | [Day 5](docs/drops/day-05.md) | [`day5`](https://github.com/ZeshenTian/freeblock/tree/day5) |
 | **Day 6** | 🔜 Coming Soon | Markerless 3D affordance detector (seats & 8-direction approach anchors) | — | — |
 | **Day 7** | 🔜 Coming Soon | Custom interactive fixture registry & 14 built-in street props | — | — |
 | **Day 8** | 🔜 Coming Soon | Drivable player vehicle, multi-lane street traffic AI, headlights & horn | — | — |
@@ -192,4 +190,4 @@ Every drop lands on its own branch (`day1`, `day2`, ...) with a dedicated page, 
 
 ## License
 
-All original code, documentation, skills, and world `.glb` assets in Day 1 – Day 4 (`v0.3.0`) are released under the [MIT License](LICENSE); the open-licensed Day 4 guide NPC & motion-capture clip library (CC0 / CC BY / CMU) are credited in [ASSETS.md](ASSETS.md). See [docs/SLOTS.md](docs/SLOTS.md), [docs/ATMOSPHERE.md](docs/ATMOSPHERE.md), and [docs/AUTO-NAV.md](docs/AUTO-NAV.md) for the slot, atmosphere & auto-nav specifications.
+All original code, documentation, skills, and world `.glb` assets in Day 1 – Day 5 (`v0.3.5`) are released under the [MIT License](LICENSE); open-licensed NPC & motion-capture assets (CC0 / CC BY / CMU) are credited in [ASSETS.md](ASSETS.md). See [docs/SLOTS.md](docs/SLOTS.md), [docs/ATMOSPHERE.md](docs/ATMOSPHERE.md), [docs/AUTO-NAV.md](docs/AUTO-NAV.md), and [docs/MOVEMENT.md](docs/MOVEMENT.md) for full specifications.
