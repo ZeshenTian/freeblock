@@ -1,7 +1,7 @@
 {
   "name": "freeblock",
-  "version": "0.1.0",
-  "description": "FreeBlock v0.1 — MIT 3D Street Block & 3 Walk-In Interiors + WebGPU Viewer & web-3d-world Skill",
+  "version": "0.3.0",
+  "description": "FreeBlock v0.3 — Auto-Nav Scene Scanner & A* Walk Grid, 4-Axis Weather & Lighting, Modular Lego Street Slots & MIT 3D Assets",
   "type": "module",
   "license": "MIT",
   "engines": {
