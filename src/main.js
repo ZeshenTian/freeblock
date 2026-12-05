@@ -7,7 +7,6 @@ import {
   BoxGeometry,
   BufferGeometry,
   CanvasTexture,
-  CapsuleGeometry,
   CircleGeometry,
   Color,
   CurvePath,
@@ -38,7 +37,6 @@ import {
   Scene,
   SphereGeometry,
   SRGBColorSpace,
-  TorusGeometry,
   Triangle,
   TubeGeometry,
   Vector2,
@@ -59,6 +57,7 @@ import { EASTER_EGG_CATALOG } from '../client/world/procedural-easter-eggs.js';
 import { AtmosphereController, ATMOSPHERE_PRESETS } from '../client/world/atmosphere-controller.js';
 import { scanWorld } from '../client/world/world-scanner.js';
 import { createWalkGrid } from '../client/world/walk-grid.js';
+import { LocomotionMixer, loadStreetMocap } from '../client/npc/locomotion-mixer.js';
 import slotsManifest from '../client/world/mercer/assets/street-slots.json' with { type: 'json' };
 
 const MODULE_CATALOG = {
@@ -113,11 +112,21 @@ const LIGHTING_HERO_CAMERA = {
 
 const AUTONAV_WALK_BOUNDS = { minX: -18, maxX: 18, minZ: -34, maxZ: 10 };
 const AUTONAV_CELL_SIZE = 0.45;
+const AUTONAV_NPC_MODEL_URL = './worlds/assets/mercer/npc/office.glb';
+const AUTONAV_NPC_MOCAP_URL = './worlds/assets/mercer/npc/street-mocap.glb';
+
+// Natural eye-level encounter on sunny Mercer Street outside 24/7 Store with First Reserve Bank down the block.
+const AUTONAV_ENCOUNTER = {
+  npcPos: { x: -6.9, y: 0, z: -2.6 },
+  npcYaw: 0.34,
+  camera: { pos: [-5.75, 1.52, 0.35], target: [-6.9, 1.24, -2.6], fov: 44 },
+  cameraPortrait: { pos: [-5.45, 1.54, 0.95], target: [-6.9, 1.18, -2.6], fov: 50 },
+};
 
 const AUTONAV_CAMERAS = {
   aerial: { pos: [0.8, 17.8, 22.5], target: [0.0, 2.0, -14.2], fov: 46 },
   shops: { pos: [5.6, 7.2, -5.2], target: [-10.8, 1.3, -7.4], fov: 48 },
-  street: { pos: [-0.3, 4.9, 12.6], target: [0.0, 1.6, -18.0], fov: 48 },
+  street: { pos: [-5.75, 1.52, 0.35], target: [-6.9, 1.24, -2.6], fov: 44 },
 };
 
 const AUTONAV_ROUTES = {
@@ -189,7 +198,7 @@ const I18N = {
     mode_inspector: 'Inspector',
     autonav_title: 'Auto-Nav',
     rescan_scene: 'Rescan Scene',
-    click_to_route_hint: 'Click any walkable floor to walk there, or let Guide Bot lead you',
+    click_to_route_hint: 'Click any walkable floor to walk there, or ask the local guide',
     nav_floors: 'Floors',
     nav_zones: 'Zones',
     nav_cells: 'Walk Cells',
@@ -205,7 +214,7 @@ const I18N = {
     route_cross: 'Cross Street',
     route_bank: 'Store → Bank',
     route_overpass: 'Overpass Run',
-    nav_layers_label: 'X-Ray Overlays',
+    nav_layers_label: 'Navigation Overlays',
     layer_grid: 'Walk Grid',
     layer_zones: 'Zones & Obstacles',
     layer_path: 'A* Path',
@@ -214,10 +223,21 @@ const I18N = {
     cam_aerial: 'Aerial',
     cam_shops: 'Shops',
     cam_street: 'Street',
+    npc_speaker: 'Alex · Local Guide',
+    npc_offer_bank: 'Heading to First Reserve Bank? I\'ll take you there.',
+    npc_offer_store: 'Looking for the 24/7 Store? Follow me.',
+    npc_offer_bar: 'Want to check out Afterglow Bar? I\'ll walk you over.',
+    npc_offer_overpass: 'Heading up to the Overpass? I\'ll lead the way.',
+    npc_arrived_bank: 'Here we are — First Reserve Bank.',
+    npc_arrived_store: 'Here we are — the 24/7 Store.',
+    npc_arrived_bar: 'Here we are — Afterglow Bar.',
+    npc_arrived_overpass: 'Here we are — Mercer Overpass.',
+    npc_yes: 'Yes, take me there',
+    npc_no: 'Not now',
     toast_rescanned: 'Rescanned scene & rebuilt A* walk grid',
-    toast_route_ok: 'Guide Bot routing live',
+    toast_route_ok: 'Pathfinding live',
     toast_route_blocked: 'Target is blocked — pick a walkable floor cell',
-    toast_guide_leading: 'Guide Bot leading to',
+    toast_guide_leading: 'Alex is leading you to',
     toast_guide_arrived: 'Arrived at destination',
     lighting_title: 'Lighting',
     drag_light_on: 'Drag Canvas to Adjust',
@@ -291,13 +311,13 @@ const I18N = {
     mode_inspector: '检视',
     autonav_title: '自动寻路',
     rescan_scene: '一键重新扫描',
-    click_to_route_hint: '点击任意地面指挥小人走过去，或点下方让小人带你去',
+    click_to_route_hint: '点击任意地面让向导走过去，或让街区向导直接带路',
     nav_floors: '地面网格',
     nav_zones: '识别区域',
     nav_cells: '可行走格',
     nav_waypoints: 'A* 路点',
     nav_scan_ms: '扫描耗时',
-    nav_guide_label: '带我去（小人带路）',
+    nav_guide_label: '带我去（向导带路）',
     guide_store: '24/7 便利店',
     guide_bank: '银行大堂',
     guide_bar: '余晖酒馆',
@@ -307,7 +327,7 @@ const I18N = {
     route_cross: '跨街寻路',
     route_bank: '便利店→银行',
     route_overpass: '北行高架桥',
-    nav_layers_label: '3D 透视叠层',
+    nav_layers_label: '寻路可视化叠层',
     layer_grid: '寻路网格',
     layer_zones: '区域与障碍',
     layer_path: 'A* 路径',
@@ -315,11 +335,22 @@ const I18N = {
     nav_cameras_label: '观察机位',
     cam_aerial: '全景俯拍',
     cam_shops: '店铺门洞',
-    cam_street: '低空长街',
+    cam_street: '街头对话',
+    npc_speaker: '江远 · 街区向导',
+    npc_offer_bank: '要去第一储备银行吗？我带你过去。',
+    npc_offer_store: '要找 24/7 便利店吗？跟我来。',
+    npc_offer_bar: '想去余晖酒馆看看吗？我带你过去。',
+    npc_offer_overpass: '要去高架桥那边吗？我带路。',
+    npc_arrived_bank: '到了，这就是第一储备银行。',
+    npc_arrived_store: '到了，24/7 便利店就在这儿。',
+    npc_arrived_bar: '到了，余晖酒馆就在眼前。',
+    npc_arrived_overpass: '到了，前面就是高架桥。',
+    npc_yes: '好的，带我去',
+    npc_no: '先不用',
     toast_rescanned: '已重新扫描场景并重建 A* 行走网格',
-    toast_route_ok: '发光小人已重新规划 A* 绕障路线',
-    toast_route_blocked: '该位置存在障碍或不可行走，请点击网格区域',
-    toast_guide_leading: '向导小人正带你前往',
+    toast_route_ok: '已实时重新规划 A* 绕障路线',
+    toast_route_blocked: '该位置存在障碍或不可行走，请点击可行走地面',
+    toast_guide_leading: '江远正带你前往',
     toast_guide_arrived: '已到达目的地',
     lighting_title: '实时光影',
     drag_light_on: '拖动画面调节',
@@ -1114,10 +1145,10 @@ async function main() {
   autoNavGroup.add(navGridGroup, navZonesGroup, navPathGroup, navBotGroup, navRippleGroup, navSweepGroup);
 
   const autoNavLayers = {
-    grid: true,
-    zones: true,
+    grid: false,
+    zones: false,
     path: true,
-    xray: true,
+    xray: false,
   };
   let autoNavReady = false;
   let autoNavSnapshot = null;
@@ -1129,11 +1160,12 @@ async function main() {
   let autoNavScanMs = 0;
   let autoNavActiveRoute = requestedRoute && AUTONAV_ROUTES[requestedRoute] ? requestedRoute : 'cross_street';
   let autoNavActiveGuide = null; // 'store' | 'bank' | 'bar' | 'overpass' | null
-  let autoNavActiveCam = 'aerial';
+  let autoNavActiveCam = requestedRoute ? 'aerial' : 'street';
   let autoNavFollowGuide = false;
   let autoNavBotVisible = true;
   let autoNavCurrentPath = null; // { routeKey, status, waypoints, segments, totalLength, from, to, loop }
-  let autoNavBot = null; // Procedural minimal glowing guide bot
+  let autoNavBot = null; // Natural human guide NPC with LocomotionMixer mocap
+  let autoNavNpcLoadingPromise = null;
   let autoNavGoalRing = null;
   const activeNavRipples = [];
   let autoNavScanReveal = 1.0;
@@ -1142,9 +1174,23 @@ async function main() {
   let autoNavSweepMesh = null;
   let followCamYaw = 0;
   let followCamInitialized = false;
-  let followCamBackDist = 3.4;
-  let followCamHeight = 2.15;
-  let followCamSideOffset = 0.38;
+  let followCamBackDist = 2.65;
+  let followCamHeight = 1.66;
+  let followCamSideOffset = 0.24;
+
+  // Natural NPC dialogue prompt state ('hidden' | 'offer' | 'arrived')
+  const npcPromptEl = document.getElementById('npc-guide-prompt');
+  const npcPromptSpeakerEl = document.getElementById('npc-prompt-speaker');
+  const npcPromptTextEl = document.getElementById('npc-prompt-text');
+  const npcPromptActionsEl = document.getElementById('npc-prompt-actions');
+  const npcPromptYesBtn = document.getElementById('npc-prompt-yes');
+  const npcPromptNoBtn = document.getElementById('npc-prompt-no');
+  const demoCursorEl = document.getElementById('demo-cursor');
+  const npcPromptState = {
+    mode: 'hidden', // 'hidden' | 'offer' | 'arrived'
+    destKey: 'bank',
+    autoHideTimer: 0,
+  };
 
   const _navDummy = new Object3D();
   const _navColor = new Color();
@@ -1623,171 +1669,226 @@ async function main() {
     if (autoNavBot) return autoNavBot;
 
     const root = new Group();
-    root.name = 'autonav_guide_bot';
+    root.name = 'autonav_guide_npc';
     root.userData.__ignoreStats = true;
     root.userData.ciwNavigationExcluded = true;
-
-    const bodyWhiteMat = new MeshBasicMaterial({ color: 0xf8fafc, toneMapped: false });
-    const limbIceMat = new MeshBasicMaterial({ color: 0xe0f2fe, toneMapped: false });
-    const cyanGlowMat = new MeshBasicMaterial({ color: 0x38f8e8, toneMapped: false });
-    const goldTipMat = new MeshBasicMaterial({ color: 0xfef08a, toneMapped: false });
-    const darkVisorShellMat = new MeshBasicMaterial({ color: 0x0b172a, toneMapped: false });
-
-    // Glowing foot halo + soft outer ring at ground plane (cleanly clears 0.16m curbs).
-    const footRing = new Mesh(
-      new RingGeometry(0.28, 0.44, 32),
-      new MeshBasicMaterial({
-        color: 0x38f8e8,
-        transparent: true,
-        opacity: 0.92,
-        side: DoubleSide,
-        blending: AdditiveBlending,
-        depthWrite: false,
-        toneMapped: false,
-      }),
-    );
-    footRing.rotation.x = -Math.PI / 2;
-    footRing.position.y = 0.045;
-    footRing.renderOrder = 6;
-
-    const footAura = new Mesh(
-      new RingGeometry(0.46, 0.70, 32),
-      new MeshBasicMaterial({
-        color: 0x38f8e8,
-        transparent: true,
-        opacity: 0.34,
-        side: DoubleSide,
-        blending: AdditiveBlending,
-        depthWrite: false,
-        toneMapped: false,
-      }),
-    );
-    footAura.rotation.x = -Math.PI / 2;
-    footAura.position.y = 0.035;
-    footAura.renderOrder = 5;
-    root.add(footRing, footAura);
-
-    // Body rig pivoted at hip level (y = 0.72m; total height ~1.67m, cleanly clearing shop doors).
-    const bodyPivot = new Group();
-    bodyPivot.position.y = 0.72;
-    root.add(bodyPivot);
-
-    const torso = new Mesh(new CapsuleGeometry(0.18, 0.34, 8, 16), bodyWhiteMat);
-    torso.position.y = 0.30;
-    torso.renderOrder = 7;
-    bodyPivot.add(torso);
-
-    const chestBar = new Mesh(new BoxGeometry(0.20, 0.065, 0.06), cyanGlowMat);
-    chestBar.position.set(0, 0.37, 0.16);
-    chestBar.renderOrder = 8;
-    bodyPivot.add(chestBar);
-
-    // Sleek dark contrast backpack + luminous cyan spine bar so 3rd-person follow cam reads clearly from behind.
-    const backPack = new Mesh(new BoxGeometry(0.20, 0.26, 0.09), darkVisorShellMat);
-    backPack.position.set(0, 0.32, -0.165);
-    backPack.renderOrder = 7;
-    const backSpine = new Mesh(new BoxGeometry(0.075, 0.20, 0.04), new MeshBasicMaterial({ color: 0x67f8ff, toneMapped: false }));
-    backSpine.position.set(0, 0.32, -0.21);
-    backSpine.renderOrder = 8;
-    const collarRing = new Mesh(new TorusGeometry(0.155, 0.024, 8, 24), cyanGlowMat);
-    collarRing.rotation.x = Math.PI / 2;
-    collarRing.position.y = 0.56;
-    collarRing.renderOrder = 8;
-    bodyPivot.add(backPack, backSpine, collarRing);
-
-    // Subtle additive cyan torso aura so the bot remains unmistakable even from high aerial view.
-    const torsoAura = new Mesh(
-      new SphereGeometry(0.36, 14, 12),
-      new MeshBasicMaterial({
-        color: 0x38f8e8,
-        transparent: true,
-        opacity: 0.07,
-        blending: AdditiveBlending,
-        depthWrite: false,
-        toneMapped: false,
-      }),
-    );
-    torsoAura.position.y = 0.42;
-    torsoAura.renderOrder = 6;
-    bodyPivot.add(torsoAura);
-
-    // Head + contrasting visor housing + blazing cyan visor slit + golden beacon tip.
-    const headGroup = new Group();
-    headGroup.position.y = 0.72;
-    const cranium = new Mesh(new SphereGeometry(0.175, 18, 14), bodyWhiteMat);
-    cranium.renderOrder = 7;
-    const visorShell = new Mesh(new BoxGeometry(0.28, 0.115, 0.10), darkVisorShellMat);
-    visorShell.position.set(0, 0.01, 0.12);
-    visorShell.renderOrder = 7;
-    const visorGlow = new Mesh(new BoxGeometry(0.24, 0.062, 0.04), cyanGlowMat);
-    visorGlow.position.set(0, 0.01, 0.165);
-    visorGlow.renderOrder = 8;
-    const antennaStem = new Mesh(new CylinderGeometry(0.014, 0.014, 0.06, 8), cyanGlowMat);
-    antennaStem.position.set(0, 0.20, 0);
-    antennaStem.renderOrder = 7;
-    const antennaTip = new Mesh(new SphereGeometry(0.042, 10, 8), goldTipMat);
-    antennaTip.position.set(0, 0.24, 0);
-    antennaTip.renderOrder = 8;
-    headGroup.add(cranium, visorShell, visorGlow, antennaStem, antennaTip);
-    bodyPivot.add(headGroup);
-
-    // Swinging arms pivoted at shoulders.
-    const makeArm = side => {
-      const pivot = new Group();
-      pivot.position.set(side * 0.255, 0.45, 0);
-      const upper = new Mesh(new CapsuleGeometry(0.054, 0.28, 6, 12), limbIceMat);
-      upper.position.y = -0.18;
-      upper.renderOrder = 7;
-      const hand = new Mesh(new SphereGeometry(0.062, 10, 8), cyanGlowMat);
-      hand.position.y = -0.35;
-      hand.renderOrder = 8;
-      pivot.add(upper, hand);
-      bodyPivot.add(pivot);
-      return pivot;
-    };
-    const leftArm = makeArm(-1);
-    const rightArm = makeArm(1);
-
-    // Swinging legs pivoted at hips (foot sole rests at world y ≈ 0.03m, zero floor clipping).
-    const makeLeg = side => {
-      const pivot = new Group();
-      pivot.position.set(side * 0.105, 0.0, 0);
-      const leg = new Mesh(new CapsuleGeometry(0.065, 0.40, 6, 12), limbIceMat);
-      leg.position.y = -0.30;
-      leg.renderOrder = 7;
-      const foot = new Mesh(new BoxGeometry(0.125, 0.085, 0.21), cyanGlowMat);
-      foot.position.set(0, -0.64, 0.03);
-      foot.renderOrder = 8;
-      pivot.add(leg, foot);
-      bodyPivot.add(pivot);
-      return pivot;
-    };
-    const leftLeg = makeLeg(-1);
-    const rightLeg = makeLeg(1);
-
     navBotGroup.add(root);
 
     autoNavBot = {
       root,
-      bodyPivot,
-      headGroup,
-      leftArm,
-      rightArm,
-      leftLeg,
-      rightLeg,
-      footRing,
-      footAura,
+      modelRoot: null,
+      locomotion: null,
+      loaded: false,
       dist: 0,
       speed: 0,
-      targetSpeed: 3.9,
-      yaw: 0,
-      targetYaw: 0,
-      walkPhase: 0,
+      targetSpeed: 1.85,
+      yaw: AUTONAV_ENCOUNTER.npcYaw,
+      targetYaw: AUTONAV_ENCOUNTER.npcYaw,
       moving: false,
       arrived: false,
-      baseHipY: 0.72,
+      behavior: 'idle', // 'idle' | 'prompt' | 'nodding' | 'walking' | 'arrived'
+      nodTimer: 0,
+      pendingRoute: null,
+      postureMood: 'calm',
+      pendingGesture: null,
     };
     return autoNavBot;
+  }
+
+  async function ensureAutoNavHumanNpc() {
+    const bot = ensureAutoNavGuideBot();
+    if (bot.loaded) return bot;
+    if (autoNavNpcLoadingPromise) return autoNavNpcLoadingPromise;
+
+    autoNavNpcLoadingPromise = (async () => {
+      const [gltf, mocapLib] = await Promise.all([
+        loader.loadAsync(AUTONAV_NPC_MODEL_URL),
+        loadStreetMocap(AUTONAV_NPC_MOCAP_URL),
+      ]);
+
+      const modelRoot = gltf.scene;
+      modelRoot.name = 'autonav_npc_office';
+      const skeletonSet = new Set();
+      modelRoot.traverse(node => {
+        node.userData.__ignoreStats = true;
+        node.userData.ciwNavigationExcluded = true;
+        // Hide hand-held briefcase prop so gestures and walking arms stay completely natural.
+        if (/briefcase|公文包/i.test(node.name || '')) {
+          node.visible = false;
+        }
+        if (node.isMesh) {
+          node.castShadow = true;
+          node.receiveShadow = true;
+          if (node.isSkinnedMesh) {
+            node.frustumCulled = false;
+            if (node.skeleton) skeletonSet.add(node.skeleton);
+          }
+        }
+      });
+
+      bot.root.add(modelRoot);
+      bot.root.updateMatrixWorld(true);
+
+      const locomotion = new LocomotionMixer(gltf, mocapLib, { groundY: bot.root.position.y });
+      // Pre-warm natural mocap clips so first transition has zero frame hitch.
+      for (const clipName of ['idle_neutral', 'walk', 'walk_brisk']) {
+        try { locomotion.play(clipName, 0, false); } catch { /* ignore */ }
+      }
+      locomotion.play('idle_neutral', 0, false);
+      locomotion.update(1 / 60, null, { ik: true, posture: { mood: 'happy', moving: false } });
+
+      bot.modelRoot = modelRoot;
+      bot.skeletons = [...skeletonSet];
+      bot.locomotion = locomotion;
+      bot.loaded = true;
+      for (const skel of bot.skeletons) skel.update();
+      applyAutoNavNpcAnimState(bot);
+      return bot;
+    })().catch(err => {
+      console.error('[FreeBlock Day 4] Failed to load human guide NPC:', err);
+      autoNavNpcLoadingPromise = null;
+      return bot;
+    });
+
+    return autoNavNpcLoadingPromise;
+  }
+
+  function applyAutoNavNpcAnimState(bot) {
+    if (!bot?.locomotion) return;
+    if (bot.behavior === 'prompt') {
+      bot.locomotion.speed = 0;
+      bot.locomotion.play('idle_neutral', 0.22, false);
+      bot.locomotion.play('wave_greet', 0.28, true);
+      bot.postureMood = 'happy';
+    } else if (bot.behavior === 'nodding') {
+      bot.locomotion.speed = 0;
+      bot.locomotion.play('idle_neutral', 0.15, false);
+      bot.locomotion.play('nod_agree', 0.14, true);
+      bot.postureMood = 'happy';
+    } else if (bot.behavior === 'walking') {
+      bot.locomotion.play(null, 0.22, true);
+      const clip = bot.targetSpeed >= 1.25 ? 'walk_brisk' : 'walk';
+      bot.locomotion.play(clip, 0.22, false);
+      bot.locomotion.speed = Math.max(0.5, bot.speed);
+      bot.postureMood = 'calm';
+    } else if (bot.behavior === 'arrived') {
+      bot.locomotion.speed = 0;
+      bot.locomotion.play('idle_neutral', 0.28, false);
+      bot.locomotion.play('nod_agree', 0.22, true);
+      bot.postureMood = 'happy';
+    } else {
+      bot.locomotion.speed = 0;
+      bot.locomotion.play(null, 0.25, true);
+      bot.locomotion.play('idle_neutral', 0.25, false);
+      bot.postureMood = 'calm';
+    }
+  }
+
+  function syncNpcPromptUI() {
+    if (!npcPromptEl) return;
+    const shouldShow = appMode === 'autonav' && npcPromptState.mode !== 'hidden';
+    npcPromptEl.hidden = !shouldShow;
+    if (!shouldShow) return;
+
+    const destKey = AUTONAV_DESTINATIONS[npcPromptState.destKey] ? npcPromptState.destKey : 'bank';
+    if (npcPromptSpeakerEl) npcPromptSpeakerEl.textContent = t('npc_speaker');
+    if (npcPromptYesBtn) npcPromptYesBtn.textContent = t('npc_yes');
+    if (npcPromptNoBtn) npcPromptNoBtn.textContent = t('npc_no');
+
+    if (npcPromptState.mode === 'offer') {
+      if (npcPromptTextEl) npcPromptTextEl.textContent = t(`npc_offer_${destKey}`);
+      if (npcPromptActionsEl) npcPromptActionsEl.hidden = false;
+    } else if (npcPromptState.mode === 'arrived') {
+      if (npcPromptTextEl) npcPromptTextEl.textContent = t(`npc_arrived_${destKey}`);
+      if (npcPromptActionsEl) npcPromptActionsEl.hidden = true;
+    }
+  }
+
+  function hideNpcPrompt() {
+    npcPromptState.mode = 'hidden';
+    npcPromptState.autoHideTimer = 0;
+    npcPromptYesBtn?.classList.remove('is-clicking');
+    syncNpcPromptUI();
+  }
+
+  function showNpcGuideOffer(destKey = 'bank', { instantCamera = false, repositionNpc = true } = {}) {
+    const key = AUTONAV_DESTINATIONS[destKey] ? destKey : 'bank';
+    const bot = ensureAutoNavGuideBot();
+    autoNavFollowGuide = false;
+    autoNavActiveGuide = null;
+    autoNavActiveCam = 'street';
+    autoNavCurrentPath = null;
+    disposeGroupChildren(navPathGroup);
+    autoNavGoalRing = null;
+
+    if (repositionNpc) {
+      const anchor = resolveWalkableAnchor(AUTONAV_ENCOUNTER.npcPos) || AUTONAV_ENCOUNTER.npcPos;
+      bot.root.position.set(anchor.x, anchor.y, anchor.z);
+      bot.yaw = AUTONAV_ENCOUNTER.npcYaw;
+      bot.targetYaw = AUTONAV_ENCOUNTER.npcYaw;
+      bot.root.rotation.y = bot.yaw;
+      bot.dist = 0;
+      bot.speed = 0;
+      bot.moving = false;
+      bot.arrived = false;
+    }
+
+    bot.behavior = 'prompt';
+    bot.nodTimer = 0;
+    bot.pendingRoute = null;
+    applyAutoNavNpcAnimState(bot);
+
+    npcPromptState.mode = 'offer';
+    npcPromptState.destKey = key;
+    npcPromptState.autoHideTimer = 0;
+
+    const isPortrait = window.innerHeight > window.innerWidth;
+    const camCfg = isPortrait ? AUTONAV_ENCOUNTER.cameraPortrait : AUTONAV_ENCOUNTER.camera;
+    easeCameraTo(camCfg, { instant: instantCamera, duration: 0.72 });
+    syncAutoNavUI();
+    syncNpcPromptUI();
+  }
+
+  function acceptNpcGuideOffer({ speed = 1.85, nodDuration = 0.42 } = {}) {
+    const destKey = AUTONAV_DESTINATIONS[npcPromptState.destKey] ? npcPromptState.destKey : 'bank';
+    hideNpcPrompt();
+    const bot = ensureAutoNavGuideBot();
+    const path = guideAutoNavTo(destKey, {
+      showFeedback: true,
+      speed,
+      instantCamera: false,
+      startWithNod: nodDuration > 0,
+      nodDuration,
+    });
+    return path;
+  }
+
+  function dismissNpcGuideOffer() {
+    hideNpcPrompt();
+    const bot = ensureAutoNavGuideBot();
+    if (bot.behavior === 'prompt') {
+      bot.behavior = 'idle';
+      applyAutoNavNpcAnimState(bot);
+    }
+  }
+
+  function showNpcArrivalPrompt(destKey = 'bank') {
+    if (toastEl) toastEl.hidden = true;
+    npcPromptState.mode = 'arrived';
+    npcPromptState.destKey = AUTONAV_DESTINATIONS[destKey] ? destKey : 'bank';
+    npcPromptState.autoHideTimer = 4.2;
+    syncNpcPromptUI();
+  }
+
+  function setDemoCursor(x, y, { visible = true, clicking = false } = {}) {
+    if (!demoCursorEl) return;
+    demoCursorEl.hidden = !visible;
+    if (visible) {
+      demoCursorEl.style.left = `${x}px`;
+      demoCursorEl.style.top = `${y}px`;
+    }
+    demoCursorEl.classList.toggle('is-clicking', Boolean(clicking));
+    npcPromptYesBtn?.classList.toggle('is-clicking', Boolean(clicking));
   }
 
   function clearAutoNavRipples() {
@@ -1802,47 +1903,44 @@ async function main() {
   function spawnAutoNavClickRipple(x, y, z) {
     const group = new Group();
     group.name = 'autonav_click_ripple';
-    group.position.set(x, y + 0.08, z);
+    group.position.set(x, y + 0.05, z);
 
     const outerMat = new MeshBasicMaterial({
-      color: 0x67f8ff,
+      color: 0x0ea5e9,
       transparent: true,
-      opacity: 0.96,
+      opacity: 0.90,
       side: DoubleSide,
-      blending: AdditiveBlending,
       depthWrite: false,
       toneMapped: false,
     });
-    const outerRing = new Mesh(new RingGeometry(0.20, 0.36, 36), outerMat);
+    const outerRing = new Mesh(new RingGeometry(0.18, 0.30, 36), outerMat);
     outerRing.rotation.x = -Math.PI / 2;
     outerRing.renderOrder = 7;
 
     const innerMat = new MeshBasicMaterial({
-      color: 0xfef08a,
+      color: 0xffffff,
       transparent: true,
-      opacity: 0.90,
+      opacity: 0.85,
       side: DoubleSide,
-      blending: AdditiveBlending,
       depthWrite: false,
       toneMapped: false,
     });
-    const innerRing = new Mesh(new RingGeometry(0.14, 0.25, 32), innerMat);
+    const innerRing = new Mesh(new RingGeometry(0.12, 0.20, 32), innerMat);
     innerRing.rotation.x = -Math.PI / 2;
     innerRing.position.y = 0.01;
     innerRing.renderOrder = 7;
 
     const coreMat = new MeshBasicMaterial({
-      color: 0xffffff,
+      color: 0x38bdf8,
       transparent: true,
-      opacity: 0.92,
+      opacity: 0.72,
       side: DoubleSide,
-      blending: AdditiveBlending,
       depthWrite: false,
       toneMapped: false,
     });
-    const coreDisc = new Mesh(new CircleGeometry(0.28, 24), coreMat);
+    const coreDisc = new Mesh(new CircleGeometry(0.22, 24), coreMat);
     coreDisc.rotation.x = -Math.PI / 2;
-    coreDisc.position.y = 0.02;
+    coreDisc.position.y = 0.015;
     coreDisc.renderOrder = 8;
 
     group.add(outerRing, innerRing, coreDisc);
@@ -1856,7 +1954,7 @@ async function main() {
       coreDisc,
       coreMat,
       elapsed: 0,
-      duration: 0.95,
+      duration: 0.90,
     });
   }
 
@@ -1864,20 +1962,20 @@ async function main() {
     for (let i = activeNavRipples.length - 1; i >= 0; i--) {
       const r = activeNavRipples[i];
       r.elapsed += dt;
-      const p1 = Math.min(1, r.elapsed / 0.85);
+      const p1 = Math.min(1, r.elapsed / 0.82);
       const e1 = easeOutCubic(p1);
-      r.outerRing.scale.setScalar(0.35 + e1 * 3.4);
-      r.outerMat.opacity = Math.max(0, (1 - p1) * 0.96);
+      r.outerRing.scale.setScalar(0.35 + e1 * 2.8);
+      r.outerMat.opacity = Math.max(0, (1 - p1) * 0.90);
 
-      const p2 = Math.max(0, Math.min(1, (r.elapsed - 0.14) / 0.78));
+      const p2 = Math.max(0, Math.min(1, (r.elapsed - 0.12) / 0.72));
       const e2 = easeOutCubic(p2);
-      r.innerRing.visible = r.elapsed >= 0.14;
-      r.innerRing.scale.setScalar(0.3 + e2 * 2.5);
-      r.innerMat.opacity = Math.max(0, (1 - p2) * 0.88);
+      r.innerRing.visible = r.elapsed >= 0.12;
+      r.innerRing.scale.setScalar(0.3 + e2 * 2.1);
+      r.innerMat.opacity = Math.max(0, (1 - p2) * 0.85);
 
-      const pCore = Math.min(1, r.elapsed / 0.32);
-      r.coreDisc.scale.setScalar(0.6 + pCore * 1.1);
-      r.coreMat.opacity = Math.max(0, (1 - pCore) * 0.92);
+      const pCore = Math.min(1, r.elapsed / 0.30);
+      r.coreDisc.scale.setScalar(0.55 + pCore * 0.95);
+      r.coreMat.opacity = Math.max(0, (1 - pCore) * 0.72);
 
       if (r.elapsed >= r.duration) {
         r.group.parent?.remove(r.group);
@@ -1908,29 +2006,22 @@ async function main() {
     return null;
   }
 
-  function applyAutoNavBotGait(speedNorm, yawError = 0) {
-    if (!autoNavBot) return;
-    const legSwing = Math.sin(autoNavBot.walkPhase) * 0.72 * speedNorm;
-    const armSwing = Math.sin(autoNavBot.walkPhase) * 0.62 * speedNorm;
-    autoNavBot.leftLeg.rotation.x = -legSwing;
-    autoNavBot.rightLeg.rotation.x = legSwing;
-    autoNavBot.leftArm.rotation.x = armSwing;
-    autoNavBot.rightArm.rotation.x = -armSwing;
-    autoNavBot.leftArm.rotation.z = 0.08 + 0.04 * speedNorm;
-    autoNavBot.rightArm.rotation.z = -(0.08 + 0.04 * speedNorm);
-
-    const walkBounce = Math.abs(Math.sin(autoNavBot.walkPhase)) * 0.065 * speedNorm;
-    const idleBob = Math.sin(simTime * 2.8) * 0.018 * (1 - speedNorm);
-    autoNavBot.bodyPivot.position.y = autoNavBot.baseHipY + walkBounce + idleBob;
-    autoNavBot.bodyPivot.rotation.x = 0.09 * speedNorm;
-    autoNavBot.headGroup.rotation.y = Math.max(-0.45, Math.min(0.45, yawError * 0.35));
-
-    const pulse = 1 + Math.sin(simTime * 5.6) * (0.08 + 0.08 * speedNorm);
-    autoNavBot.footRing.scale.setScalar(pulse);
-    autoNavBot.footAura.scale.setScalar(1 + Math.sin(simTime * 5.6 + 1.0) * 0.14);
+  function tickNpcLocomotion(bot, dt) {
+    if (!bot?.locomotion) return;
+    bot.root.updateMatrixWorld(true);
+    bot.locomotion.groundY = bot.root.position.y;
+    bot.locomotion.speed = bot.moving ? Math.max(0.45, bot.speed) : 0;
+    bot.locomotion.update(dt, null, {
+      ik: true,
+      posture: { mood: bot.postureMood || 'calm', moving: bot.moving },
+    });
+    // Explicitly flush skeleton boneMatrices so WebGPURenderer SkinningNode never lags under manualClock/reflection passes.
+    if (bot.skeletons) {
+      for (const skel of bot.skeletons) skel.update();
+    }
   }
 
-  function positionAutoNavBotAt(dist, { snapYaw = false, gaitAdvance = 0 } = {}) {
+  function positionAutoNavBotAt(dist, { snapYaw = false } = {}) {
     const bot = ensureAutoNavGuideBot();
     if (!autoNavCurrentPath?.segments?.length) return;
     const { totalLength } = autoNavCurrentPath;
@@ -1951,49 +2042,102 @@ async function main() {
       bot.yaw = sample.yaw;
       bot.root.rotation.y = bot.yaw;
     }
-    if (gaitAdvance > 0) {
-      bot.walkPhase += gaitAdvance * 4.4;
-      applyAutoNavBotGait(0.92, 0);
-    }
+    tickNpcLocomotion(bot, 1 / 60);
   }
 
   function updateAutoNavGuideBot(dt) {
     const bot = ensureAutoNavGuideBot();
-    if (!autoNavCurrentPath?.segments?.length || autoNavCurrentPath.totalLength <= 1e-4) {
+
+    if (npcPromptState.mode === 'arrived' && npcPromptState.autoHideTimer > 0) {
+      npcPromptState.autoHideTimer -= dt;
+      if (npcPromptState.autoHideTimer <= 0) {
+        hideNpcPrompt();
+      }
+    }
+
+    // Brief friendly nod before turning and walking out when player clicks Yes.
+    if (bot.behavior === 'nodding') {
+      bot.nodTimer -= dt;
       bot.speed = 0;
       bot.moving = false;
-      applyAutoNavBotGait(0, 0);
+      const deltaYaw = shortestAngleDelta(bot.yaw, bot.targetYaw);
+      bot.yaw += deltaYaw * (1 - Math.exp(-5.0 * dt));
+      bot.root.rotation.y = bot.yaw;
+      if (bot.nodTimer <= 0) {
+        bot.behavior = 'walking';
+        applyAutoNavNpcAnimState(bot);
+      }
+      tickNpcLocomotion(bot, dt);
+      return;
+    }
+
+    if (!autoNavCurrentPath?.segments?.length || autoNavCurrentPath.totalLength <= 1e-4 || bot.behavior === 'prompt') {
+      bot.speed = 0;
+      bot.moving = false;
+      const deltaYaw = shortestAngleDelta(bot.yaw, bot.targetYaw);
+      bot.yaw += deltaYaw * (1 - Math.exp(-7.0 * dt));
+      bot.root.rotation.y = bot.yaw;
+      tickNpcLocomotion(bot, dt);
       return;
     }
 
     const { totalLength } = autoNavCurrentPath;
     const shouldLoop = Boolean(autoNavCurrentPath.loop) && !autoNavFollowGuide;
-    let remaining = totalLength - bot.dist;
+    const remaining = totalLength - bot.dist;
 
-    if (!shouldLoop && remaining <= 0.03) {
+    if (!shouldLoop && remaining <= 0.04) {
       bot.dist = totalLength;
-      bot.speed = Math.max(0, bot.speed - dt * 16);
+      bot.speed = Math.max(0, bot.speed - dt * 10);
       bot.moving = false;
-      if (!bot.arrived) {
-        bot.arrived = true;
-        if (autoNavActiveGuide) {
-          showToast(t('toast_guide_arrived'));
-        }
-      }
       const endSample = sampleAutoNavPathAt(autoNavCurrentPath, totalLength);
       if (endSample) {
         bot.root.position.set(endSample.x, endSample.y, endSample.z);
       }
-      applyAutoNavBotGait(Math.min(1, bot.speed / Math.max(0.1, bot.targetSpeed)), 0);
+      if (!bot.arrived) {
+        bot.arrived = true;
+        // Turn back naturally to face the player camera and greet on arrival!
+        const toCamX = camera.position.x - bot.root.position.x;
+        const toCamZ = camera.position.z - bot.root.position.z;
+        if (Math.hypot(toCamX, toCamZ) > 0.25) {
+          bot.targetYaw = Math.atan2(toCamX, toCamZ);
+        }
+        if (autoNavActiveGuide) {
+          bot.behavior = 'arrived';
+          // Face cleanly back toward the doorway / player camera on arrival!
+          const approachPt = sampleAutoNavPathAt(autoNavCurrentPath, Math.max(0, totalLength - 2.4));
+          if (approachPt) {
+            const adx = approachPt.x - bot.root.position.x;
+            const adz = approachPt.z - bot.root.position.z;
+            if (Math.hypot(adx, adz) > 0.25) {
+              bot.targetYaw = Math.atan2(adx, adz);
+              bot.arrivalCamPos = new Vector3(approachPt.x, approachPt.y + 1.56, approachPt.z);
+            }
+          }
+          applyAutoNavNpcAnimState(bot);
+          showNpcArrivalPrompt(autoNavActiveGuide);
+        } else {
+          bot.behavior = 'idle';
+          applyAutoNavNpcAnimState(bot);
+        }
+      }
+      const deltaYaw = shortestAngleDelta(bot.yaw, bot.targetYaw);
+      bot.yaw += deltaYaw * (1 - Math.exp(-6.5 * dt));
+      bot.root.rotation.y = bot.yaw;
+      tickNpcLocomotion(bot, dt);
       return;
     }
 
-    // Smooth acceleration & gentle arrival deceleration for non-looping guided / click-to-move walks.
-    const decelScale = !shouldLoop && remaining < 1.1 ? Math.max(0.28, remaining / 1.1) : 1.0;
+    if (bot.behavior !== 'walking') {
+      bot.behavior = 'walking';
+      applyAutoNavNpcAnimState(bot);
+    }
+
+    // Smooth human acceleration & gentle arrival deceleration.
+    const decelScale = !shouldLoop && remaining < 1.15 ? Math.max(0.32, remaining / 1.15) : 1.0;
     const desiredSpeed = bot.targetSpeed * decelScale;
-    const accelAlpha = 1 - Math.exp(-10 * dt);
+    const accelAlpha = 1 - Math.exp(-7.5 * dt);
     bot.speed += (desiredSpeed - bot.speed) * accelAlpha;
-    bot.moving = bot.speed > 0.08;
+    bot.moving = bot.speed > 0.1;
     bot.arrived = false;
 
     const step = bot.speed * dt;
@@ -2007,10 +2151,10 @@ async function main() {
     if (!sample) return;
     bot.root.position.set(sample.x, sample.y, sample.z);
 
-    // Smooth look-ahead turning toward upcoming path tangent.
+    // Smooth natural turning toward upcoming path tangent.
     const lookSample = sampleAutoNavPathAt(
       autoNavCurrentPath,
-      shouldLoop ? ((bot.dist + 0.45) % totalLength) : Math.min(totalLength, bot.dist + 0.45),
+      shouldLoop ? ((bot.dist + 0.55) % totalLength) : Math.min(totalLength, bot.dist + 0.55),
     ) || sample;
     const ldx = lookSample.x - sample.x;
     const ldz = lookSample.z - sample.z;
@@ -2020,14 +2164,11 @@ async function main() {
       bot.yaw = bot.targetYaw;
     } else {
       const deltaYaw = shortestAngleDelta(bot.yaw, bot.targetYaw);
-      bot.yaw += deltaYaw * (1 - Math.exp(-12 * dt));
+      bot.yaw += deltaYaw * (1 - Math.exp(-9.0 * dt));
     }
     bot.root.rotation.y = bot.yaw;
 
-    bot.walkPhase += step * 4.4;
-    const yawErr = shortestAngleDelta(bot.yaw, bot.targetYaw);
-    const speedNorm = Math.max(0, Math.min(1, bot.speed / Math.max(0.1, bot.targetSpeed)));
-    applyAutoNavBotGait(speedNorm, yawErr);
+    tickNpcLocomotion(bot, dt);
   }
 
   function getAutoNavBotWorldPos() {
@@ -2038,7 +2179,7 @@ async function main() {
         z: autoNavBot.root.position.z,
       };
     }
-    return autoNavCurrentPath?.from || AUTONAV_ROUTES.cross_street.from;
+    return autoNavCurrentPath?.from || AUTONAV_ENCOUNTER.npcPos;
   }
 
   function getAutoNavBotPose() {
@@ -2054,6 +2195,8 @@ async function main() {
       progress: totalLength > 1e-4 ? Number((bot.dist / totalLength).toFixed(4)) : 0,
       moving: bot.moving,
       arrived: bot.arrived,
+      behavior: bot.behavior,
+      npcLoaded: bot.loaded,
       followGuide: autoNavFollowGuide,
       activeGuide: autoNavActiveGuide,
     };
@@ -2062,10 +2205,16 @@ async function main() {
   function collectAutoNavWallMeshes(root, groundMeshes) {
     const groundSet = new Set(groundMeshes || []);
     const walls = [];
+    const box = new Box3();
+    const size = new Vector3();
     root.traverse(node => {
       if (!node.isMesh || !node.visible) return;
       if (groundSet.has(node)) return;
       if (node.userData?.ciwNavigationExcluded || node.userData?.__ignoreStats) return;
+      // Only treat large structural walls/storefronts as camera blockers (skip skinny poles/mailboxes/trash bins).
+      box.setFromObject(node);
+      box.getSize(size);
+      if (size.y < 2.2 || Math.max(size.x, size.z) < 1.6) return;
       walls.push(node);
     });
     return walls;
@@ -2080,8 +2229,8 @@ async function main() {
       manualCamera = false;
       controls.enabled = true;
       if (autoNavCurrentPath) autoNavCurrentPath.loop = false;
-      followCamInitialized = false;
       if (instant) {
+        followCamInitialized = false;
         updateFollowGuideCamera(1 / 30, { instant: true });
       }
     }
@@ -2099,21 +2248,40 @@ async function main() {
     if (!autoNavFollowGuide || !autoNavBot || appMode !== 'autonav' || freeRoam) return;
     const botPos = autoNavBot.root.position;
 
-    // Smoothly adapt distance & height between tight walk-in shop interiors / doorways and open street.
-    const doorwayNear = Math.max(0, Math.min(1, (Math.abs(botPos.x) - 7.3) / 1.4));
-    const indoorDepth = Math.max(0, Math.abs(botPos.x) - 8.4);
-    const indoorWeight = Math.min(1, indoorDepth / 1.2);
-    const targetBack = 3.45 * (1 - doorwayNear) + 1.95 * doorwayNear;
-    const targetHeight = 2.25 * (1 - doorwayNear) + 1.72 * doorwayNear;
-    const targetSide = 0.34 * (1 - doorwayNear) + 0.04 * doorwayNear;
+    // While NPC is nodding in place right after clicking Yes, hold smoothly on the NPC before sweeping behind.
+    if (autoNavBot.behavior === 'nodding') {
+      _followDesiredTarget.set(botPos.x, botPos.y + 1.40, botPos.z);
+      controls.target.lerp(_followDesiredTarget, 1 - Math.exp(-5.0 * dt));
+      camera.lookAt(controls.target);
+      return;
+    }
 
-    const blendAlpha = (instant || !followCamInitialized) ? 1 : (1 - Math.exp(-6.5 * dt));
+    // Once NPC has arrived and turned back to greet the player, smoothly frame the NPC head-to-knees inside the room!
+    if (autoNavBot.arrived) {
+      const settleAlpha = 1 - Math.exp(-4.0 * dt);
+      if (autoNavBot.arrivalCamPos) {
+        camera.position.lerp(autoNavBot.arrivalCamPos, settleAlpha);
+      }
+      _followDesiredTarget.set(botPos.x, botPos.y + 1.32, botPos.z);
+      controls.target.lerp(_followDesiredTarget, settleAlpha);
+      camera.lookAt(controls.target);
+      return;
+    }
+
+    // Natural human eye-level walking follow camera (feels like walking cleanly behind a friend!).
+    // Only tuck slightly closer inside building interiors (facade plane is at |x| = 8.8), keeping full stride on sidewalks.
+    const indoorDepth = Math.max(0, Math.abs(botPos.x) - 8.55);
+    const indoorWeight = Math.min(1, indoorDepth / 1.1);
+    const targetBack = 3.25 * (1 - indoorWeight) + 2.30 * indoorWeight;
+    const targetHeight = 1.74 * (1 - indoorWeight) + 1.60 * indoorWeight;
+    const targetSide = 0.24 * (1 - indoorWeight) + 0.08 * indoorWeight;
+
+    const blendAlpha = (instant || !followCamInitialized) ? 1 : (1 - Math.exp(-5.5 * dt));
     followCamBackDist += (targetBack - followCamBackDist) * blendAlpha;
     followCamHeight += (targetHeight - followCamHeight) * blendAlpha;
     followCamSideOffset += (targetSide - followCamSideOffset) * blendAlpha;
 
-    // Trail along the walkable A* path behind the bot so the camera walks cleanly through open shop doorways
-    // instead of cutting 90-degree corners through storefront walls or glass frames!
+    // Trail along the walkable A* path behind the NPC so the camera walks cleanly through open shop doors.
     let camAnchorX = botPos.x;
     let camAnchorY = botPos.y;
     let camAnchorZ = botPos.z;
@@ -2130,7 +2298,7 @@ async function main() {
       }
 
       if (autoNavBot.dist > 0.35) {
-        const trailBack = Math.min(autoNavBot.dist, followCamBackDist * 0.90);
+        const trailBack = Math.min(autoNavBot.dist, followCamBackDist * 0.94);
         const trailPt = sampleAutoNavPathAt(autoNavCurrentPath, autoNavBot.dist - trailBack);
         if (trailPt) {
           const toBotX = botPos.x - trailPt.x;
@@ -2154,20 +2322,18 @@ async function main() {
       followCamYaw = headingYaw;
     } else {
       const diff = shortestAngleDelta(followCamYaw, headingYaw);
-      followCamYaw += diff * (1 - Math.exp(-6.0 * dt));
+      followCamYaw += diff * (1 - Math.exp(-5.0 * dt));
     }
 
     const sinY = Math.sin(followCamYaw);
     const cosY = Math.cos(followCamYaw);
-    // Right vector in Three.js when forward = (sinY, 0, cosY) is (-cosY, 0, sinY).
     const rightX = -cosY;
     const rightZ = sinY;
-    // Gently pull camera slightly toward street center when both bot & trail anchor are outdoors on sidewalk (facade plane is ±8.8).
     const camOutdoors = Math.abs(camAnchorX) < 8.55 && Math.abs(botPos.x) < 8.55;
     const facadeBand = camOutdoors ? Math.max(0, Math.min(1, (Math.abs(botPos.x) - 6.2) / 1.8)) : 0;
-    const streetCenterNudgeX = -Math.sign(botPos.x || 1) * 0.58 * facadeBand;
+    const streetCenterNudgeX = -Math.sign(botPos.x || 1) * 0.42 * facadeBand;
 
-    _followPivot.set(botPos.x, botPos.y + 1.38, botPos.z);
+    _followPivot.set(botPos.x, botPos.y + 1.42, botPos.z);
     if (usedPathTrail) {
       _followDesiredPos.set(
         camAnchorX + rightX * (followCamSideOffset * (camOutdoors ? 1 : 0.15)) + streetCenterNudgeX,
@@ -2182,38 +2348,38 @@ async function main() {
       );
     }
 
-    // Lightweight 1-ray solid wall & storefront glass avoidance so camera never clips behind door frames or walls.
+    // Lightweight 1-ray structural wall avoidance so camera never clips behind walls or jams into the NPC.
     if (autoNavWallMeshes.length) {
       _followRayDir.subVectors(_followDesiredPos, _followPivot);
       const desiredDist = _followRayDir.length();
       if (desiredDist > 0.2) {
         _followRayDir.divideScalar(desiredDist);
         _navRaycaster.set(_followPivot, _followRayDir);
-        _navRaycaster.near = 0.15;
+        _navRaycaster.near = 0.2;
         _navRaycaster.far = desiredDist + 0.25;
         const hits = _navRaycaster.intersectObjects(autoNavWallMeshes, false);
         if (hits.length && hits[0].distance < desiredDist - 0.1) {
-          const safeDist = Math.max(0.95, hits[0].distance - 0.35);
+          const safeDist = Math.max(1.75, hits[0].distance - 0.35);
           _followDesiredPos.copy(_followPivot).addScaledVector(_followRayDir, safeDist);
         }
       }
     }
 
-    if (indoorWeight > 0.2 || Math.abs(_followDesiredPos.x) > 8.4) {
-      _followDesiredPos.y = Math.min(_followDesiredPos.y, botPos.y + 2.55);
+    if (indoorWeight > 0.2 || Math.abs(_followDesiredPos.x) > 8.5) {
+      _followDesiredPos.y = Math.min(_followDesiredPos.y, botPos.y + 2.35);
     }
 
     _followDesiredTarget.set(
-      botPos.x + Math.sin(autoNavBot.yaw) * 1.45,
-      botPos.y + 1.18,
-      botPos.z + Math.cos(autoNavBot.yaw) * 1.45,
+      botPos.x + Math.sin(autoNavBot.yaw) * 0.55,
+      botPos.y + 1.24,
+      botPos.z + Math.cos(autoNavBot.yaw) * 0.55,
     );
 
-    const posAlpha = (instant || !followCamInitialized) ? 1 : (1 - Math.exp(-7.5 * dt));
+    const posAlpha = (instant || !followCamInitialized) ? 1 : (1 - Math.exp(-5.2 * dt));
     camera.position.lerp(_followDesiredPos, posAlpha);
     controls.target.lerp(_followDesiredTarget, posAlpha);
 
-    const targetFov = 51;
+    const targetFov = window.innerHeight > window.innerWidth ? 52 : 47;
     if (Math.abs(camera.fov - targetFov) > 0.05) {
       camera.fov += (targetFov - camera.fov) * posAlpha;
       camera.updateProjectionMatrix();
@@ -2227,7 +2393,9 @@ async function main() {
     autoNavGoalRing = null;
     if (!waypoints || waypoints.length < 2) return { segments: [], totalLength: 0 };
 
-    const lifted = waypoints.map(p => new Vector3(p.x, p.y + 0.14, p.z));
+    const isXray = Boolean(autoNavLayers.xray);
+    const liftY = isXray ? 0.14 : 0.028;
+    const lifted = waypoints.map(p => new Vector3(p.x, p.y + liftY, p.z));
     const groundPts = waypoints.map(p => new Vector3(p.x, p.y, p.z));
     const curvePath = new CurvePath();
     const segments = [];
@@ -2246,44 +2414,88 @@ async function main() {
 
     if (segments.length > 0) {
       const tubularSegments = Math.max(24, Math.min(180, Math.round(totalLength * 5)));
-      // High-contrast golden-yellow core ribbon tube (thick and razor sharp on WebGPU).
-      const coreGeo = new TubeGeometry(curvePath, tubularSegments, 0.09, 8, false);
-      const coreMat = new MeshBasicMaterial({
-        color: 0xfef08a,
-        toneMapped: false,
-      });
-      const coreMesh = new Mesh(coreGeo, coreMat);
-      coreMesh.renderOrder = 5;
-      navPathGroup.add(coreMesh);
+      if (isXray) {
+        // High-contrast golden ribbon in technical X-Ray mode.
+        const coreGeo = new TubeGeometry(curvePath, tubularSegments, 0.09, 8, false);
+        const coreMat = new MeshBasicMaterial({ color: 0xfef08a, toneMapped: false });
+        const coreMesh = new Mesh(coreGeo, coreMat);
+        coreMesh.renderOrder = 5;
+        navPathGroup.add(coreMesh);
 
-      // Additive luminous halo tube around the path.
-      const haloGeo = new TubeGeometry(curvePath, tubularSegments, 0.21, 8, false);
-      const haloMat = new MeshBasicMaterial({
-        color: 0xfacc15,
-        transparent: true,
-        opacity: 0.34,
-        blending: AdditiveBlending,
-        depthWrite: false,
-        toneMapped: false,
-      });
-      const haloMesh = new Mesh(haloGeo, haloMat);
-      haloMesh.renderOrder = 4;
-      navPathGroup.add(haloMesh);
+        const haloGeo = new TubeGeometry(curvePath, tubularSegments, 0.21, 8, false);
+        const haloMat = new MeshBasicMaterial({
+          color: 0xfacc15,
+          transparent: true,
+          opacity: 0.34,
+          blending: AdditiveBlending,
+          depthWrite: false,
+          toneMapped: false,
+        });
+        const haloMesh = new Mesh(haloGeo, haloMat);
+        haloMesh.renderOrder = 4;
+        navPathGroup.add(haloMesh);
+      } else if (autoNavLayers.grid) {
+        // High-contrast warm amber ribbon when Walk Grid is visible in bright daylight so the A* path pops over cyan tiles.
+        const coreGeo = new TubeGeometry(curvePath, tubularSegments, 0.075, 8, false);
+        const coreMat = new MeshBasicMaterial({
+          color: 0xf59e0b,
+          toneMapped: false,
+        });
+        const coreMesh = new Mesh(coreGeo, coreMat);
+        coreMesh.renderOrder = 5;
+        navPathGroup.add(coreMesh);
+
+        const sheenGeo = new TubeGeometry(curvePath, tubularSegments, 0.14, 8, false);
+        const sheenMat = new MeshBasicMaterial({
+          color: 0xfef08a,
+          transparent: true,
+          opacity: 0.42,
+          depthWrite: false,
+          toneMapped: false,
+        });
+        const sheenMesh = new Mesh(sheenGeo, sheenMat);
+        sheenMesh.renderOrder = 4;
+        navPathGroup.add(sheenMesh);
+      } else {
+        // Clean, subtle Apple-Maps-style sky-blue directional guide ribbon in natural sunny daylight.
+        const coreGeo = new TubeGeometry(curvePath, tubularSegments, 0.038, 8, false);
+        const coreMat = new MeshBasicMaterial({
+          color: 0x0ea5e9,
+          transparent: true,
+          opacity: 0.82,
+          depthWrite: false,
+          toneMapped: false,
+        });
+        const coreMesh = new Mesh(coreGeo, coreMat);
+        coreMesh.renderOrder = 1;
+        navPathGroup.add(coreMesh);
+
+        const sheenGeo = new TubeGeometry(curvePath, tubularSegments, 0.075, 8, false);
+        const sheenMat = new MeshBasicMaterial({
+          color: 0xbae6fd,
+          transparent: true,
+          opacity: 0.28,
+          depthWrite: false,
+          toneMapped: false,
+        });
+        const sheenMesh = new Mesh(sheenGeo, sheenMat);
+        sheenMesh.renderOrder = 1;
+        navPathGroup.add(sheenMesh);
+      }
     }
 
-    // Start (emerald), intermediate turning waypoints (gold), and Goal (coral) beacons.
     const startPt = waypoints[0];
     const endPt = waypoints[waypoints.length - 1];
 
     const addBeacon = (pt, hex, isGoal) => {
       const holder = new Group();
-      holder.position.set(pt.x, pt.y + 0.05, pt.z);
+      holder.position.set(pt.x, pt.y + 0.04, pt.z);
 
-      const ringGeo = new RingGeometry(0.32, 0.56, 32);
+      const ringGeo = new RingGeometry(0.28, 0.46, 32);
       const ringMat = new MeshBasicMaterial({
         color: hex,
         transparent: true,
-        opacity: 0.92,
+        opacity: isXray ? 0.92 : 0.80,
         side: DoubleSide,
         depthWrite: false,
         toneMapped: false,
@@ -2293,27 +2505,34 @@ async function main() {
       ring.renderOrder = 5;
       holder.add(ring);
 
-      const stemHeight = isGoal ? 0.85 : 0.42;
-      const stemGeo = new CylinderGeometry(0.032, 0.032, stemHeight, 8);
-      const stemMat = new MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.85, toneMapped: false });
-      const stem = new Mesh(stemGeo, stemMat);
-      stem.position.y = stemHeight * 0.5;
-      holder.add(stem);
+      // Keep daylight view clean & grounded (flat destination ring only; full beacon pins in X-Ray mode).
+      if (isXray) {
+        const stemHeight = isGoal ? 0.85 : 0.42;
+        const stemGeo = new CylinderGeometry(0.032, 0.032, stemHeight, 8);
+        const stemMat = new MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.85, toneMapped: false });
+        const stem = new Mesh(stemGeo, stemMat);
+        stem.position.y = stemHeight * 0.5;
+        holder.add(stem);
 
-      const capGeo = new SphereGeometry(isGoal ? 0.17 : 0.10, 14, 12);
-      const capMat = new MeshBasicMaterial({ color: hex, toneMapped: false });
-      const cap = new Mesh(capGeo, capMat);
-      cap.position.y = stemHeight + (isGoal ? 0.06 : 0.04);
-      holder.add(cap);
+        const capGeo = new SphereGeometry(isGoal ? 0.17 : 0.10, 14, 12);
+        const capMat = new MeshBasicMaterial({ color: hex, toneMapped: false });
+        const cap = new Mesh(capGeo, capMat);
+        cap.position.y = stemHeight + (isGoal ? 0.06 : 0.04);
+        holder.add(cap);
+      }
 
       navPathGroup.add(holder);
       if (isGoal) autoNavGoalRing = ring;
     };
 
-    addBeacon(startPt, 0x22c55e, false);
-    addBeacon(endPt, 0xf43f5e, true);
+    if (isXray) {
+      addBeacon(startPt, 0x22c55e, false);
+      addBeacon(endPt, 0xf43f5e, true);
+    } else {
+      addBeacon(endPt, 0x0ea5e9, true);
+    }
 
-    if (waypoints.length > 2) {
+    if (isXray && waypoints.length > 2) {
       const nodeGeo = new SphereGeometry(0.12, 10, 8);
       const nodeMat = new MeshBasicMaterial({ color: 0xfacc15, toneMapped: false });
       for (let i = 1; i < waypoints.length - 1; i++) {
@@ -2341,8 +2560,10 @@ async function main() {
       showFeedback = false,
       loop = false,
       snapBotToStart = true,
-      speed = 3.9,
+      speed = 1.85,
       activeGuide = null,
+      startWithNod = false,
+      nodDuration = 0.42,
     } = {},
   ) {
     if (!autoNavGrid) return null;
@@ -2365,14 +2586,24 @@ async function main() {
     bot.arrived = false;
     bot.targetSpeed = speed;
     if (status === 'ok' && segments.length) {
-      if (snapBotToStart) {
-        bot.speed = speed * 0.65;
-        positionAutoNavBotAt(0, { snapYaw: true });
-      } else {
-        // Keep current position & yaw so the bot smoothly turns toward the newly clicked target!
-        bot.speed = Math.max(bot.speed, speed * 0.45);
-        const firstSample = sampleAutoNavPathAt(autoNavCurrentPath, 0);
+      const firstSample = sampleAutoNavPathAt(autoNavCurrentPath, 0);
+      if (startWithNod) {
+        bot.speed = 0;
+        bot.moving = false;
+        bot.behavior = 'nodding';
+        bot.nodTimer = nodDuration;
         if (firstSample) bot.targetYaw = firstSample.yaw;
+        applyAutoNavNpcAnimState(bot);
+      } else if (snapBotToStart) {
+        bot.speed = speed * 0.7;
+        bot.behavior = 'walking';
+        positionAutoNavBotAt(0, { snapYaw: true });
+        applyAutoNavNpcAnimState(bot);
+      } else {
+        bot.speed = Math.max(bot.speed, speed * 0.55);
+        bot.behavior = 'walking';
+        if (firstSample) bot.targetYaw = firstSample.yaw;
+        applyAutoNavNpcAnimState(bot);
       }
     }
 
@@ -2386,20 +2617,25 @@ async function main() {
   function showAutoNavRoute(routeKey) {
     const spec = AUTONAV_ROUTES[routeKey] || AUTONAV_ROUTES.cross_street;
     const resolvedKey = AUTONAV_ROUTES[routeKey] ? routeKey : 'cross_street';
+    hideNpcPrompt();
     releaseAutoNavFollowGuide();
     return routeAutoNavPoints(spec.from, spec.to, {
       routeKey: resolvedKey,
       showFeedback: false,
       loop: true,
       snapBotToStart: true,
-      speed: 4.1,
+      speed: 1.9,
       activeGuide: null,
     });
   }
 
-  function guideAutoNavTo(destKey, { fromOverride = null, instantCamera = false, showFeedback = true, speed = 3.7 } = {}) {
+  function guideAutoNavTo(
+    destKey,
+    { fromOverride = null, instantCamera = false, showFeedback = true, speed = 1.85, startWithNod = false, nodDuration = 0.42 } = {},
+  ) {
     const dest = AUTONAV_DESTINATIONS[destKey];
     if (!dest || !autoNavGrid) return null;
+    hideNpcPrompt();
     const currentPos = fromOverride || getAutoNavBotWorldPos();
     const distToDest = Math.hypot(currentPos.x - dest.point.x, currentPos.z - dest.point.z);
     const useFallback = !fromOverride && distToDest < 1.35;
@@ -2412,6 +2648,8 @@ async function main() {
       snapBotToStart: Boolean(fromOverride) || useFallback,
       speed,
       activeGuide: destKey,
+      startWithNod,
+      nodDuration,
     });
     if (path?.status === 'ok') {
       setAutoNavFollowGuide(true, { instant: instantCamera });
@@ -2443,6 +2681,7 @@ async function main() {
     if (!isAutoNav) {
       autoNavFollowGuide = false;
       clearAutoNavRipples();
+      hideNpcPrompt();
     }
     if (autoNavSweepMesh && (!autoNavLayers.grid || !isAutoNav)) {
       autoNavSweepMesh.visible = false;
@@ -2475,6 +2714,7 @@ async function main() {
       btn.setAttribute('aria-pressed', String(!autoNavFollowGuide && btn.dataset.navCam === autoNavActiveCam));
     });
     document.getElementById('autonav-roam-btn')?.setAttribute('aria-pressed', String(freeRoam));
+    syncNpcPromptUI();
   }
 
   async function scanAndBuildAutoNav({ animateScan = false, showFeedback = false } = {}) {
@@ -2515,7 +2755,7 @@ async function main() {
     const grid = createWalkGrid(snapshot.ground, queries, {
       gridCellSize: AUTONAV_CELL_SIZE,
       npcRadius: 0.35,
-      npcHeight: 1.7,
+      npcHeight: 1.82,
       walkBounds: AUTONAV_WALK_BOUNDS,
     });
 
@@ -2526,22 +2766,29 @@ async function main() {
     autoNavReady = true;
     autoNavDirty = false;
 
-    ensureAutoNavGuideBot();
     buildAutoNavOverlays(snapshot, grid, { animateScan });
     autoNavScanMs = performance.now() - started;
 
-    let res = null;
-    if (AUTONAV_ROUTES[autoNavActiveRoute]) {
-      res = showAutoNavRoute(autoNavActiveRoute);
-    } else if (autoNavActiveGuide && AUTONAV_DESTINATIONS[autoNavActiveGuide]) {
-      res = guideAutoNavTo(autoNavActiveGuide, { showFeedback: false });
-    } else if (autoNavCurrentPath?.from && autoNavCurrentPath?.to) {
-      res = routeAutoNavPoints(autoNavCurrentPath.from, autoNavCurrentPath.to, { routeKey: 'custom', loop: false, snapBotToStart: true });
-    }
-    if (!res || res.status !== 'ok') {
-      res = showAutoNavRoute('cross_street');
+    // Load natural rigged human NPC + motion-capture clips in parallel with initial setup.
+    await ensureAutoNavHumanNpc();
+
+    if (!requestedRoute && !showFeedback && !autoNavActiveGuide && autoNavActiveCam === 'street') {
+      // Natural daylight street encounter: Alex offers to lead the player to First Reserve Bank!
+      showNpcGuideOffer('bank', { instantCamera: true, repositionNpc: true });
+    } else {
+      let res = null;
+      if (AUTONAV_ROUTES[autoNavActiveRoute]) {
+        res = showAutoNavRoute(autoNavActiveRoute);
+      } else if (autoNavActiveGuide && AUTONAV_DESTINATIONS[autoNavActiveGuide]) {
+        res = guideAutoNavTo(autoNavActiveGuide, { showFeedback: false });
+      } else if (autoNavCurrentPath?.from && autoNavCurrentPath?.to) {
+        res = routeAutoNavPoints(autoNavCurrentPath.from, autoNavCurrentPath.to, { routeKey: 'custom', loop: false, snapBotToStart: true });
+      }
       if (!res || res.status !== 'ok') {
-        routeAutoNavPoints({ x: -6.4, y: 0, z: -2.0 }, { x: 6.4, y: 0, z: -8.0 }, { routeKey: 'cross_street', loop: true });
+        res = showAutoNavRoute('cross_street');
+        if (!res || res.status !== 'ok') {
+          routeAutoNavPoints({ x: -6.4, y: 0, z: -2.0 }, { x: 6.4, y: 0, z: -8.0 }, { routeKey: 'cross_street', loop: true });
+        }
       }
     }
 
@@ -2563,6 +2810,7 @@ async function main() {
       activeRoute: autoNavActiveRoute,
       activeGuide: autoNavActiveGuide,
       followGuide: autoNavFollowGuide,
+      npcPrompt: { ...npcPromptState },
       botPose: autoNavBot ? getAutoNavBotPose() : null,
       waypointsCount: autoNavCurrentPath?.waypoints?.length ?? 0,
       pathStatus: autoNavCurrentPath?.status ?? 'none',
@@ -2574,6 +2822,7 @@ async function main() {
 
   function clickAutoNavWorldPoint(x, y, z, { showFeedback = true, ripple = true, releaseFollow = true } = {}) {
     if (!autoNavReady || !autoNavGrid) return null;
+    hideNpcPrompt();
     if (releaseFollow) releaseAutoNavFollowGuide();
     const resolvedGoal = resolveWalkableAnchor({ x, y, z });
     if (!resolvedGoal) {
@@ -2583,14 +2832,13 @@ async function main() {
     if (ripple) {
       spawnAutoNavClickRipple(resolvedGoal.x, resolvedGoal.y, resolvedGoal.z);
     }
-    // Always re-route dynamically from the glowing guide bot's CURRENT position!
     const from = getAutoNavBotWorldPos();
     return routeAutoNavPoints(from, resolvedGoal, {
       routeKey: 'custom',
       showFeedback,
       loop: false,
       snapBotToStart: false,
-      speed: 4.1,
+      speed: 1.95,
       activeGuide: null,
     });
   }
@@ -3870,7 +4118,12 @@ async function main() {
       }
       autoNavGroup.visible = true;
       syncXrayDimState();
-      applyAutoNavCamera(autoNavActiveCam, { instant: true });
+      if (npcPromptState.mode === 'offer' && autoNavActiveCam === 'street') {
+        const isPortrait = window.innerHeight > window.innerWidth;
+        easeCameraTo(isPortrait ? AUTONAV_ENCOUNTER.cameraPortrait : AUTONAV_ENCOUNTER.camera, { instant: true });
+      } else {
+        applyAutoNavCamera(autoNavActiveCam, { instant: true });
+      }
       controls.enabled = true;
     } else if (appMode === 'lighting') {
       autoNavGroup.visible = false;
@@ -3950,6 +4203,12 @@ async function main() {
   document.getElementById('btn-rescan-scene')?.addEventListener('click', () => {
     void scanAndBuildAutoNav({ animateScan: true, showFeedback: true });
   });
+  npcPromptYesBtn?.addEventListener('click', () => {
+    acceptNpcGuideOffer();
+  });
+  npcPromptNoBtn?.addEventListener('click', () => {
+    dismissNpcGuideOffer();
+  });
   document.querySelectorAll('[data-nav-guide]').forEach(btn => {
     btn.addEventListener('click', () => {
       guideAutoNavTo(btn.dataset.navGuide, { showFeedback: true });
@@ -3969,12 +4228,19 @@ async function main() {
       if (!layer || !Object.hasOwn(autoNavLayers, layer)) return;
       autoNavLayers[layer] = !autoNavLayers[layer];
       if (layer === 'xray') syncXrayDimState();
+      if ((layer === 'xray' || layer === 'grid') && autoNavCurrentPath?.waypoints?.length >= 2) {
+        buildAutoNavPathVisual(autoNavCurrentPath.waypoints);
+      }
       syncAutoNavUI();
     });
   });
   document.querySelectorAll('[data-nav-cam]').forEach(btn => {
     btn.addEventListener('click', () => {
-      applyAutoNavCamera(btn.dataset.navCam, { instant: false });
+      if (btn.dataset.navCam === 'street' && !autoNavCurrentPath) {
+        showNpcGuideOffer('bank', { instantCamera: false, repositionNpc: false });
+      } else {
+        applyAutoNavCamera(btn.dataset.navCam, { instant: false });
+      }
     });
   });
   document.getElementById('lighting-collapse-btn')?.addEventListener('click', () => {
@@ -4553,6 +4819,7 @@ async function main() {
       }
       orbitPods.clear();
       clearAutoNavRipples();
+      autoNavBot?.locomotion?.dispose();
       disposeGroupChildren(navGridGroup);
       disposeGroupChildren(navZonesGroup);
       disposeGroupChildren(navPathGroup);
@@ -4632,12 +4899,16 @@ async function main() {
       rescan: (opts = {}) => scanAndBuildAutoNav({ animateScan: Boolean(opts.animate), showFeedback: false }),
       getStats: getAutoNavStats,
       setLayers(patch = {}) {
+        const styleChanged = typeof patch.xray === 'boolean' || typeof patch.grid === 'boolean';
         if (typeof patch.grid === 'boolean') autoNavLayers.grid = patch.grid;
         if (typeof patch.zones === 'boolean') autoNavLayers.zones = patch.zones;
         if (typeof patch.path === 'boolean') autoNavLayers.path = patch.path;
         if (typeof patch.xray === 'boolean') {
           autoNavLayers.xray = patch.xray;
           syncXrayDimState();
+        }
+        if (styleChanged && autoNavCurrentPath?.waypoints?.length >= 2) {
+          buildAutoNavPathVisual(autoNavCurrentPath.waypoints);
         }
         syncAutoNavUI();
         return { ...autoNavLayers };
@@ -4652,6 +4923,20 @@ async function main() {
         return pt;
       },
       guideTo: (destKey, opts = {}) => guideAutoNavTo(destKey, { showFeedback: false, ...opts }),
+      startNpcOffer: (destKey = 'bank', opts = {}) => showNpcGuideOffer(destKey, { instantCamera: true, ...opts }),
+      acceptNpcOffer: (opts = {}) => acceptNpcGuideOffer(opts),
+      dismissNpcOffer: () => dismissNpcGuideOffer(),
+      getNpcPromptState: () => ({
+        visible: Boolean(npcPromptEl && !npcPromptEl.hidden),
+        mode: npcPromptState.mode,
+        destKey: npcPromptState.destKey,
+        text: npcPromptTextEl?.textContent?.trim() || '',
+      }),
+      getYesButtonRect() {
+        const r = npcPromptYesBtn?.getBoundingClientRect();
+        return r ? { x: r.left, y: r.top, width: r.width, height: r.height, cx: r.left + r.width * 0.5, cy: r.top + r.height * 0.5 } : null;
+      },
+      setDemoCursor,
       setFollowGuide: (enabled, opts = {}) => setAutoNavFollowGuide(enabled, opts),
       getFollowGuide: () => autoNavFollowGuide,
       placeBot(x, y, z, yaw = 0) {
@@ -4665,7 +4950,9 @@ async function main() {
         bot.speed = 0;
         bot.moving = false;
         bot.arrived = true;
-        applyAutoNavBotGait(0, 0);
+        bot.behavior = 'idle';
+        applyAutoNavNpcAnimState(bot);
+        tickNpcLocomotion(bot, 1 / 60);
         return getAutoNavBotPose();
       },
       getBotPose: getAutoNavBotPose,

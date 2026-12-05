@@ -139,12 +139,12 @@
     </div>
 
     <div class="preset-section">
-      <div class="section-caption" data-i18n="nav_layers_label">X-Ray Overlays</div>
-      <div class="preset-grid" role="group" aria-label="X-Ray Overlays">
-        <button id="toggle-nav-grid" type="button" class="soft-btn" data-nav-layer="grid" aria-pressed="true" data-i18n="layer_grid">Walk Grid</button>
-        <button id="toggle-nav-zones" type="button" class="soft-btn" data-nav-layer="zones" aria-pressed="true" data-i18n="layer_zones">Zones &amp; Obstacles</button>
+      <div class="section-caption" data-i18n="nav_layers_label">Navigation Overlays</div>
+      <div class="preset-grid" role="group" aria-label="Navigation Overlays">
+        <button id="toggle-nav-grid" type="button" class="soft-btn" data-nav-layer="grid" aria-pressed="false" data-i18n="layer_grid">Walk Grid</button>
+        <button id="toggle-nav-zones" type="button" class="soft-btn" data-nav-layer="zones" aria-pressed="false" data-i18n="layer_zones">Zones &amp; Obstacles</button>
         <button id="toggle-nav-path" type="button" class="soft-btn" data-nav-layer="path" aria-pressed="true" data-i18n="layer_path">A* Path</button>
-        <button id="toggle-nav-xray" type="button" class="soft-btn" data-nav-layer="xray" aria-pressed="true" data-i18n="layer_xray">X-Ray Dim</button>
+        <button id="toggle-nav-xray" type="button" class="soft-btn" data-nav-layer="xray" aria-pressed="false" data-i18n="layer_xray">X-Ray Dim</button>
       </div>
     </div>
 
@@ -432,6 +432,29 @@
       <button type="button" id="turntable-btn" aria-pressed="false" data-i18n="turntable">Turntable</button>
       <button type="button" id="reset-cam-btn" data-i18n="reset_cam">Reset</button>
     </div>
+  </div>
+
+  <!-- Day 4: Natural NPC Dialogue Prompt Card (controlled by Auto-Nav state, works in both interactive & clean showcase) -->
+  <div id="npc-guide-prompt" class="npc-prompt-card" role="dialog" aria-label="Local Guide Offer" hidden>
+    <div class="npc-prompt-header">
+      <span class="npc-prompt-dot" aria-hidden="true"></span>
+      <span id="npc-prompt-speaker" class="npc-prompt-speaker" data-i18n="npc_speaker">Alex · Local Guide</span>
+    </div>
+    <p id="npc-prompt-text" class="npc-prompt-text" data-i18n="npc_offer_bank">
+      Heading to First Reserve Bank? I'll take you there.
+    </p>
+    <div id="npc-prompt-actions" class="npc-prompt-actions">
+      <button id="npc-prompt-yes" type="button" class="primary-btn npc-yes-btn" data-i18n="npc_yes">Yes, take me there</button>
+      <button id="npc-prompt-no" type="button" class="soft-btn npc-no-btn" data-i18n="npc_no">Not now</button>
+    </div>
+  </div>
+
+  <!-- Deterministic Demo Cursor (hidden in normal use; only activated during automated showcase recording) -->
+  <div id="demo-cursor" class="demo-cursor" hidden aria-hidden="true">
+    <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
+      <path d="M5.5 3.2L18.8 11.4L12.6 12.8L9.6 18.6L5.5 3.2Z" fill="#181818" stroke="#ffffff" stroke-width="1.8" stroke-linejoin="round" />
+    </svg>
+    <span class="demo-cursor-ring"></span>
   </div>
 
   <div id="toast" class="toast" hidden role="status" aria-live="polite" data-hud></div>
