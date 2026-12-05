@@ -73,7 +73,7 @@ export function createNpcNavigator({
   mocapUrl,
   loader = null,
   hideMeshPattern = /briefcase|公文包/i,
-  defaultSpeed = 1.85,
+  defaultSpeed = 2.35,
   onArrive = null,
 } = {}) {
   const root = new Group();

@@ -1435,58 +1435,165 @@ async function main() {
     const spanX = AUTONAV_WALK_BOUNDS.maxX - AUTONAV_WALK_BOUNDS.minX;
     const beamGroup = new Group();
 
-    // Glowing vertical laser curtain + ground scan bar sweeping south -> north.
-    const barGeo = new BoxGeometry(spanX, 0.14, 0.32);
-    const barMat = new MeshBasicMaterial({
-      color: 0x67fff6,
-      transparent: true,
-      opacity: 0.96,
-      blending: AdditiveBlending,
-      depthWrite: false,
-      toneMapped: false,
-    });
-    const bar = new Mesh(barGeo, barMat);
-    bar.position.set(0, 0.12, 0);
-    beamGroup.add(bar);
+    // 1. White-hot leading laser bar skimming the street floor.
+    const coreBar = new Mesh(
+      new BoxGeometry(spanX, 0.14, 0.24),
+      new MeshBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity: 0.98,
+        blending: AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+    );
+    coreBar.position.set(0, 0.10, 0);
+    coreBar.renderOrder = 8;
+    beamGroup.add(coreBar);
 
-    const curtainGeo = new PlaneGeometry(spanX, 4.2);
-    const curtainMat = new MeshBasicMaterial({
-      color: 0x22f3e6,
+    // 2. Dual-band glowing floor wake trailing behind the scan front (+Z is south/behind).
+    const innerWake = new Mesh(
+      new PlaneGeometry(spanX, 1.3),
+      new MeshBasicMaterial({
+        color: 0x67fff6,
+        transparent: true,
+        opacity: 0.72,
+        side: DoubleSide,
+        blending: AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+    );
+    innerWake.rotation.x = -Math.PI / 2;
+    innerWake.position.set(0, 0.08, 0.65);
+    innerWake.renderOrder = 7;
+    beamGroup.add(innerWake);
+
+    const outerWake = new Mesh(
+      new PlaneGeometry(spanX, 4.2),
+      new MeshBasicMaterial({
+        color: 0x0ea5e9,
+        transparent: true,
+        opacity: 0.36,
+        side: DoubleSide,
+        blending: AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+    );
+    outerWake.rotation.x = -Math.PI / 2;
+    outerWake.position.set(0, 0.07, 2.2);
+    outerWake.renderOrder = 6;
+    beamGroup.add(outerWake);
+
+    // 3. Tall dual-layer holographic light curtain sweeping over storefronts & street props.
+    const lowCurtain = new Mesh(
+      new PlaneGeometry(spanX, 3.8),
+      new MeshBasicMaterial({
+        color: 0x38f8ff,
+        transparent: true,
+        opacity: 0.34,
+        side: DoubleSide,
+        blending: AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+    );
+    lowCurtain.position.set(0, 1.9, 0);
+    lowCurtain.renderOrder = 7;
+    beamGroup.add(lowCurtain);
+
+    const highCurtain = new Mesh(
+      new PlaneGeometry(spanX, 9.6),
+      new MeshBasicMaterial({
+        color: 0x0284c7,
+        transparent: true,
+        opacity: 0.16,
+        side: DoubleSide,
+        blending: AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+    );
+    highCurtain.position.set(0, 4.8, 0);
+    highCurtain.renderOrder = 6;
+    beamGroup.add(highCurtain);
+
+    // 4. Horizontal lidar rails + vertical holographic tick pillars along the beam front.
+    const railMat = new MeshBasicMaterial({
+      color: 0xa5f3fc,
       transparent: true,
-      opacity: 0.22,
-      side: DoubleSide,
+      opacity: 0.78,
       blending: AdditiveBlending,
       depthWrite: false,
       toneMapped: false,
     });
-    const curtain = new Mesh(curtainGeo, curtainMat);
-    curtain.position.set(0, 2.1, 0);
-    beamGroup.add(curtain);
+    for (const ry of [1.75, 3.8, 7.2]) {
+      const rail = new Mesh(new BoxGeometry(spanX, 0.055, 0.055), railMat);
+      rail.position.set(0, ry, 0);
+      rail.renderOrder = 8;
+      beamGroup.add(rail);
+    }
+
+    const pillarGeo = new BoxGeometry(0.055, 5.6, 0.055);
+    const pillarMat = new MeshBasicMaterial({
+      color: 0x67e8f9,
+      transparent: true,
+      opacity: 0.56,
+      blending: AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false,
+    });
+    for (let px = -spanX * 0.48; px <= spanX * 0.48; px += 2.6) {
+      const pillar = new Mesh(pillarGeo, pillarMat);
+      pillar.position.set(px, 2.8, 0);
+      pillar.renderOrder = 7;
+      beamGroup.add(pillar);
+    }
 
     beamGroup.visible = false;
     navSweepGroup.add(beamGroup);
     autoNavSweepMesh = beamGroup;
   }
 
+  const _scanFlashColor = new Color(0xffffff);
+
   function setAutoNavScanReveal(progress) {
     const p = Math.max(0, Math.min(1, Number(progress)));
     autoNavScanReveal = p;
     if (autoNavGridMesh && autoNavWalkCells.length) {
-      const band = 0.08;
+      const band = 0.11;
       for (let i = 0; i < autoNavWalkCells.length; i++) {
         const cell = autoNavWalkCells[i];
         let s = 1;
+        let lift = 0;
+        let flash = 0;
         if (p < 0.999) {
           const edge = (p - cell.normDist + band) / band;
-          s = edge <= 0 ? 0.0001 : edge >= 1 ? 1 : edge * edge * (3 - 2 * edge);
+          if (edge <= 0) {
+            s = 0.0001;
+          } else if (edge < 1) {
+            // Kinetic wave-front ripple: tile pops up and flashes bright cyan-white as the beam passes.
+            const smooth = edge * edge * (3 - 2 * edge);
+            const crest = Math.sin(edge * Math.PI);
+            s = smooth * (1 + 0.42 * crest);
+            lift = 0.30 * crest;
+            flash = crest;
+          }
         }
-        _navDummy.position.set(cell.x, cell.y + 0.055, cell.z);
+        _navDummy.position.set(cell.x, cell.y + 0.055 + lift, cell.z);
         _navDummy.rotation.set(-Math.PI / 2, 0, 0);
         _navDummy.scale.set(s, s, 1);
         _navDummy.updateMatrix();
         autoNavGridMesh.setMatrixAt(i, _navDummy.matrix);
+        _navColor.setHex(cell.colorHex);
+        if (flash > 0.01) {
+          _navColor.lerp(_scanFlashColor, flash * 0.85);
+        }
+        autoNavGridMesh.setColorAt(i, _navColor);
       }
       autoNavGridMesh.instanceMatrix.needsUpdate = true;
+      if (autoNavGridMesh.instanceColor) autoNavGridMesh.instanceColor.needsUpdate = true;
     }
     if (autoNavSweepMesh) {
       const showSweep = appMode === 'autonav' && autoNavLayers.grid && p > 0.005 && p < 0.995;
@@ -1858,7 +1965,7 @@ async function main() {
     syncNpcPromptUI();
   }
 
-  function acceptNpcGuideOffer({ speed = 1.85, nodDuration = 0.42 } = {}) {
+  function acceptNpcGuideOffer({ speed = 2.35, nodDuration = 0.34 } = {}) {
     const destKey = AUTONAV_DESTINATIONS[npcPromptState.destKey] ? npcPromptState.destKey : 'bank';
     hideNpcPrompt();
     const bot = ensureAutoNavGuideBot();
@@ -2640,7 +2747,7 @@ async function main() {
 
   function guideAutoNavTo(
     destKey,
-    { fromOverride = null, instantCamera = false, showFeedback = true, speed = 1.85, startWithNod = false, nodDuration = 0.42 } = {},
+    { fromOverride = null, instantCamera = false, showFeedback = true, speed = 2.35, startWithNod = false, nodDuration = 0.34 } = {},
   ) {
     const dest = AUTONAV_DESTINATIONS[destKey];
     if (!dest || !autoNavGrid) return null;
@@ -2849,7 +2956,7 @@ async function main() {
       showFeedback,
       loop: false,
       snapBotToStart: false,
-      speed: 1.95,
+      speed: 2.45,
       activeGuide: null,
     });
   }
