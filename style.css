@@ -1005,9 +1005,24 @@ body[data-mode="autonav"] #viewport {
   transform: scale(1.6);
 }
 
-/* Day 5: Walk & Ghost Physics Workbench */
-.walk-metrics {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+/* Day 5: Minimal Walk & Ghost Workbench (minimal-ui-baseline: no nested boxes, single accent, 4px grid) */
+.walk-dock {
+  width: 288px;
+  gap: 16px;
+}
+
+.walk-dock .dock-heading {
+  white-space: nowrap;
+}
+
+.walk-meta-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
 }
 
 .walk-tour-list {
@@ -1016,23 +1031,29 @@ body[data-mode="autonav"] #viewport {
   gap: 8px;
 }
 
+#walk-ghost-tiers[hidden] {
+  display: none;
+}
+
 #walk-stat-collision[data-state="blocked"] {
-  color: #dc2626;
+  color: var(--ink);
+  font-weight: 600;
 }
 
 #walk-stat-collision[data-state="noclip"] {
-  color: #7c3aed;
+  color: var(--accent);
+  font-weight: 600;
 }
 
 #walk-stat-collision[data-state="clear"] {
-  color: #059669;
+  color: var(--ink-muted);
 }
 
 #btn-toggle-ghost[aria-pressed="true"] {
-  background: #6d28d9;
-  color: #ffffff;
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 
 #btn-toggle-ghost[aria-pressed="true"]:hover {
-  background: #5b21b6;
+  background: var(--accent-hover);
 }

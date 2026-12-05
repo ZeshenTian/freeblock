@@ -801,6 +801,7 @@ async function main() {
   const walkStatCollision = document.getElementById('walk-stat-collision');
   const walkStatSpeed = document.getElementById('walk-stat-speed');
   const btnToggleGhost = document.getElementById('btn-toggle-ghost');
+  const walkGhostTiersEl = document.getElementById('walk-ghost-tiers');
   const toggleWalkNavSurfaceBtn = document.getElementById('toggle-walk-nav-surface');
   const autoNavWorkbench = document.getElementById('autonav-workbench');
   const autoNavStatusBadge = document.getElementById('autonav-status-badge');
@@ -1701,6 +1702,9 @@ async function main() {
       const displaySpeed = isGhost ? gs.speedTier.speed : (walkTelemetry.speed > 0.05 ? walkTelemetry.speed : WALK_SPEED);
       walkStatSpeed.textContent = `${displaySpeed.toFixed(1)} m/s`;
     }
+    if (walkGhostTiersEl) {
+      walkGhostTiersEl.hidden = !isGhost;
+    }
     document.querySelectorAll('[data-ghost-tier]').forEach(btn => {
       btn.setAttribute('aria-pressed', String(Number(btn.dataset.ghostTier) === gs.tierIndex));
     });
@@ -1730,11 +1734,15 @@ async function main() {
   navPathGroup.name = 'autonav_astar_path';
   const navBotGroup = new Group();
   navBotGroup.name = 'autonav_guide_bot_layer';
+  navBotGroup.visible = false;
+  navBotGroup.userData.__ignoreStats = true;
+  navBotGroup.userData.ciwNavigationExcluded = true;
+  scene.add(navBotGroup);
   const navRippleGroup = new Group();
   navRippleGroup.name = 'autonav_click_ripples';
   const navSweepGroup = new Group();
   navSweepGroup.name = 'autonav_scan_sweep';
-  autoNavGroup.add(navGridGroup, navZonesGroup, navPathGroup, navBotGroup, navRippleGroup, navSweepGroup);
+  autoNavGroup.add(navGridGroup, navZonesGroup, navPathGroup, navRippleGroup, navSweepGroup);
 
   const autoNavLayers = {
     grid: false,
@@ -3373,11 +3381,12 @@ async function main() {
 
   function syncAutoNavUI() {
     const isAutoNav = appMode === 'autonav';
+    const isWalk = appMode === 'walk';
     autoNavGroup.visible = isAutoNav;
     navGridGroup.visible = autoNavLayers.grid;
     navZonesGroup.visible = autoNavLayers.zones;
     navPathGroup.visible = autoNavLayers.path;
-    navBotGroup.visible = isAutoNav && autoNavReady && autoNavBotVisible;
+    navBotGroup.visible = (isWalk || (isAutoNav && autoNavReady)) && autoNavBotVisible;
     navRippleGroup.visible = isAutoNav;
     if (!isAutoNav) {
       autoNavFollowGuide = false;
@@ -4862,6 +4871,20 @@ async function main() {
       slotLoader.rootGroup.visible = true;
       await initSlotsWorld({ startEmpty });
       await ensureWalkCollider();
+      // Keep the natural mocap human NPC (Alex) alive on Mercer Street during Walk & Ghost mode.
+      await ensureAutoNavHumanNpc().then(bot => {
+        if (!bot?.loaded) return;
+        const floor = walkCollider ? walkCollider.floorAt(AUTONAV_ENCOUNTER.npcPos.x, AUTONAV_ENCOUNTER.npcPos.z) : 0;
+        const npcY = Number.isFinite(floor) ? floor : 0;
+        bot.root.position.set(AUTONAV_ENCOUNTER.npcPos.x, npcY, AUTONAV_ENCOUNTER.npcPos.z);
+        bot.yaw = AUTONAV_ENCOUNTER.npcYaw;
+        bot.targetYaw = AUTONAV_ENCOUNTER.npcYaw;
+        bot.root.rotation.y = AUTONAV_ENCOUNTER.npcYaw;
+        bot.moving = false;
+        bot.behavior = 'idle';
+        applyAutoNavNpcAnimState(bot);
+        tickNpcLocomotion(bot, 1 / 60);
+      }).catch(err => console.warn('[FreeBlock Day 5] Street NPC preload warning:', err));
       cameraTween = null;
       manualCamera = false;
       controls.enabled = false;
@@ -5452,7 +5475,10 @@ async function main() {
     }
     atmosphere.update(dt, camera);
 
-    // 0. Update Day 4 Auto-Nav scan sweep animation, minimal glowing guide bot, click ripples & goal beacon pulse.
+    // 0. Update Day 4 Auto-Nav scan sweep animation, natural human NPC, click ripples & goal beacon pulse.
+    if (appMode === 'walk' && autoNavBot?.loaded) {
+      tickNpcLocomotion(autoNavBot, dt);
+    }
     if (appMode === 'autonav' && autoNavReady) {
       if (autoNavScanAnimActive) {
         const nextReveal = Math.min(1, autoNavScanReveal + dt / Math.max(0.2, autoNavScanAnimDuration));
@@ -5876,7 +5902,7 @@ async function main() {
         syncAutoNavUI();
         return autoNavBotVisible;
       },
-      isBotVisible: () => Boolean(autoNavGroup.visible && navBotGroup.visible && autoNavBot?.root?.visible),
+      isBotVisible: () => Boolean(navBotGroup.visible && autoNavBot?.root?.visible),
     },
     getMode: () => appMode,
     setMode,
