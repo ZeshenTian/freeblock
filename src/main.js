@@ -7,6 +7,8 @@ import {
   BoxGeometry,
   BufferGeometry,
   CanvasTexture,
+  CapsuleGeometry,
+  CircleGeometry,
   Color,
   CurvePath,
   CylinderGeometry,
@@ -36,6 +38,7 @@ import {
   Scene,
   SphereGeometry,
   SRGBColorSpace,
+  TorusGeometry,
   Triangle,
   TubeGeometry,
   Vector2,
@@ -132,6 +135,33 @@ const AUTONAV_ROUTES = {
   },
 };
 
+const AUTONAV_DESTINATIONS = {
+  store: {
+    id: 'store',
+    labelKey: 'guide_store',
+    point: { x: -11.2, y: 0, z: -2.5 },
+    fallbackStart: { x: -6.2, y: 0, z: -8.6 },
+  },
+  bank: {
+    id: 'bank',
+    labelKey: 'guide_bank',
+    point: { x: -11.6, y: 0, z: -12.0 },
+    fallbackStart: { x: -11.2, y: 0, z: -2.5 },
+  },
+  bar: {
+    id: 'bar',
+    labelKey: 'guide_bar',
+    point: { x: 11.2, y: 0, z: -2.8 },
+    fallbackStart: { x: -6.4, y: 0, z: -2.4 },
+  },
+  overpass: {
+    id: 'overpass',
+    labelKey: 'guide_overpass',
+    point: { x: 6.4, y: 0, z: -29.0 },
+    fallbackStart: { x: -6.4, y: 0, z: 3.0 },
+  },
+};
+
 const XRAY_DIM_BG = new Color('#070d19');
 const XRAY_DIM_FOG = new Color('#070d19');
 
@@ -159,12 +189,18 @@ const I18N = {
     mode_inspector: 'Inspector',
     autonav_title: 'Auto-Nav',
     rescan_scene: 'Rescan Scene',
-    click_to_route_hint: 'Click any walkable floor to compute a live A* route',
+    click_to_route_hint: 'Click any walkable floor to walk there, or let Guide Bot lead you',
     nav_floors: 'Floors',
     nav_zones: 'Zones',
     nav_cells: 'Walk Cells',
     nav_waypoints: 'A* Waypoints',
     nav_scan_ms: 'Scan ms',
+    nav_guide_label: 'Guide Me',
+    guide_store: '24/7 Store',
+    guide_bank: 'Bank Lobby',
+    guide_bar: 'Afterglow Bar',
+    guide_overpass: 'Overpass',
+    follow_guide: 'Follow Guide Cam',
     nav_routes_label: 'Demo A* Routes',
     route_cross: 'Cross Street',
     route_bank: 'Store → Bank',
@@ -179,8 +215,10 @@ const I18N = {
     cam_shops: 'Shops',
     cam_street: 'Street',
     toast_rescanned: 'Rescanned scene & rebuilt A* walk grid',
-    toast_route_ok: 'A* route computed',
+    toast_route_ok: 'Guide Bot routing live',
     toast_route_blocked: 'Target is blocked — pick a walkable floor cell',
+    toast_guide_leading: 'Guide Bot leading to',
+    toast_guide_arrived: 'Arrived at destination',
     lighting_title: 'Lighting',
     drag_light_on: 'Drag Canvas to Adjust',
     drag_light_off: 'Orbit Camera Mode',
@@ -253,12 +291,18 @@ const I18N = {
     mode_inspector: '检视',
     autonav_title: '自动寻路',
     rescan_scene: '一键重新扫描',
-    click_to_route_hint: '点击任意可行走地面，实时计算 A* 绕障路线',
+    click_to_route_hint: '点击任意地面指挥小人走过去，或点下方让小人带你去',
     nav_floors: '地面网格',
     nav_zones: '识别区域',
     nav_cells: '可行走格',
     nav_waypoints: 'A* 路点',
     nav_scan_ms: '扫描耗时',
+    nav_guide_label: '带我去（小人带路）',
+    guide_store: '24/7 便利店',
+    guide_bank: '银行大堂',
+    guide_bar: '余晖酒馆',
+    guide_overpass: '高架桥',
+    follow_guide: '跟随向导镜头',
     nav_routes_label: '演示寻路路线',
     route_cross: '跨街寻路',
     route_bank: '便利店→银行',
@@ -273,8 +317,10 @@ const I18N = {
     cam_shops: '店铺门洞',
     cam_street: '低空长街',
     toast_rescanned: '已重新扫描场景并重建 A* 行走网格',
-    toast_route_ok: '已实时生成 A* 平滑路线',
+    toast_route_ok: '发光小人已重新规划 A* 绕障路线',
     toast_route_blocked: '该位置存在障碍或不可行走，请点击网格区域',
+    toast_guide_leading: '向导小人正带你前往',
+    toast_guide_arrived: '已到达目的地',
     lighting_title: '实时光影',
     drag_light_on: '拖动画面调节',
     drag_light_off: '相机旋转模式',
@@ -1059,9 +1105,13 @@ async function main() {
   navZonesGroup.name = 'autonav_zones_obstacles';
   const navPathGroup = new Group();
   navPathGroup.name = 'autonav_astar_path';
+  const navBotGroup = new Group();
+  navBotGroup.name = 'autonav_guide_bot_layer';
+  const navRippleGroup = new Group();
+  navRippleGroup.name = 'autonav_click_ripples';
   const navSweepGroup = new Group();
   navSweepGroup.name = 'autonav_scan_sweep';
-  autoNavGroup.add(navGridGroup, navZonesGroup, navPathGroup, navSweepGroup);
+  autoNavGroup.add(navGridGroup, navZonesGroup, navPathGroup, navBotGroup, navRippleGroup, navSweepGroup);
 
   const autoNavLayers = {
     grid: true,
@@ -1073,18 +1123,28 @@ async function main() {
   let autoNavSnapshot = null;
   let autoNavGrid = null;
   let autoNavGroundMeshes = [];
+  let autoNavWallMeshes = [];
   let autoNavWalkCells = []; // [{ x, y, z, normDist, colorHex }]
   let autoNavGridMesh = null;
   let autoNavScanMs = 0;
   let autoNavActiveRoute = requestedRoute && AUTONAV_ROUTES[requestedRoute] ? requestedRoute : 'cross_street';
+  let autoNavActiveGuide = null; // 'store' | 'bank' | 'bar' | 'overpass' | null
   let autoNavActiveCam = 'aerial';
-  let autoNavCurrentPath = null; // { routeKey, status, waypoints, segments, totalLength, from, to }
-  let autoNavOrb = null; // { root, ring, dist, speed }
+  let autoNavFollowGuide = false;
+  let autoNavBotVisible = true;
+  let autoNavCurrentPath = null; // { routeKey, status, waypoints, segments, totalLength, from, to, loop }
+  let autoNavBot = null; // Procedural minimal glowing guide bot
   let autoNavGoalRing = null;
+  const activeNavRipples = [];
   let autoNavScanReveal = 1.0;
   let autoNavScanAnimActive = false;
   let autoNavScanAnimDuration = 1.8;
   let autoNavSweepMesh = null;
+  let followCamYaw = 0;
+  let followCamInitialized = false;
+  let followCamBackDist = 3.4;
+  let followCamHeight = 2.15;
+  let followCamSideOffset = 0.38;
 
   const _navDummy = new Object3D();
   const _navColor = new Color();
@@ -1094,6 +1154,10 @@ async function main() {
   const _navOrigin = new Vector3();
   const _navNormalMat = new Matrix3();
   const _navWorldNormal = new Vector3();
+  const _followPivot = new Vector3();
+  const _followDesiredPos = new Vector3();
+  const _followDesiredTarget = new Vector3();
+  const _followRayDir = new Vector3();
 
   function disposeGroupChildren(group) {
     while (group.children.length) {
@@ -1549,30 +1613,641 @@ async function main() {
     }
   }
 
+  function shortestAngleDelta(from, to) {
+    let diff = ((to - from + Math.PI) % (Math.PI * 2)) - Math.PI;
+    if (diff < -Math.PI) diff += Math.PI * 2;
+    return diff;
+  }
+
+  function ensureAutoNavGuideBot() {
+    if (autoNavBot) return autoNavBot;
+
+    const root = new Group();
+    root.name = 'autonav_guide_bot';
+    root.userData.__ignoreStats = true;
+    root.userData.ciwNavigationExcluded = true;
+
+    const bodyWhiteMat = new MeshBasicMaterial({ color: 0xf8fafc, toneMapped: false });
+    const limbIceMat = new MeshBasicMaterial({ color: 0xe0f2fe, toneMapped: false });
+    const cyanGlowMat = new MeshBasicMaterial({ color: 0x38f8e8, toneMapped: false });
+    const goldTipMat = new MeshBasicMaterial({ color: 0xfef08a, toneMapped: false });
+    const darkVisorShellMat = new MeshBasicMaterial({ color: 0x0b172a, toneMapped: false });
+
+    // Glowing foot halo + soft outer ring at ground plane (cleanly clears 0.16m curbs).
+    const footRing = new Mesh(
+      new RingGeometry(0.28, 0.44, 32),
+      new MeshBasicMaterial({
+        color: 0x38f8e8,
+        transparent: true,
+        opacity: 0.92,
+        side: DoubleSide,
+        blending: AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+    );
+    footRing.rotation.x = -Math.PI / 2;
+    footRing.position.y = 0.045;
+    footRing.renderOrder = 6;
+
+    const footAura = new Mesh(
+      new RingGeometry(0.46, 0.70, 32),
+      new MeshBasicMaterial({
+        color: 0x38f8e8,
+        transparent: true,
+        opacity: 0.34,
+        side: DoubleSide,
+        blending: AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+    );
+    footAura.rotation.x = -Math.PI / 2;
+    footAura.position.y = 0.035;
+    footAura.renderOrder = 5;
+    root.add(footRing, footAura);
+
+    // Body rig pivoted at hip level (y = 0.72m; total height ~1.67m, cleanly clearing shop doors).
+    const bodyPivot = new Group();
+    bodyPivot.position.y = 0.72;
+    root.add(bodyPivot);
+
+    const torso = new Mesh(new CapsuleGeometry(0.18, 0.34, 8, 16), bodyWhiteMat);
+    torso.position.y = 0.30;
+    torso.renderOrder = 7;
+    bodyPivot.add(torso);
+
+    const chestBar = new Mesh(new BoxGeometry(0.20, 0.065, 0.06), cyanGlowMat);
+    chestBar.position.set(0, 0.37, 0.16);
+    chestBar.renderOrder = 8;
+    bodyPivot.add(chestBar);
+
+    // Sleek dark contrast backpack + luminous cyan spine bar so 3rd-person follow cam reads clearly from behind.
+    const backPack = new Mesh(new BoxGeometry(0.20, 0.26, 0.09), darkVisorShellMat);
+    backPack.position.set(0, 0.32, -0.165);
+    backPack.renderOrder = 7;
+    const backSpine = new Mesh(new BoxGeometry(0.075, 0.20, 0.04), new MeshBasicMaterial({ color: 0x67f8ff, toneMapped: false }));
+    backSpine.position.set(0, 0.32, -0.21);
+    backSpine.renderOrder = 8;
+    const collarRing = new Mesh(new TorusGeometry(0.155, 0.024, 8, 24), cyanGlowMat);
+    collarRing.rotation.x = Math.PI / 2;
+    collarRing.position.y = 0.56;
+    collarRing.renderOrder = 8;
+    bodyPivot.add(backPack, backSpine, collarRing);
+
+    // Subtle additive cyan torso aura so the bot remains unmistakable even from high aerial view.
+    const torsoAura = new Mesh(
+      new SphereGeometry(0.36, 14, 12),
+      new MeshBasicMaterial({
+        color: 0x38f8e8,
+        transparent: true,
+        opacity: 0.07,
+        blending: AdditiveBlending,
+        depthWrite: false,
+        toneMapped: false,
+      }),
+    );
+    torsoAura.position.y = 0.42;
+    torsoAura.renderOrder = 6;
+    bodyPivot.add(torsoAura);
+
+    // Head + contrasting visor housing + blazing cyan visor slit + golden beacon tip.
+    const headGroup = new Group();
+    headGroup.position.y = 0.72;
+    const cranium = new Mesh(new SphereGeometry(0.175, 18, 14), bodyWhiteMat);
+    cranium.renderOrder = 7;
+    const visorShell = new Mesh(new BoxGeometry(0.28, 0.115, 0.10), darkVisorShellMat);
+    visorShell.position.set(0, 0.01, 0.12);
+    visorShell.renderOrder = 7;
+    const visorGlow = new Mesh(new BoxGeometry(0.24, 0.062, 0.04), cyanGlowMat);
+    visorGlow.position.set(0, 0.01, 0.165);
+    visorGlow.renderOrder = 8;
+    const antennaStem = new Mesh(new CylinderGeometry(0.014, 0.014, 0.06, 8), cyanGlowMat);
+    antennaStem.position.set(0, 0.20, 0);
+    antennaStem.renderOrder = 7;
+    const antennaTip = new Mesh(new SphereGeometry(0.042, 10, 8), goldTipMat);
+    antennaTip.position.set(0, 0.24, 0);
+    antennaTip.renderOrder = 8;
+    headGroup.add(cranium, visorShell, visorGlow, antennaStem, antennaTip);
+    bodyPivot.add(headGroup);
+
+    // Swinging arms pivoted at shoulders.
+    const makeArm = side => {
+      const pivot = new Group();
+      pivot.position.set(side * 0.255, 0.45, 0);
+      const upper = new Mesh(new CapsuleGeometry(0.054, 0.28, 6, 12), limbIceMat);
+      upper.position.y = -0.18;
+      upper.renderOrder = 7;
+      const hand = new Mesh(new SphereGeometry(0.062, 10, 8), cyanGlowMat);
+      hand.position.y = -0.35;
+      hand.renderOrder = 8;
+      pivot.add(upper, hand);
+      bodyPivot.add(pivot);
+      return pivot;
+    };
+    const leftArm = makeArm(-1);
+    const rightArm = makeArm(1);
+
+    // Swinging legs pivoted at hips (foot sole rests at world y ≈ 0.03m, zero floor clipping).
+    const makeLeg = side => {
+      const pivot = new Group();
+      pivot.position.set(side * 0.105, 0.0, 0);
+      const leg = new Mesh(new CapsuleGeometry(0.065, 0.40, 6, 12), limbIceMat);
+      leg.position.y = -0.30;
+      leg.renderOrder = 7;
+      const foot = new Mesh(new BoxGeometry(0.125, 0.085, 0.21), cyanGlowMat);
+      foot.position.set(0, -0.64, 0.03);
+      foot.renderOrder = 8;
+      pivot.add(leg, foot);
+      bodyPivot.add(pivot);
+      return pivot;
+    };
+    const leftLeg = makeLeg(-1);
+    const rightLeg = makeLeg(1);
+
+    navBotGroup.add(root);
+
+    autoNavBot = {
+      root,
+      bodyPivot,
+      headGroup,
+      leftArm,
+      rightArm,
+      leftLeg,
+      rightLeg,
+      footRing,
+      footAura,
+      dist: 0,
+      speed: 0,
+      targetSpeed: 3.9,
+      yaw: 0,
+      targetYaw: 0,
+      walkPhase: 0,
+      moving: false,
+      arrived: false,
+      baseHipY: 0.72,
+    };
+    return autoNavBot;
+  }
+
+  function clearAutoNavRipples() {
+    for (let i = activeNavRipples.length - 1; i >= 0; i--) {
+      const r = activeNavRipples[i];
+      r.group.parent?.remove(r.group);
+      disposeModelAssets(r.group);
+    }
+    activeNavRipples.length = 0;
+  }
+
+  function spawnAutoNavClickRipple(x, y, z) {
+    const group = new Group();
+    group.name = 'autonav_click_ripple';
+    group.position.set(x, y + 0.08, z);
+
+    const outerMat = new MeshBasicMaterial({
+      color: 0x67f8ff,
+      transparent: true,
+      opacity: 0.96,
+      side: DoubleSide,
+      blending: AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false,
+    });
+    const outerRing = new Mesh(new RingGeometry(0.20, 0.36, 36), outerMat);
+    outerRing.rotation.x = -Math.PI / 2;
+    outerRing.renderOrder = 7;
+
+    const innerMat = new MeshBasicMaterial({
+      color: 0xfef08a,
+      transparent: true,
+      opacity: 0.90,
+      side: DoubleSide,
+      blending: AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false,
+    });
+    const innerRing = new Mesh(new RingGeometry(0.14, 0.25, 32), innerMat);
+    innerRing.rotation.x = -Math.PI / 2;
+    innerRing.position.y = 0.01;
+    innerRing.renderOrder = 7;
+
+    const coreMat = new MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.92,
+      side: DoubleSide,
+      blending: AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false,
+    });
+    const coreDisc = new Mesh(new CircleGeometry(0.28, 24), coreMat);
+    coreDisc.rotation.x = -Math.PI / 2;
+    coreDisc.position.y = 0.02;
+    coreDisc.renderOrder = 8;
+
+    group.add(outerRing, innerRing, coreDisc);
+    navRippleGroup.add(group);
+    activeNavRipples.push({
+      group,
+      outerRing,
+      outerMat,
+      innerRing,
+      innerMat,
+      coreDisc,
+      coreMat,
+      elapsed: 0,
+      duration: 0.95,
+    });
+  }
+
+  function updateAutoNavRipples(dt) {
+    for (let i = activeNavRipples.length - 1; i >= 0; i--) {
+      const r = activeNavRipples[i];
+      r.elapsed += dt;
+      const p1 = Math.min(1, r.elapsed / 0.85);
+      const e1 = easeOutCubic(p1);
+      r.outerRing.scale.setScalar(0.35 + e1 * 3.4);
+      r.outerMat.opacity = Math.max(0, (1 - p1) * 0.96);
+
+      const p2 = Math.max(0, Math.min(1, (r.elapsed - 0.14) / 0.78));
+      const e2 = easeOutCubic(p2);
+      r.innerRing.visible = r.elapsed >= 0.14;
+      r.innerRing.scale.setScalar(0.3 + e2 * 2.5);
+      r.innerMat.opacity = Math.max(0, (1 - p2) * 0.88);
+
+      const pCore = Math.min(1, r.elapsed / 0.32);
+      r.coreDisc.scale.setScalar(0.6 + pCore * 1.1);
+      r.coreMat.opacity = Math.max(0, (1 - pCore) * 0.92);
+
+      if (r.elapsed >= r.duration) {
+        r.group.parent?.remove(r.group);
+        disposeModelAssets(r.group);
+        activeNavRipples.splice(i, 1);
+      }
+    }
+  }
+
+  function sampleAutoNavPathAt(pathData, dist) {
+    if (!pathData?.segments?.length) return null;
+    const { segments, totalLength } = pathData;
+    const clamped = Math.max(0, Math.min(totalLength, dist));
+    for (let i = 0; i < segments.length; i++) {
+      const seg = segments[i];
+      if (clamped <= seg.startDist + seg.length || i === segments.length - 1) {
+        const localT = seg.length > 1e-4 ? Math.max(0, Math.min(1, (clamped - seg.startDist) / seg.length)) : 0;
+        const x = seg.groundA.x + (seg.groundB.x - seg.groundA.x) * localT;
+        const y = seg.groundA.y + (seg.groundB.y - seg.groundA.y) * localT;
+        const z = seg.groundA.z + (seg.groundB.z - seg.groundA.z) * localT;
+        const dx = seg.groundB.x - seg.groundA.x;
+        const dz = seg.groundB.z - seg.groundA.z;
+        const planar = Math.hypot(dx, dz);
+        const yaw = planar > 1e-4 ? Math.atan2(dx, dz) : (autoNavBot?.yaw ?? 0);
+        return { x, y, z, yaw, dirX: planar > 1e-4 ? dx / planar : Math.sin(yaw), dirZ: planar > 1e-4 ? dz / planar : Math.cos(yaw) };
+      }
+    }
+    return null;
+  }
+
+  function applyAutoNavBotGait(speedNorm, yawError = 0) {
+    if (!autoNavBot) return;
+    const legSwing = Math.sin(autoNavBot.walkPhase) * 0.72 * speedNorm;
+    const armSwing = Math.sin(autoNavBot.walkPhase) * 0.62 * speedNorm;
+    autoNavBot.leftLeg.rotation.x = -legSwing;
+    autoNavBot.rightLeg.rotation.x = legSwing;
+    autoNavBot.leftArm.rotation.x = armSwing;
+    autoNavBot.rightArm.rotation.x = -armSwing;
+    autoNavBot.leftArm.rotation.z = 0.08 + 0.04 * speedNorm;
+    autoNavBot.rightArm.rotation.z = -(0.08 + 0.04 * speedNorm);
+
+    const walkBounce = Math.abs(Math.sin(autoNavBot.walkPhase)) * 0.065 * speedNorm;
+    const idleBob = Math.sin(simTime * 2.8) * 0.018 * (1 - speedNorm);
+    autoNavBot.bodyPivot.position.y = autoNavBot.baseHipY + walkBounce + idleBob;
+    autoNavBot.bodyPivot.rotation.x = 0.09 * speedNorm;
+    autoNavBot.headGroup.rotation.y = Math.max(-0.45, Math.min(0.45, yawError * 0.35));
+
+    const pulse = 1 + Math.sin(simTime * 5.6) * (0.08 + 0.08 * speedNorm);
+    autoNavBot.footRing.scale.setScalar(pulse);
+    autoNavBot.footAura.scale.setScalar(1 + Math.sin(simTime * 5.6 + 1.0) * 0.14);
+  }
+
+  function positionAutoNavBotAt(dist, { snapYaw = false, gaitAdvance = 0 } = {}) {
+    const bot = ensureAutoNavGuideBot();
+    if (!autoNavCurrentPath?.segments?.length) return;
+    const { totalLength } = autoNavCurrentPath;
+    if (totalLength <= 1e-4) return;
+
+    const shouldLoop = Boolean(autoNavCurrentPath.loop) && !autoNavFollowGuide;
+    const resolvedDist = shouldLoop
+      ? (((dist % totalLength) + totalLength) % totalLength)
+      : Math.max(0, Math.min(totalLength, dist));
+
+    bot.dist = resolvedDist;
+    const sample = sampleAutoNavPathAt(autoNavCurrentPath, resolvedDist);
+    if (!sample) return;
+
+    bot.root.position.set(sample.x, sample.y, sample.z);
+    bot.targetYaw = sample.yaw;
+    if (snapYaw) {
+      bot.yaw = sample.yaw;
+      bot.root.rotation.y = bot.yaw;
+    }
+    if (gaitAdvance > 0) {
+      bot.walkPhase += gaitAdvance * 4.4;
+      applyAutoNavBotGait(0.92, 0);
+    }
+  }
+
+  function updateAutoNavGuideBot(dt) {
+    const bot = ensureAutoNavGuideBot();
+    if (!autoNavCurrentPath?.segments?.length || autoNavCurrentPath.totalLength <= 1e-4) {
+      bot.speed = 0;
+      bot.moving = false;
+      applyAutoNavBotGait(0, 0);
+      return;
+    }
+
+    const { totalLength } = autoNavCurrentPath;
+    const shouldLoop = Boolean(autoNavCurrentPath.loop) && !autoNavFollowGuide;
+    let remaining = totalLength - bot.dist;
+
+    if (!shouldLoop && remaining <= 0.03) {
+      bot.dist = totalLength;
+      bot.speed = Math.max(0, bot.speed - dt * 16);
+      bot.moving = false;
+      if (!bot.arrived) {
+        bot.arrived = true;
+        if (autoNavActiveGuide) {
+          showToast(t('toast_guide_arrived'));
+        }
+      }
+      const endSample = sampleAutoNavPathAt(autoNavCurrentPath, totalLength);
+      if (endSample) {
+        bot.root.position.set(endSample.x, endSample.y, endSample.z);
+      }
+      applyAutoNavBotGait(Math.min(1, bot.speed / Math.max(0.1, bot.targetSpeed)), 0);
+      return;
+    }
+
+    // Smooth acceleration & gentle arrival deceleration for non-looping guided / click-to-move walks.
+    const decelScale = !shouldLoop && remaining < 1.1 ? Math.max(0.28, remaining / 1.1) : 1.0;
+    const desiredSpeed = bot.targetSpeed * decelScale;
+    const accelAlpha = 1 - Math.exp(-10 * dt);
+    bot.speed += (desiredSpeed - bot.speed) * accelAlpha;
+    bot.moving = bot.speed > 0.08;
+    bot.arrived = false;
+
+    const step = bot.speed * dt;
+    const nextDist = shouldLoop
+      ? (((bot.dist + step) % totalLength) + totalLength) % totalLength
+      : Math.min(totalLength, bot.dist + step);
+    const wrappedAround = shouldLoop && nextDist < bot.dist;
+    bot.dist = nextDist;
+
+    const sample = sampleAutoNavPathAt(autoNavCurrentPath, bot.dist);
+    if (!sample) return;
+    bot.root.position.set(sample.x, sample.y, sample.z);
+
+    // Smooth look-ahead turning toward upcoming path tangent.
+    const lookSample = sampleAutoNavPathAt(
+      autoNavCurrentPath,
+      shouldLoop ? ((bot.dist + 0.45) % totalLength) : Math.min(totalLength, bot.dist + 0.45),
+    ) || sample;
+    const ldx = lookSample.x - sample.x;
+    const ldz = lookSample.z - sample.z;
+    bot.targetYaw = Math.hypot(ldx, ldz) > 0.08 ? Math.atan2(ldx, ldz) : sample.yaw;
+
+    if (wrappedAround) {
+      bot.yaw = bot.targetYaw;
+    } else {
+      const deltaYaw = shortestAngleDelta(bot.yaw, bot.targetYaw);
+      bot.yaw += deltaYaw * (1 - Math.exp(-12 * dt));
+    }
+    bot.root.rotation.y = bot.yaw;
+
+    bot.walkPhase += step * 4.4;
+    const yawErr = shortestAngleDelta(bot.yaw, bot.targetYaw);
+    const speedNorm = Math.max(0, Math.min(1, bot.speed / Math.max(0.1, bot.targetSpeed)));
+    applyAutoNavBotGait(speedNorm, yawErr);
+  }
+
+  function getAutoNavBotWorldPos() {
+    if (autoNavBot) {
+      return {
+        x: autoNavBot.root.position.x,
+        y: autoNavBot.root.position.y,
+        z: autoNavBot.root.position.z,
+      };
+    }
+    return autoNavCurrentPath?.from || AUTONAV_ROUTES.cross_street.from;
+  }
+
+  function getAutoNavBotPose() {
+    const bot = ensureAutoNavGuideBot();
+    const totalLength = autoNavCurrentPath?.totalLength ?? 0;
+    return {
+      x: Number(bot.root.position.x.toFixed(3)),
+      y: Number(bot.root.position.y.toFixed(3)),
+      z: Number(bot.root.position.z.toFixed(3)),
+      yaw: Number(bot.yaw.toFixed(4)),
+      speed: Number(bot.speed.toFixed(2)),
+      dist: Number(bot.dist.toFixed(2)),
+      progress: totalLength > 1e-4 ? Number((bot.dist / totalLength).toFixed(4)) : 0,
+      moving: bot.moving,
+      arrived: bot.arrived,
+      followGuide: autoNavFollowGuide,
+      activeGuide: autoNavActiveGuide,
+    };
+  }
+
+  function collectAutoNavWallMeshes(root, groundMeshes) {
+    const groundSet = new Set(groundMeshes || []);
+    const walls = [];
+    root.traverse(node => {
+      if (!node.isMesh || !node.visible) return;
+      if (groundSet.has(node)) return;
+      if (node.userData?.ciwNavigationExcluded || node.userData?.__ignoreStats) return;
+      walls.push(node);
+    });
+    return walls;
+  }
+
+  function setAutoNavFollowGuide(enabled, { instant = false } = {}) {
+    const next = Boolean(enabled);
+    autoNavFollowGuide = next;
+    if (next) {
+      if (freeRoam) setFreeRoam(false);
+      cameraTween = null;
+      manualCamera = false;
+      controls.enabled = true;
+      if (autoNavCurrentPath) autoNavCurrentPath.loop = false;
+      followCamInitialized = false;
+      if (instant) {
+        updateFollowGuideCamera(1 / 30, { instant: true });
+      }
+    }
+    syncAutoNavUI();
+    return autoNavFollowGuide;
+  }
+
+  function releaseAutoNavFollowGuide() {
+    if (!autoNavFollowGuide) return;
+    autoNavFollowGuide = false;
+    syncAutoNavUI();
+  }
+
+  function updateFollowGuideCamera(dt, { instant = false } = {}) {
+    if (!autoNavFollowGuide || !autoNavBot || appMode !== 'autonav' || freeRoam) return;
+    const botPos = autoNavBot.root.position;
+
+    // Smoothly adapt distance & height between tight walk-in shop interiors / doorways and open street.
+    const doorwayNear = Math.max(0, Math.min(1, (Math.abs(botPos.x) - 7.3) / 1.4));
+    const indoorDepth = Math.max(0, Math.abs(botPos.x) - 8.4);
+    const indoorWeight = Math.min(1, indoorDepth / 1.2);
+    const targetBack = 3.45 * (1 - doorwayNear) + 1.95 * doorwayNear;
+    const targetHeight = 2.25 * (1 - doorwayNear) + 1.72 * doorwayNear;
+    const targetSide = 0.34 * (1 - doorwayNear) + 0.04 * doorwayNear;
+
+    const blendAlpha = (instant || !followCamInitialized) ? 1 : (1 - Math.exp(-6.5 * dt));
+    followCamBackDist += (targetBack - followCamBackDist) * blendAlpha;
+    followCamHeight += (targetHeight - followCamHeight) * blendAlpha;
+    followCamSideOffset += (targetSide - followCamSideOffset) * blendAlpha;
+
+    // Trail along the walkable A* path behind the bot so the camera walks cleanly through open shop doorways
+    // instead of cutting 90-degree corners through storefront walls or glass frames!
+    let camAnchorX = botPos.x;
+    let camAnchorY = botPos.y;
+    let camAnchorZ = botPos.z;
+    let headingYaw = autoNavBot.yaw;
+    let usedPathTrail = false;
+
+    if (autoNavCurrentPath?.segments?.length && autoNavCurrentPath.totalLength > 0.1) {
+      const lookAheadDist = Math.min(autoNavCurrentPath.totalLength, autoNavBot.dist + 0.75);
+      const ahead = sampleAutoNavPathAt(autoNavCurrentPath, lookAheadDist);
+      if (ahead) {
+        const adx = ahead.x - botPos.x;
+        const adz = ahead.z - botPos.z;
+        if (Math.hypot(adx, adz) > 0.25) headingYaw = Math.atan2(adx, adz);
+      }
+
+      if (autoNavBot.dist > 0.35) {
+        const trailBack = Math.min(autoNavBot.dist, followCamBackDist * 0.90);
+        const trailPt = sampleAutoNavPathAt(autoNavCurrentPath, autoNavBot.dist - trailBack);
+        if (trailPt) {
+          const toBotX = botPos.x - trailPt.x;
+          const toBotZ = botPos.z - trailPt.z;
+          const distFromTrail = Math.hypot(toBotX, toBotZ);
+          if (distFromTrail > 0.25) {
+            const remain = Math.max(0, followCamBackDist - distFromTrail);
+            const tDirX = toBotX / distFromTrail;
+            const tDirZ = toBotZ / distFromTrail;
+            camAnchorX = trailPt.x - tDirX * remain;
+            camAnchorY = trailPt.y;
+            camAnchorZ = trailPt.z - tDirZ * remain;
+            headingYaw = Math.atan2(tDirX, tDirZ);
+            usedPathTrail = true;
+          }
+        }
+      }
+    }
+
+    if (instant || !followCamInitialized) {
+      followCamYaw = headingYaw;
+    } else {
+      const diff = shortestAngleDelta(followCamYaw, headingYaw);
+      followCamYaw += diff * (1 - Math.exp(-6.0 * dt));
+    }
+
+    const sinY = Math.sin(followCamYaw);
+    const cosY = Math.cos(followCamYaw);
+    // Right vector in Three.js when forward = (sinY, 0, cosY) is (-cosY, 0, sinY).
+    const rightX = -cosY;
+    const rightZ = sinY;
+    // Gently pull camera slightly toward street center when both bot & trail anchor are outdoors on sidewalk (facade plane is ±8.8).
+    const camOutdoors = Math.abs(camAnchorX) < 8.55 && Math.abs(botPos.x) < 8.55;
+    const facadeBand = camOutdoors ? Math.max(0, Math.min(1, (Math.abs(botPos.x) - 6.2) / 1.8)) : 0;
+    const streetCenterNudgeX = -Math.sign(botPos.x || 1) * 0.58 * facadeBand;
+
+    _followPivot.set(botPos.x, botPos.y + 1.38, botPos.z);
+    if (usedPathTrail) {
+      _followDesiredPos.set(
+        camAnchorX + rightX * (followCamSideOffset * (camOutdoors ? 1 : 0.15)) + streetCenterNudgeX,
+        Math.max(botPos.y, camAnchorY) + followCamHeight,
+        camAnchorZ + rightZ * (followCamSideOffset * (camOutdoors ? 1 : 0.15)),
+      );
+    } else {
+      _followDesiredPos.set(
+        botPos.x - sinY * followCamBackDist + rightX * followCamSideOffset + streetCenterNudgeX,
+        botPos.y + followCamHeight,
+        botPos.z - cosY * followCamBackDist + rightZ * followCamSideOffset,
+      );
+    }
+
+    // Lightweight 1-ray solid wall & storefront glass avoidance so camera never clips behind door frames or walls.
+    if (autoNavWallMeshes.length) {
+      _followRayDir.subVectors(_followDesiredPos, _followPivot);
+      const desiredDist = _followRayDir.length();
+      if (desiredDist > 0.2) {
+        _followRayDir.divideScalar(desiredDist);
+        _navRaycaster.set(_followPivot, _followRayDir);
+        _navRaycaster.near = 0.15;
+        _navRaycaster.far = desiredDist + 0.25;
+        const hits = _navRaycaster.intersectObjects(autoNavWallMeshes, false);
+        if (hits.length && hits[0].distance < desiredDist - 0.1) {
+          const safeDist = Math.max(0.95, hits[0].distance - 0.35);
+          _followDesiredPos.copy(_followPivot).addScaledVector(_followRayDir, safeDist);
+        }
+      }
+    }
+
+    if (indoorWeight > 0.2 || Math.abs(_followDesiredPos.x) > 8.4) {
+      _followDesiredPos.y = Math.min(_followDesiredPos.y, botPos.y + 2.55);
+    }
+
+    _followDesiredTarget.set(
+      botPos.x + Math.sin(autoNavBot.yaw) * 1.45,
+      botPos.y + 1.18,
+      botPos.z + Math.cos(autoNavBot.yaw) * 1.45,
+    );
+
+    const posAlpha = (instant || !followCamInitialized) ? 1 : (1 - Math.exp(-7.5 * dt));
+    camera.position.lerp(_followDesiredPos, posAlpha);
+    controls.target.lerp(_followDesiredTarget, posAlpha);
+
+    const targetFov = 51;
+    if (Math.abs(camera.fov - targetFov) > 0.05) {
+      camera.fov += (targetFov - camera.fov) * posAlpha;
+      camera.updateProjectionMatrix();
+    }
+    camera.lookAt(controls.target);
+    followCamInitialized = true;
+  }
+
   function buildAutoNavPathVisual(waypoints) {
     disposeGroupChildren(navPathGroup);
-    autoNavOrb = null;
     autoNavGoalRing = null;
     if (!waypoints || waypoints.length < 2) return { segments: [], totalLength: 0 };
 
-    const lifted = waypoints.map(p => new Vector3(p.x, p.y + 0.24, p.z));
+    const lifted = waypoints.map(p => new Vector3(p.x, p.y + 0.14, p.z));
+    const groundPts = waypoints.map(p => new Vector3(p.x, p.y, p.z));
     const curvePath = new CurvePath();
     const segments = [];
     let totalLength = 0;
     for (let i = 0; i < lifted.length - 1; i++) {
       const a = lifted[i];
       const b = lifted[i + 1];
-      const len = a.distanceTo(b);
+      const groundA = groundPts[i];
+      const groundB = groundPts[i + 1];
+      const len = groundA.distanceTo(groundB);
       if (len < 1e-4) continue;
       curvePath.add(new LineCurve3(a, b));
-      segments.push({ a, b, startDist: totalLength, length: len });
+      segments.push({ a, b, groundA, groundB, startDist: totalLength, length: len });
       totalLength += len;
     }
 
     if (segments.length > 0) {
       const tubularSegments = Math.max(24, Math.min(180, Math.round(totalLength * 5)));
       // High-contrast golden-yellow core ribbon tube (thick and razor sharp on WebGPU).
-      const coreGeo = new TubeGeometry(curvePath, tubularSegments, 0.1, 8, false);
+      const coreGeo = new TubeGeometry(curvePath, tubularSegments, 0.09, 8, false);
       const coreMat = new MeshBasicMaterial({
         color: 0xfef08a,
         toneMapped: false,
@@ -1582,11 +2257,11 @@ async function main() {
       navPathGroup.add(coreMesh);
 
       // Additive luminous halo tube around the path.
-      const haloGeo = new TubeGeometry(curvePath, tubularSegments, 0.23, 8, false);
+      const haloGeo = new TubeGeometry(curvePath, tubularSegments, 0.21, 8, false);
       const haloMat = new MeshBasicMaterial({
         color: 0xfacc15,
         transparent: true,
-        opacity: 0.36,
+        opacity: 0.34,
         blending: AdditiveBlending,
         depthWrite: false,
         toneMapped: false,
@@ -1602,7 +2277,7 @@ async function main() {
 
     const addBeacon = (pt, hex, isGoal) => {
       const holder = new Group();
-      holder.position.set(pt.x, pt.y + 0.06, pt.z);
+      holder.position.set(pt.x, pt.y + 0.05, pt.z);
 
       const ringGeo = new RingGeometry(0.32, 0.56, 32);
       const ringMat = new MeshBasicMaterial({
@@ -1618,16 +2293,17 @@ async function main() {
       ring.renderOrder = 5;
       holder.add(ring);
 
-      const stemGeo = new CylinderGeometry(0.04, 0.04, 0.95, 8);
+      const stemHeight = isGoal ? 0.85 : 0.42;
+      const stemGeo = new CylinderGeometry(0.032, 0.032, stemHeight, 8);
       const stemMat = new MeshBasicMaterial({ color: hex, transparent: true, opacity: 0.85, toneMapped: false });
       const stem = new Mesh(stemGeo, stemMat);
-      stem.position.y = 0.48;
+      stem.position.y = stemHeight * 0.5;
       holder.add(stem);
 
-      const capGeo = new SphereGeometry(0.2, 14, 12);
+      const capGeo = new SphereGeometry(isGoal ? 0.17 : 0.10, 14, 12);
       const capMat = new MeshBasicMaterial({ color: hex, toneMapped: false });
       const cap = new Mesh(capGeo, capMat);
-      cap.position.y = 0.98;
+      cap.position.y = stemHeight + (isGoal ? 0.06 : 0.04);
       holder.add(cap);
 
       navPathGroup.add(holder);
@@ -1638,72 +2314,18 @@ async function main() {
     addBeacon(endPt, 0xf43f5e, true);
 
     if (waypoints.length > 2) {
-      const nodeGeo = new SphereGeometry(0.14, 10, 8);
+      const nodeGeo = new SphereGeometry(0.12, 10, 8);
       const nodeMat = new MeshBasicMaterial({ color: 0xfacc15, toneMapped: false });
       for (let i = 1; i < waypoints.length - 1; i++) {
         const dot = new Mesh(nodeGeo, nodeMat);
-        dot.position.set(waypoints[i].x, waypoints[i].y + 0.24, waypoints[i].z);
+        dot.position.set(waypoints[i].x, waypoints[i].y + 0.16, waypoints[i].z);
         dot.renderOrder = 6;
         navPathGroup.add(dot);
       }
     }
 
-    // Dynamic traveling glowing orb gliding smoothly along the A* path.
-    const orbRoot = new Group();
-    const orbCore = new Mesh(
-      new SphereGeometry(0.24, 16, 14),
-      new MeshBasicMaterial({ color: 0xffffff, toneMapped: false }),
-    );
-    orbCore.renderOrder = 7;
-    const orbGlow = new Mesh(
-      new SphereGeometry(0.46, 16, 14),
-      new MeshBasicMaterial({
-        color: 0x38f8e8,
-        transparent: true,
-        opacity: 0.48,
-        blending: AdditiveBlending,
-        depthWrite: false,
-        toneMapped: false,
-      }),
-    );
-    orbGlow.renderOrder = 6;
-    const orbRing = new Mesh(
-      new RingGeometry(0.35, 0.62, 28),
-      new MeshBasicMaterial({
-        color: 0x38f8e8,
-        transparent: true,
-        opacity: 0.85,
-        side: DoubleSide,
-        blending: AdditiveBlending,
-        depthWrite: false,
-        toneMapped: false,
-      }),
-    );
-    orbRing.rotation.x = -Math.PI / 2;
-    orbRing.position.y = -0.17;
-    orbRoot.add(orbCore, orbGlow, orbRing);
-    orbRoot.position.copy(lifted[0]);
-    navPathGroup.add(orbRoot);
-
-    autoNavOrb = { root: orbRoot, ring: orbRing, dist: 0, speed: 5.4 };
+    ensureAutoNavGuideBot();
     return { segments, totalLength };
-  }
-
-  function positionAutoNavOrbAt(dist) {
-    if (!autoNavOrb || !autoNavCurrentPath?.segments?.length) return;
-    const { segments, totalLength } = autoNavCurrentPath;
-    if (totalLength <= 1e-4) return;
-    const wrapped = ((dist % totalLength) + totalLength) % totalLength;
-    autoNavOrb.dist = wrapped;
-    for (let i = 0; i < segments.length; i++) {
-      const seg = segments[i];
-      if (wrapped <= seg.startDist + seg.length || i === segments.length - 1) {
-        const localT = seg.length > 1e-4 ? Math.max(0, Math.min(1, (wrapped - seg.startDist) / seg.length)) : 0;
-        autoNavOrb.root.position.lerpVectors(seg.a, seg.b, localT);
-        autoNavOrb.root.position.y += 0.16 + Math.sin(simTime * 5.2) * 0.05;
-        return;
-      }
-    }
   }
 
   function resolveWalkableAnchor(point) {
@@ -1711,7 +2333,18 @@ async function main() {
     return autoNavGrid.project(point) || autoNavGrid.spawnNear(point) || null;
   }
 
-  function routeAutoNavPoints(rawFrom, rawTo, { routeKey = 'custom', showFeedback = false } = {}) {
+  function routeAutoNavPoints(
+    rawFrom,
+    rawTo,
+    {
+      routeKey = 'custom',
+      showFeedback = false,
+      loop = false,
+      snapBotToStart = true,
+      speed = 3.9,
+      activeGuide = null,
+    } = {},
+  ) {
     if (!autoNavGrid) return null;
     const start = resolveWalkableAnchor(rawFrom);
     const goal = resolveWalkableAnchor(rawTo);
@@ -1724,7 +2357,25 @@ async function main() {
     const status = waypoints.length >= 2 ? 'ok' : 'blocked';
     const { segments, totalLength } = buildAutoNavPathVisual(waypoints);
     autoNavActiveRoute = routeKey;
-    autoNavCurrentPath = { routeKey, status, waypoints, segments, totalLength, from: start, to: goal };
+    autoNavActiveGuide = activeGuide;
+    autoNavCurrentPath = { routeKey, status, waypoints, segments, totalLength, from: start, to: goal, loop: Boolean(loop) };
+
+    const bot = ensureAutoNavGuideBot();
+    bot.dist = 0;
+    bot.arrived = false;
+    bot.targetSpeed = speed;
+    if (status === 'ok' && segments.length) {
+      if (snapBotToStart) {
+        bot.speed = speed * 0.65;
+        positionAutoNavBotAt(0, { snapYaw: true });
+      } else {
+        // Keep current position & yaw so the bot smoothly turns toward the newly clicked target!
+        bot.speed = Math.max(bot.speed, speed * 0.45);
+        const firstSample = sampleAutoNavPathAt(autoNavCurrentPath, 0);
+        if (firstSample) bot.targetYaw = firstSample.yaw;
+      }
+    }
+
     if (showFeedback) {
       showToast(status === 'ok' ? `${t('toast_route_ok')} (${totalLength.toFixed(1)}m)` : t('toast_route_blocked'));
     }
@@ -1735,22 +2386,65 @@ async function main() {
   function showAutoNavRoute(routeKey) {
     const spec = AUTONAV_ROUTES[routeKey] || AUTONAV_ROUTES.cross_street;
     const resolvedKey = AUTONAV_ROUTES[routeKey] ? routeKey : 'cross_street';
-    return routeAutoNavPoints(spec.from, spec.to, { routeKey: resolvedKey, showFeedback: false });
+    releaseAutoNavFollowGuide();
+    return routeAutoNavPoints(spec.from, spec.to, {
+      routeKey: resolvedKey,
+      showFeedback: false,
+      loop: true,
+      snapBotToStart: true,
+      speed: 4.1,
+      activeGuide: null,
+    });
+  }
+
+  function guideAutoNavTo(destKey, { fromOverride = null, instantCamera = false, showFeedback = true, speed = 3.7 } = {}) {
+    const dest = AUTONAV_DESTINATIONS[destKey];
+    if (!dest || !autoNavGrid) return null;
+    const currentPos = fromOverride || getAutoNavBotWorldPos();
+    const distToDest = Math.hypot(currentPos.x - dest.point.x, currentPos.z - dest.point.z);
+    const useFallback = !fromOverride && distToDest < 1.35;
+    const startPt = useFallback ? dest.fallbackStart : currentPos;
+
+    const path = routeAutoNavPoints(startPt, dest.point, {
+      routeKey: `guide_${destKey}`,
+      showFeedback: false,
+      loop: false,
+      snapBotToStart: Boolean(fromOverride) || useFallback,
+      speed,
+      activeGuide: destKey,
+    });
+    if (path?.status === 'ok') {
+      setAutoNavFollowGuide(true, { instant: instantCamera });
+      if (showFeedback) {
+        showToast(`${t('toast_guide_leading')} ${t(dest.labelKey)}`);
+      }
+    } else if (showFeedback) {
+      showToast(t('toast_route_blocked'));
+    }
+    return path;
   }
 
   function applyAutoNavCamera(presetKey, { instant = false } = {}) {
     const key = AUTONAV_CAMERAS[presetKey] ? presetKey : 'aerial';
     autoNavActiveCam = key;
+    autoNavFollowGuide = false;
     easeCameraTo(AUTONAV_CAMERAS[key], { instant, duration: 0.72 });
     syncAutoNavUI();
   }
 
   function syncAutoNavUI() {
-    autoNavGroup.visible = appMode === 'autonav';
+    const isAutoNav = appMode === 'autonav';
+    autoNavGroup.visible = isAutoNav;
     navGridGroup.visible = autoNavLayers.grid;
     navZonesGroup.visible = autoNavLayers.zones;
     navPathGroup.visible = autoNavLayers.path;
-    if (autoNavSweepMesh && (!autoNavLayers.grid || appMode !== 'autonav')) {
+    navBotGroup.visible = isAutoNav && autoNavReady && autoNavBotVisible;
+    navRippleGroup.visible = isAutoNav;
+    if (!isAutoNav) {
+      autoNavFollowGuide = false;
+      clearAutoNavRipples();
+    }
+    if (autoNavSweepMesh && (!autoNavLayers.grid || !isAutoNav)) {
       autoNavSweepMesh.visible = false;
     }
 
@@ -1764,6 +2458,10 @@ async function main() {
       autoNavStatusBadge.textContent = dist > 0 ? `${dist.toFixed(1)} m` : (currentLang === 'zh' ? '就绪' : 'Ready');
     }
 
+    document.querySelectorAll('[data-nav-guide]').forEach(btn => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.navGuide === autoNavActiveGuide));
+    });
+    document.getElementById('btn-follow-guide')?.setAttribute('aria-pressed', String(autoNavFollowGuide));
     document.querySelectorAll('[data-nav-route]').forEach(btn => {
       btn.setAttribute('aria-pressed', String(btn.dataset.navRoute === autoNavActiveRoute));
     });
@@ -1774,7 +2472,7 @@ async function main() {
       }
     });
     document.querySelectorAll('[data-nav-cam]').forEach(btn => {
-      btn.setAttribute('aria-pressed', String(btn.dataset.navCam === autoNavActiveCam));
+      btn.setAttribute('aria-pressed', String(!autoNavFollowGuide && btn.dataset.navCam === autoNavActiveCam));
     });
     document.getElementById('autonav-roam-btn')?.setAttribute('aria-pressed', String(freeRoam));
   }
@@ -1824,22 +2522,26 @@ async function main() {
     autoNavSnapshot = snapshot;
     autoNavGrid = grid;
     autoNavGroundMeshes = snapshot.ground;
+    autoNavWallMeshes = collectAutoNavWallMeshes(slotLoader.rootGroup, snapshot.ground);
     autoNavReady = true;
     autoNavDirty = false;
 
+    ensureAutoNavGuideBot();
     buildAutoNavOverlays(snapshot, grid, { animateScan });
     autoNavScanMs = performance.now() - started;
 
     let res = null;
     if (AUTONAV_ROUTES[autoNavActiveRoute]) {
       res = showAutoNavRoute(autoNavActiveRoute);
+    } else if (autoNavActiveGuide && AUTONAV_DESTINATIONS[autoNavActiveGuide]) {
+      res = guideAutoNavTo(autoNavActiveGuide, { showFeedback: false });
     } else if (autoNavCurrentPath?.from && autoNavCurrentPath?.to) {
-      res = routeAutoNavPoints(autoNavCurrentPath.from, autoNavCurrentPath.to, { routeKey: 'custom' });
+      res = routeAutoNavPoints(autoNavCurrentPath.from, autoNavCurrentPath.to, { routeKey: 'custom', loop: false, snapBotToStart: true });
     }
     if (!res || res.status !== 'ok') {
       res = showAutoNavRoute('cross_street');
       if (!res || res.status !== 'ok') {
-        routeAutoNavPoints({ x: -6.4, y: 0, z: -2.0 }, { x: 6.4, y: 0, z: -8.0 }, { routeKey: 'cross_street' });
+        routeAutoNavPoints({ x: -6.4, y: 0, z: -2.0 }, { x: 6.4, y: 0, z: -8.0 }, { routeKey: 'cross_street', loop: true });
       }
     }
 
@@ -1859,6 +2561,9 @@ async function main() {
       walkCells: autoNavWalkCells.length,
       scanMs: Math.round(autoNavScanMs),
       activeRoute: autoNavActiveRoute,
+      activeGuide: autoNavActiveGuide,
+      followGuide: autoNavFollowGuide,
+      botPose: autoNavBot ? getAutoNavBotPose() : null,
       waypointsCount: autoNavCurrentPath?.waypoints?.length ?? 0,
       pathStatus: autoNavCurrentPath?.status ?? 'none',
       pathLength: Number((autoNavCurrentPath?.totalLength ?? 0).toFixed(2)),
@@ -1867,10 +2572,27 @@ async function main() {
     };
   }
 
-  function clickAutoNavWorldPoint(x, y, z, { showFeedback = true } = {}) {
+  function clickAutoNavWorldPoint(x, y, z, { showFeedback = true, ripple = true, releaseFollow = true } = {}) {
     if (!autoNavReady || !autoNavGrid) return null;
-    const from = autoNavCurrentPath?.from || AUTONAV_ROUTES.cross_street.from;
-    return routeAutoNavPoints(from, { x, y, z }, { routeKey: 'custom', showFeedback });
+    if (releaseFollow) releaseAutoNavFollowGuide();
+    const resolvedGoal = resolveWalkableAnchor({ x, y, z });
+    if (!resolvedGoal) {
+      if (showFeedback) showToast(t('toast_route_blocked'));
+      return { routeKey: 'custom', status: 'blocked', waypoints: [], totalLength: 0 };
+    }
+    if (ripple) {
+      spawnAutoNavClickRipple(resolvedGoal.x, resolvedGoal.y, resolvedGoal.z);
+    }
+    // Always re-route dynamically from the glowing guide bot's CURRENT position!
+    const from = getAutoNavBotWorldPos();
+    return routeAutoNavPoints(from, resolvedGoal, {
+      routeKey: 'custom',
+      showFeedback,
+      loop: false,
+      snapBotToStart: false,
+      speed: 4.1,
+      activeGuide: null,
+    });
   }
 
   function handleAutoNavCanvasClick(e) {
@@ -1887,7 +2609,7 @@ async function main() {
       showToast(t('toast_route_blocked'));
       return;
     }
-    clickAutoNavWorldPoint(hit.point.x, hit.point.y, hit.point.z, { showFeedback: true });
+    clickAutoNavWorldPoint(hit.point.x, hit.point.y, hit.point.z, { showFeedback: true, ripple: true, releaseFollow: true });
   }
 
   // =========================================================================
@@ -3222,10 +3944,19 @@ async function main() {
     applyAutoNavCamera('aerial', { instant: false });
   });
   document.getElementById('autonav-roam-btn')?.addEventListener('click', () => {
+    if (!freeRoam) releaseAutoNavFollowGuide();
     setFreeRoam(!freeRoam);
   });
   document.getElementById('btn-rescan-scene')?.addEventListener('click', () => {
     void scanAndBuildAutoNav({ animateScan: true, showFeedback: true });
+  });
+  document.querySelectorAll('[data-nav-guide]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      guideAutoNavTo(btn.dataset.navGuide, { showFeedback: true });
+    });
+  });
+  document.getElementById('btn-follow-guide')?.addEventListener('click', () => {
+    setAutoNavFollowGuide(!autoNavFollowGuide, { instant: false });
   });
   document.querySelectorAll('[data-nav-route]').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -3463,12 +4194,21 @@ async function main() {
   }
 
   let navClickOrigin = null;
+  let navPointerDown = false;
 
   canvas.addEventListener('pointerdown', e => {
     cameraTween = null;
-    if (appMode === 'autonav' && !freeRoam && e.button === 0) {
-      navClickOrigin = { x: e.clientX, y: e.clientY };
+    if (appMode === 'autonav' && !freeRoam) {
+      navPointerDown = true;
+      if (e.button === 0) {
+        navClickOrigin = { x: e.clientX, y: e.clientY };
+      } else {
+        navClickOrigin = null;
+        // Right/middle drag immediately releases follow-cam so user owns the camera.
+        releaseAutoNavFollowGuide();
+      }
     } else {
+      navPointerDown = false;
       navClickOrigin = null;
     }
     if (appMode === 'lighting' && dragLightEnabled && !freeRoam && e.button === 0 && !e.altKey) {
@@ -3488,6 +4228,14 @@ async function main() {
       applyCanvasLightDrag(e);
       return;
     }
+    if (navPointerDown && appMode === 'autonav' && !freeRoam && autoNavFollowGuide) {
+      const moved = navClickOrigin
+        ? Math.hypot(e.clientX - navClickOrigin.x, e.clientY - navClickOrigin.y)
+        : 10;
+      if (moved >= 5) {
+        releaseAutoNavFollowGuide();
+      }
+    }
     if (!freeRoam || !draggingRoam) return;
     const dx = e.clientX - lastPointer.x;
     const dy = e.clientY - lastPointer.y;
@@ -3496,8 +4244,14 @@ async function main() {
     roamPitch = Math.max(-1.2, Math.min(1.2, roamPitch - dy * 0.0035));
     camera.rotation.set(roamPitch, roamYaw, 0, 'YXZ');
   });
+  canvas.addEventListener('wheel', () => {
+    if (appMode === 'autonav' && autoNavFollowGuide) {
+      releaseAutoNavFollowGuide();
+    }
+  }, { passive: true });
   const stopDrag = e => {
     draggingRoam = false;
+    navPointerDown = false;
     if (draggingLight) {
       hideLightReticle();
     }
@@ -3580,18 +4334,15 @@ async function main() {
     }
     atmosphere.update(dt, camera);
 
-    // 0. Update Day 4 Auto-Nav scan sweep animation, traveling orb & goal beacon pulse.
+    // 0. Update Day 4 Auto-Nav scan sweep animation, minimal glowing guide bot, click ripples & goal beacon pulse.
     if (appMode === 'autonav' && autoNavReady) {
       if (autoNavScanAnimActive) {
         const nextReveal = Math.min(1, autoNavScanReveal + dt / Math.max(0.2, autoNavScanAnimDuration));
         setAutoNavScanReveal(nextReveal);
         if (nextReveal >= 1) autoNavScanAnimActive = false;
       }
-      if (autoNavOrb && autoNavLayers.path && autoNavCurrentPath?.totalLength > 0.05) {
-        positionAutoNavOrbAt(autoNavOrb.dist + autoNavOrb.speed * dt);
-        const pulse = 1 + Math.sin(simTime * 6.0) * 0.14;
-        autoNavOrb.ring.scale.setScalar(pulse);
-      }
+      updateAutoNavGuideBot(dt);
+      updateAutoNavRipples(dt);
       if (autoNavGoalRing && autoNavLayers.path) {
         const gp = 1 + Math.sin(simTime * 4.4) * 0.16;
         autoNavGoalRing.scale.setScalar(gp);
@@ -3726,6 +4477,8 @@ async function main() {
         cameraTween = null;
         controls.update();
       }
+    } else if (appMode === 'autonav' && autoNavFollowGuide && !manualCamera && autoNavReady) {
+      updateFollowGuideCamera(dt, { instant: false });
     } else if (!manualCamera) {
       if (appMode === 'inspector' && turntable) inspectorGroup.rotation.y += dt * 0.45;
       controls.update();
@@ -3755,6 +4508,7 @@ async function main() {
       manualCamera = true;
       cameraTween = null;
       freeRoam = false;
+      autoNavFollowGuide = false;
       controls.enabled = false;
       if (Number.isFinite(fov) && camera.fov !== fov) {
         camera.fov = fov;
@@ -3798,9 +4552,12 @@ async function main() {
         disposeModelAssets(pod.scenes ? [pod.group, ...pod.scenes] : pod.group);
       }
       orbitPods.clear();
+      clearAutoNavRipples();
       disposeGroupChildren(navGridGroup);
       disposeGroupChildren(navZonesGroup);
       disposeGroupChildren(navPathGroup);
+      disposeGroupChildren(navBotGroup);
+      disposeGroupChildren(navRippleGroup);
       disposeGroupChildren(navSweepGroup);
       disposeModelAssets(dioramaPlinth);
       slotLoader.dispose();
@@ -3886,8 +4643,32 @@ async function main() {
         return { ...autoNavLayers };
       },
       showRoute: routeKey => showAutoNavRoute(routeKey),
-      routeBetween: (from, to) => routeAutoNavPoints(from, to, { routeKey: 'custom', showFeedback: false }),
-      clickWorldPoint: (x, y, z) => clickAutoNavWorldPoint(x, y, z, { showFeedback: false }),
+      routeBetween: (from, to, opts = {}) => routeAutoNavPoints(from, to, { routeKey: 'custom', showFeedback: false, ...opts }),
+      clickWorldPoint: (x, y, z, opts = {}) => clickAutoNavWorldPoint(x, y, z, { showFeedback: false, ...opts }),
+      moveBotTo: (x, y, z, opts = {}) => clickAutoNavWorldPoint(x, y, z, { showFeedback: false, ripple: opts.ripple !== false, releaseFollow: opts.releaseFollow !== false }),
+      triggerClickRipple(x, y, z) {
+        const pt = Number.isFinite(y) ? { x, y, z } : (resolveWalkableAnchor({ x, y: 0, z }) || { x, y: 0, z });
+        spawnAutoNavClickRipple(pt.x, pt.y, pt.z);
+        return pt;
+      },
+      guideTo: (destKey, opts = {}) => guideAutoNavTo(destKey, { showFeedback: false, ...opts }),
+      setFollowGuide: (enabled, opts = {}) => setAutoNavFollowGuide(enabled, opts),
+      getFollowGuide: () => autoNavFollowGuide,
+      placeBot(x, y, z, yaw = 0) {
+        const bot = ensureAutoNavGuideBot();
+        const pt = resolveWalkableAnchor({ x, y: Number.isFinite(y) ? y : 0, z }) || { x, y: y || 0, z };
+        bot.root.position.set(pt.x, pt.y, pt.z);
+        bot.yaw = yaw;
+        bot.targetYaw = yaw;
+        bot.root.rotation.y = yaw;
+        bot.dist = 0;
+        bot.speed = 0;
+        bot.moving = false;
+        bot.arrived = true;
+        applyAutoNavBotGait(0, 0);
+        return getAutoNavBotPose();
+      },
+      getBotPose: getAutoNavBotPose,
       setScanReveal(progress) {
         autoNavScanAnimActive = false;
         setAutoNavScanReveal(progress);
@@ -3895,10 +4676,17 @@ async function main() {
       setOrbProgress(norm) {
         if (!autoNavCurrentPath?.totalLength) return;
         const tVal = Math.max(0, Math.min(1, Number(norm)));
-        positionAutoNavOrbAt(tVal * autoNavCurrentPath.totalLength);
+        positionAutoNavBotAt(tVal * autoNavCurrentPath.totalLength, { snapYaw: true });
       },
       applyCamera: (presetKey, instant = true) => applyAutoNavCamera(presetKey, { instant }),
       getCurrentPath: () => autoNavCurrentPath,
+      getActiveRippleCount: () => activeNavRipples.length,
+      setBotVisible(visible) {
+        autoNavBotVisible = Boolean(visible);
+        syncAutoNavUI();
+        return autoNavBotVisible;
+      },
+      isBotVisible: () => Boolean(autoNavGroup.visible && navBotGroup.visible && autoNavBot?.root?.visible),
     },
     getMode: () => appMode,
     setMode,

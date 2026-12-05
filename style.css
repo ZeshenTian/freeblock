@@ -878,3 +878,9 @@ body[data-mode="autonav"] #viewport {
   padding: 8px 8px;
   font-size: 12px;
 }
+
+.follow-guide-btn {
+  width: 100%;
+  justify-content: center;
+  padding: 8px 12px;
+}
