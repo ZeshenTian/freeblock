@@ -33,9 +33,6 @@
         <button id="mode-walk-btn" type="button" role="tab" data-mode-btn="walk" aria-selected="true" data-i18n="mode_walk">
           Walk &amp; Ghost
         </button>
-        <button id="mode-autonav-btn" type="button" role="tab" data-mode-btn="autonav" aria-selected="false" data-i18n="mode_autonav">
-          Auto-Nav
-        </button>
         <button id="mode-lighting-btn" type="button" role="tab" data-mode-btn="lighting" aria-selected="false" data-i18n="mode_lighting">
           Lighting
         </button>
@@ -115,17 +112,16 @@
       <button type="button" class="soft-btn" data-ghost-tier="2" aria-pressed="false" data-i18n="ghost_tier_fast">Fast 18.0</button>
     </div>
 
-    <div class="walk-tour-list" role="group" aria-label="One-Click Physics Tours">
-      <button type="button" class="soft-btn" data-walk-demo="curb_walk" aria-pressed="false" data-i18n="tour_curb_walk">Curb &amp; Store Walk</button>
-      <button type="button" class="soft-btn" data-walk-demo="ghost_fly" aria-pressed="false" data-i18n="tour_ghost_fly">Ghost Wall-Clip Flight</button>
+    <div class="walk-tour-row" role="group" aria-label="One-Click Physics Tours">
+      <button type="button" class="soft-btn" data-walk-demo="curb_walk" aria-pressed="false" data-i18n="tour_curb_walk">Curb Walk</button>
+      <button type="button" class="soft-btn" data-walk-demo="ghost_fly" aria-pressed="false" data-i18n="tour_ghost_fly">Ghost Flight</button>
     </div>
 
-    <button id="toggle-walk-nav-surface" type="button" class="soft-btn follow-guide-btn" aria-pressed="false">
-      <span class="icon-box" aria-hidden="true">
-        <re-icon icon="grid" weight="outline" size="18" stroke-width="1.5" decorative></re-icon>
-      </span>
-      <span data-i18n="walk_nav_surface">Nav Surface</span>
-    </button>
+    <div class="autonav-cam-row" role="group" aria-label="3D Overlays">
+      <button id="toggle-walk-nav-surface" type="button" class="soft-btn" aria-pressed="false" data-i18n="walk_nav_surface">Nav Surface</button>
+      <button id="toggle-walk-grid" type="button" class="soft-btn" data-nav-layer="grid" aria-pressed="false" data-i18n="layer_grid">Walk Grid</button>
+      <button id="toggle-walk-path" type="button" class="soft-btn" data-nav-layer="path" aria-pressed="true" data-i18n="layer_path">A* Path</button>
+    </div>
   </aside>
 
   <!-- Day 4: Minimal Right Auto-Nav Scanner & A* Pathfinding Workbench -->
@@ -502,6 +498,12 @@
     <p id="npc-prompt-text" class="npc-prompt-text" data-i18n="npc_offer_bank">
       Heading to First Reserve Bank? I'll take you there.
     </p>
+    <div id="npc-prompt-destinations" class="npc-prompt-destinations" hidden>
+      <button type="button" class="soft-btn" data-npc-dest="bank" data-i18n="guide_bank">Bank Lobby</button>
+      <button type="button" class="soft-btn" data-npc-dest="store" data-i18n="guide_store">24/7 Store</button>
+      <button type="button" class="soft-btn" data-npc-dest="bar" data-i18n="guide_bar">Afterglow Bar</button>
+      <button type="button" class="soft-btn" data-npc-dest="overpass" data-i18n="guide_overpass">Overpass</button>
+    </div>
     <div id="npc-prompt-actions" class="npc-prompt-actions">
       <button id="npc-prompt-yes" type="button" class="primary-btn npc-yes-btn" data-i18n="npc_yes">Yes, take me there</button>
       <button id="npc-prompt-no" type="button" class="soft-btn npc-no-btn" data-i18n="npc_no">Not now</button>

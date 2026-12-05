@@ -220,10 +220,11 @@ const I18N = {
     ghost_tier_cruise: 'Cruise 8.5',
     ghost_tier_fast: 'Fast 18.0',
     walk_tours_label: 'One-Click Tours',
-    tour_curb_walk: 'Curb & Store Walk',
-    tour_ghost_fly: 'Ghost Wall-Clip Flight',
+    tour_curb_walk: 'Curb Walk',
+    tour_ghost_fly: 'Ghost Flight',
     walk_overlay_label: 'Physics Overlay',
     walk_nav_surface: 'Nav Surface',
+    npc_pick_dest: 'Where to? Pick a spot and follow me.',
     toast_ghost_on: 'Ghost Mode ON — clip through walls & fly (E/Q rise/drop)',
     toast_ghost_off: 'Walk Mode — Rapier3D physics & curb step active',
     toast_ghost_safe_land: 'Returned safely to nearest walkable ground',
@@ -365,10 +366,11 @@ const I18N = {
     ghost_tier_cruise: '巡航 8.5',
     ghost_tier_fast: '高速 18.0',
     walk_tours_label: '一键自动巡演',
-    tour_curb_walk: '跨牙子进店漫步',
-    tour_ghost_fly: '幽灵穿墙升空',
+    tour_curb_walk: '跨牙子进店',
+    tour_ghost_fly: '幽灵升空',
     walk_overlay_label: '物理可视化叠层',
-    walk_nav_surface: '物理可行走面',
+    walk_nav_surface: '可行走面',
+    npc_pick_dest: '想去哪儿？选个地方我带你走。',
     toast_ghost_on: '已开启幽灵模式 — 可穿墙自由飞（E/Q 升降）',
     toast_ghost_off: '已切回物理行走 — Rapier3D 碰撞与跨牙子生效',
     toast_ghost_safe_land: '已自动安全落回最近可行走地面',
@@ -849,9 +851,7 @@ async function main() {
       ? 'slots'
       : requestedMode === 'lighting' || (!requestedMode && hasLightingParam)
         ? 'lighting'
-        : requestedMode === 'autonav' || (!requestedMode && params.has('route'))
-          ? 'autonav'
-          : 'walk';
+        : 'walk';
   const requestedRoute = params.get('route');
   const requestedGhost = params.get('ghost') === '1';
   const requestedWalkDemo = params.get('demo');
@@ -1782,6 +1782,7 @@ async function main() {
   const npcPromptEl = document.getElementById('npc-guide-prompt');
   const npcPromptSpeakerEl = document.getElementById('npc-prompt-speaker');
   const npcPromptTextEl = document.getElementById('npc-prompt-text');
+  const npcPromptDestinationsEl = document.getElementById('npc-prompt-destinations');
   const npcPromptActionsEl = document.getElementById('npc-prompt-actions');
   const npcPromptYesBtn = document.getElementById('npc-prompt-yes');
   const npcPromptNoBtn = document.getElementById('npc-prompt-no');
@@ -2493,24 +2494,88 @@ async function main() {
 
   function syncNpcPromptUI() {
     if (!npcPromptEl) return;
-    const shouldShow = appMode === 'autonav' && npcPromptState.mode !== 'hidden';
+    const shouldShow = (appMode === 'walk' || appMode === 'autonav') && npcPromptState.mode !== 'hidden';
     npcPromptEl.hidden = !shouldShow;
     if (!shouldShow) return;
 
     const destKey = AUTONAV_DESTINATIONS[npcPromptState.destKey] ? npcPromptState.destKey : 'bank';
     if (npcPromptSpeakerEl) npcPromptSpeakerEl.textContent = t('npc_speaker');
 
-    if (npcPromptState.mode === 'offer') {
+    if (npcPromptState.mode === 'pick') {
+      if (npcPromptTextEl) npcPromptTextEl.textContent = t('npc_pick_dest');
+      if (npcPromptDestinationsEl) npcPromptDestinationsEl.hidden = false;
+      if (npcPromptActionsEl) npcPromptActionsEl.hidden = true;
+    } else if (npcPromptState.mode === 'offer') {
       if (npcPromptTextEl) npcPromptTextEl.textContent = t(`npc_offer_${destKey}`);
       if (npcPromptYesBtn) npcPromptYesBtn.textContent = t('npc_yes');
       if (npcPromptNoBtn) npcPromptNoBtn.textContent = t('npc_no');
+      if (npcPromptDestinationsEl) npcPromptDestinationsEl.hidden = true;
       if (npcPromptActionsEl) npcPromptActionsEl.hidden = false;
     } else if (npcPromptState.mode === 'arrived') {
       if (npcPromptTextEl) npcPromptTextEl.textContent = t(`npc_arrived_${destKey}`);
+      if (npcPromptDestinationsEl) npcPromptDestinationsEl.hidden = appMode !== 'walk';
+      if (npcPromptActionsEl) npcPromptActionsEl.hidden = appMode === 'walk';
       if (npcPromptYesBtn) npcPromptYesBtn.textContent = t('npc_explore_anywhere');
       if (npcPromptNoBtn) npcPromptNoBtn.textContent = t('npc_stay_here');
-      if (npcPromptActionsEl) npcPromptActionsEl.hidden = false;
     }
+  }
+
+  function showNpcDestPicker() {
+    const bot = ensureAutoNavGuideBot();
+    if (bot?.loaded) {
+      const dx = camera.position.x - bot.root.position.x;
+      const dz = camera.position.z - bot.root.position.z;
+      bot.targetYaw = Math.atan2(dx, dz);
+      bot.yaw = bot.targetYaw;
+      bot.root.rotation.y = bot.yaw;
+      if (!bot.moving) {
+        bot.behavior = 'prompt';
+        applyAutoNavNpcAnimState(bot);
+      }
+    }
+    npcPromptState.mode = 'pick';
+    npcPromptState.autoHideTimer = 0;
+    syncNpcPromptUI();
+  }
+
+  function handleWalkCanvasClick(e) {
+    if (appMode !== 'walk' || !autoNavBot?.loaded || !navBotGroup.visible) return false;
+    const rect = canvas.getBoundingClientRect();
+    const ndc = new Vector2(
+      ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1,
+      -((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1,
+    );
+    const raycaster = new Raycaster();
+    raycaster.setFromCamera(ndc, camera);
+    const hits = raycaster.intersectObject(navBotGroup, true);
+    let hitNpc = hits.length > 0;
+    if (!hitNpc) {
+      // Generous vertical body cylinder hit test around Alex so clicking him feels effortless.
+      const npcPos = autoNavBot.root.position;
+      const origin = raycaster.ray.origin;
+      const dir = raycaster.ray.direction;
+      for (const sampleY of [0.5, 1.0, 1.5]) {
+        const pt = new Vector3(npcPos.x, npcPos.y + sampleY, npcPos.z);
+        const toPt = pt.clone().sub(origin);
+        const proj = toPt.dot(dir);
+        if (proj > 0.2 && proj < 32) {
+          const closest = origin.clone().addScaledVector(dir, proj);
+          if (closest.distanceTo(pt) < 0.62) {
+            hitNpc = true;
+            break;
+          }
+        }
+      }
+    }
+    if (hitNpc) {
+      stopWalkDemo();
+      showNpcDestPicker();
+      return true;
+    }
+    if (npcPromptState.mode !== 'hidden') {
+      hideNpcPrompt();
+    }
+    return false;
   }
 
   function hideNpcPrompt() {
@@ -3340,7 +3405,7 @@ async function main() {
 
   function guideAutoNavTo(
     destKey,
-    { fromOverride = null, instantCamera = false, showFeedback = true, speed = 2.35, startWithNod = false, nodDuration = 0.34 } = {},
+    { fromOverride = null, instantCamera = false, showFeedback = true, speed = 2.35, startWithNod = false, nodDuration = 0.34, followCamera = true } = {},
   ) {
     const dest = AUTONAV_DESTINATIONS[destKey];
     if (!dest || !autoNavGrid) return null;
@@ -3361,7 +3426,9 @@ async function main() {
       nodDuration,
     });
     if (path?.status === 'ok') {
-      setAutoNavFollowGuide(true, { instant: instantCamera });
+      if (followCamera && appMode !== 'walk') {
+        setAutoNavFollowGuide(true, { instant: instantCamera });
+      }
       if (showFeedback) {
         showToast(`${t('toast_guide_leading')} ${t(dest.labelKey)}`);
       }
@@ -3380,15 +3447,14 @@ async function main() {
   }
 
   function syncAutoNavUI() {
-    const isAutoNav = appMode === 'autonav';
     const isWalk = appMode === 'walk';
-    autoNavGroup.visible = isAutoNav;
-    navGridGroup.visible = autoNavLayers.grid;
-    navZonesGroup.visible = autoNavLayers.zones;
-    navPathGroup.visible = autoNavLayers.path;
-    navBotGroup.visible = (isWalk || (isAutoNav && autoNavReady)) && autoNavBotVisible;
-    navRippleGroup.visible = isAutoNav;
-    if (!isAutoNav) {
+    autoNavGroup.visible = isWalk;
+    navGridGroup.visible = isWalk && autoNavLayers.grid;
+    navZonesGroup.visible = isWalk && autoNavLayers.zones;
+    navPathGroup.visible = isWalk && autoNavLayers.path;
+    navBotGroup.visible = isWalk && autoNavBotVisible;
+    navRippleGroup.visible = isWalk;
+    if (!isWalk) {
       autoNavFollowGuide = false;
       clearAutoNavRipples();
       hideNpcPrompt();
@@ -3427,7 +3493,7 @@ async function main() {
     syncNpcPromptUI();
   }
 
-  async function scanAndBuildAutoNav({ animateScan = false, showFeedback = false } = {}) {
+  async function scanAndBuildAutoNav({ animateScan = false, showFeedback = false, silent = false } = {}) {
     if (!slotsInitialized) await initSlotsWorld({ startEmpty: false });
     worldPivotGroup.rotation.y = 0;
     worldPivotGroup.updateMatrixWorld(true);
@@ -3482,7 +3548,23 @@ async function main() {
     // Load natural rigged human NPC + motion-capture clips in parallel with initial setup.
     await ensureAutoNavHumanNpc();
 
-    if (!requestedRoute && !showFeedback && !autoNavActiveGuide && autoNavActiveCam === 'street') {
+    if (silent) {
+      const bot = ensureAutoNavGuideBot();
+      if (bot?.loaded) {
+        const floor = walkCollider ? walkCollider.floorAt(AUTONAV_ENCOUNTER.npcPos.x, AUTONAV_ENCOUNTER.npcPos.z) : 0;
+        const npcY = Number.isFinite(floor) ? floor : 0;
+        bot.root.position.set(AUTONAV_ENCOUNTER.npcPos.x, npcY, AUTONAV_ENCOUNTER.npcPos.z);
+        bot.yaw = AUTONAV_ENCOUNTER.npcYaw;
+        bot.targetYaw = AUTONAV_ENCOUNTER.npcYaw;
+        bot.root.rotation.y = AUTONAV_ENCOUNTER.npcYaw;
+        bot.moving = false;
+        bot.behavior = 'idle';
+        applyAutoNavNpcAnimState(bot);
+        tickNpcLocomotion(bot, 1 / 60);
+      }
+      disposeGroupChildren(navPathGroup);
+      autoNavCurrentPath = null;
+    } else if (!requestedRoute && !showFeedback && !autoNavActiveGuide && autoNavActiveCam === 'street') {
       // Natural daylight street encounter: Alex offers to lead the player to First Reserve Bank!
       showNpcGuideOffer('bank', { instantCamera: true, repositionNpc: true });
     } else {
@@ -4829,9 +4911,7 @@ async function main() {
           ? 'slots'
           : nextMode === 'lighting'
             ? 'lighting'
-            : nextMode === 'autonav'
-              ? 'autonav'
-              : 'walk';
+            : 'walk';
     document.body.dataset.mode = appMode;
     hideLightReticle();
     if (dropOverlay) dropOverlay.hidden = true;
@@ -4842,6 +4922,7 @@ async function main() {
     if (prevMode === 'walk' && appMode !== 'walk') {
       walkExitingMode = true;
       stopWalkDemo();
+      hideNpcPrompt();
       ghostController.setEnabled(false, { syncFromCamera: false });
       ghostController.clearInput();
       walkPointerDragging = false;
@@ -4858,7 +4939,6 @@ async function main() {
     document.getElementById('turntable-btn').setAttribute('aria-pressed', 'false');
 
     if (appMode === 'walk') {
-      autoNavGroup.visible = false;
       playDayCycle = false;
       cubeShowcaseActive = false;
       worldPivotGroup.rotation.y = 0;
@@ -4871,20 +4951,11 @@ async function main() {
       slotLoader.rootGroup.visible = true;
       await initSlotsWorld({ startEmpty });
       await ensureWalkCollider();
-      // Keep the natural mocap human NPC (Alex) alive on Mercer Street during Walk & Ghost mode.
-      await ensureAutoNavHumanNpc().then(bot => {
-        if (!bot?.loaded) return;
-        const floor = walkCollider ? walkCollider.floorAt(AUTONAV_ENCOUNTER.npcPos.x, AUTONAV_ENCOUNTER.npcPos.z) : 0;
-        const npcY = Number.isFinite(floor) ? floor : 0;
-        bot.root.position.set(AUTONAV_ENCOUNTER.npcPos.x, npcY, AUTONAV_ENCOUNTER.npcPos.z);
-        bot.yaw = AUTONAV_ENCOUNTER.npcYaw;
-        bot.targetYaw = AUTONAV_ENCOUNTER.npcYaw;
-        bot.root.rotation.y = AUTONAV_ENCOUNTER.npcYaw;
-        bot.moving = false;
-        bot.behavior = 'idle';
-        applyAutoNavNpcAnimState(bot);
-        tickNpcLocomotion(bot, 1 / 60);
-      }).catch(err => console.warn('[FreeBlock Day 5] Street NPC preload warning:', err));
+      // Silently build A* walk grid & place Alex on the sunlit sidewalk so clicking him guides you immediately.
+      if (!autoNavReady || autoNavDirty) {
+        await scanAndBuildAutoNav({ animateScan: false, showFeedback: false, silent: true });
+      }
+      autoNavGroup.visible = true;
       cameraTween = null;
       manualCamera = false;
       controls.enabled = false;
@@ -5048,6 +5119,16 @@ async function main() {
   npcPromptNoBtn?.addEventListener('click', () => {
     dismissNpcGuideOffer();
   });
+  document.querySelectorAll('[data-npc-dest]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      guideAutoNavTo(btn.dataset.npcDest, {
+        showFeedback: true,
+        startWithNod: true,
+        followCamera: false,
+      });
+    });
+  });
+
   document.querySelectorAll('[data-nav-guide]').forEach(btn => {
     btn.addEventListener('click', () => {
       guideAutoNavTo(btn.dataset.navGuide, { showFeedback: true });
@@ -5300,10 +5381,16 @@ async function main() {
 
   let navClickOrigin = null;
   let navPointerDown = false;
+  let walkClickOrigin = null;
 
   canvas.addEventListener('pointerdown', e => {
     cameraTween = null;
     if (appMode === 'walk') {
+      if (e.button === 0) {
+        walkClickOrigin = { x: e.clientX, y: e.clientY };
+      } else {
+        walkClickOrigin = null;
+      }
       if (!ghostController.enabled && e.button === 0) {
         stopWalkDemo();
         walkPointerDragging = true;
@@ -5381,6 +5468,13 @@ async function main() {
     if (draggingLight) {
       hideLightReticle();
     }
+    if (walkClickOrigin && e && e.type === 'pointerup' && appMode === 'walk') {
+      const moved = Math.hypot(e.clientX - walkClickOrigin.x, e.clientY - walkClickOrigin.y);
+      if (moved < 6) {
+        handleWalkCanvasClick(e);
+      }
+    }
+    walkClickOrigin = null;
     if (navClickOrigin && e && e.type === 'pointerup' && appMode === 'autonav' && !freeRoam) {
       const moved = Math.hypot(e.clientX - navClickOrigin.x, e.clientY - navClickOrigin.y);
       if (moved < 6) {
@@ -5475,11 +5569,8 @@ async function main() {
     }
     atmosphere.update(dt, camera);
 
-    // 0. Update Day 4 Auto-Nav scan sweep animation, natural human NPC, click ripples & goal beacon pulse.
-    if (appMode === 'walk' && autoNavBot?.loaded) {
-      tickNpcLocomotion(autoNavBot, dt);
-    }
-    if (appMode === 'autonav' && autoNavReady) {
+    // 0. Update A* scan sweep animation, natural human NPC pathfinding, click ripples & goal beacon pulse.
+    if (appMode === 'walk' && autoNavReady) {
       if (autoNavScanAnimActive) {
         const nextReveal = Math.min(1, autoNavScanReveal + dt / Math.max(0.2, autoNavScanAnimDuration));
         setAutoNavScanReveal(nextReveal);
