@@ -1004,3 +1004,35 @@ body[data-mode="autonav"] #viewport {
   opacity: 0.9;
   transform: scale(1.6);
 }
+
+/* Day 5: Walk & Ghost Physics Workbench */
+.walk-metrics {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.walk-tour-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+#walk-stat-collision[data-state="blocked"] {
+  color: #dc2626;
+}
+
+#walk-stat-collision[data-state="noclip"] {
+  color: #7c3aed;
+}
+
+#walk-stat-collision[data-state="clear"] {
+  color: #059669;
+}
+
+#btn-toggle-ghost[aria-pressed="true"] {
+  background: #6d28d9;
+  color: #ffffff;
+}
+
+#btn-toggle-ghost[aria-pressed="true"]:hover {
+  background: #5b21b6;
+}

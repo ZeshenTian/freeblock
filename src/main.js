@@ -1,5 +1,5 @@
-// FreeBlock Day 4 (v0.3.0) — Auto-Nav Scene Scanner & A* Walk Grid, 4-Axis Lighting, Lego Street Slots & Asset Inspector.
-// Reuses standalone L2 Auto-Nav modules (world-scanner, floor-detector, walk-grid, geometry), AtmosphereController & StreetSlotLoader.
+// FreeBlock Day 5 (v0.3.5) — Curb-Tolerant Rapier3D Walking, Mesh BVH & Ghost Mode, Auto-Nav, 4-Axis Lighting, Street Slots & Inspector.
+// Reuses standalone zero-UI-coupling modules: walking, open-doors, collider-bvh, ghost-mode, world-scanner, walk-grid, AtmosphereController & StreetSlotLoader.
 import {
   AgXToneMapping,
   AdditiveBlending,
@@ -59,6 +59,10 @@ import { scanWorld } from '../client/world/world-scanner.js';
 import { createWalkGrid } from '../client/world/walk-grid.js';
 import { LocomotionMixer, loadStreetMocap } from '../client/npc/locomotion-mixer.js';
 import { createNpcNavigator } from '../client/npc/npc-navigator.js';
+import { openModuleDoors } from '../client/world/mercer/open-doors.js';
+import { createWalking, navigationSurface } from '../client/world/mercer/walking.js';
+import { createGhostModeController } from '../client/world/ghost-mode.js';
+import { colliderProxy } from '../client/world/collider-bvh.js';
 import slotsManifest from '../client/world/mercer/assets/street-slots.json' with { type: 'json' };
 
 const MODULE_CATALOG = {
@@ -193,10 +197,39 @@ const SLOT_PRESETS = [
 
 const I18N = {
   en: {
+    mode_walk: 'Walk & Ghost',
     mode_autonav: 'Auto-Nav',
     mode_lighting: 'Lighting',
     mode_slots: 'Slots',
     mode_inspector: 'Inspector',
+    walk_title: 'Walk & Ghost',
+    walk_enter_ghost: 'Ghost Mode (G)',
+    walk_exit_ghost: 'Exit Ghost (G)',
+    walk_controls_hint: 'WASD move · Drag look · G ghost · E/Q rise/drop',
+    walk_metric_mode: 'Sub-Mode',
+    walk_metric_floor: 'Floor Y',
+    walk_metric_collision: 'Collision',
+    walk_metric_speed: 'Speed',
+    walk_sub_walk: 'Walk',
+    walk_sub_ghost: 'Ghost',
+    walk_col_clear: 'Clear',
+    walk_col_blocked: 'Wall Blocked',
+    walk_col_noclip: 'No-Clip',
+    walk_ghost_tiers_label: 'Ghost Speed Tiers ([ / ])',
+    ghost_tier_slow: 'Slow 3.5',
+    ghost_tier_cruise: 'Cruise 8.5',
+    ghost_tier_fast: 'Fast 18.0',
+    walk_tours_label: 'One-Click Tours',
+    tour_curb_walk: 'Curb & Store Walk',
+    tour_ghost_fly: 'Ghost Wall-Clip Flight',
+    walk_overlay_label: 'Physics Overlay',
+    walk_nav_surface: 'Nav Surface',
+    toast_ghost_on: 'Ghost Mode ON — clip through walls & fly (E/Q rise/drop)',
+    toast_ghost_off: 'Walk Mode — Rapier3D physics & curb step active',
+    toast_ghost_safe_land: 'Returned safely to nearest walkable ground',
+    toast_walk_reset: 'Reset to Mercer street curb spawn',
+    toast_walk_tour_curb: 'Tour: stepping over 16 cm curb & entering First Reserve Bank',
+    toast_walk_tour_ghost: 'Tour: Ghost Mode wall-clip ascent & overpass overview',
     autonav_title: 'Auto-Nav',
     rescan_scene: 'Rescan Scene',
     click_to_route_hint: 'Click any walkable floor to walk there, or ask the local guide',
@@ -309,10 +342,39 @@ const I18N = {
     toast_invalid_file: 'Please drop a .glb or .gltf file',
   },
   zh: {
+    mode_walk: '漫步/幽灵',
     mode_autonav: '自动寻路',
     mode_lighting: '光影',
     mode_slots: '槽位',
     mode_inspector: '检视',
+    walk_title: '漫步与幽灵',
+    walk_enter_ghost: '开启幽灵穿墙 (G)',
+    walk_exit_ghost: '退出幽灵落地 (G)',
+    walk_controls_hint: 'WASD 移动 · 拖拽视角 · G 幽灵 · E/Q 升降',
+    walk_metric_mode: '当前模式',
+    walk_metric_floor: '地面高度',
+    walk_metric_collision: '碰撞状态',
+    walk_metric_speed: '当前速度',
+    walk_sub_walk: '物理行走',
+    walk_sub_ghost: '幽灵穿墙',
+    walk_col_clear: '畅通',
+    walk_col_blocked: '墙体拦截',
+    walk_col_noclip: '穿墙自由飞',
+    walk_ghost_tiers_label: '幽灵速度档位 ([ / ])',
+    ghost_tier_slow: '慢速 3.5',
+    ghost_tier_cruise: '巡航 8.5',
+    ghost_tier_fast: '高速 18.0',
+    walk_tours_label: '一键自动巡演',
+    tour_curb_walk: '跨牙子进店漫步',
+    tour_ghost_fly: '幽灵穿墙升空',
+    walk_overlay_label: '物理可视化叠层',
+    walk_nav_surface: '物理可行走面',
+    toast_ghost_on: '已开启幽灵模式 — 可穿墙自由飞（E/Q 升降）',
+    toast_ghost_off: '已切回物理行走 — Rapier3D 碰撞与跨牙子生效',
+    toast_ghost_safe_land: '已自动安全落回最近可行走地面',
+    toast_walk_reset: '已回到街边马路牙子出生点',
+    toast_walk_tour_curb: '巡演：跨越 16 cm 马路牙子并走入第一储备银行',
+    toast_walk_tour_ghost: '巡演：幽灵模式穿墙升空掠过高架桥',
     autonav_title: '自动寻路',
     rescan_scene: '一键重新扫描',
     click_to_route_hint: '点击任意地面让向导走过去，或让街区向导直接带路',
@@ -450,89 +512,7 @@ const MODULE_INTERIOR_LIGHTS = {
   ],
 };
 
-function openBankDoors(assembly) {
-  if (!assembly || assembly.userData.__doorsOpened) return;
-  assembly.updateWorldMatrix(true, true);
-  const hingeZ = -0.42;
-  const makeHinge = (x, z, yaw) =>
-    new Matrix4()
-      .makeTranslation(x, 0, z)
-      .multiply(new Matrix4().makeRotationY(yaw))
-      .multiply(new Matrix4().makeTranslation(-x, 0, -z));
-  const swing = [makeHinge(-0.99, hingeZ, Math.PI / 2), makeHinge(0.99, hingeZ, -Math.PI / 2)];
-  const invModule = assembly.matrixWorld.clone().invert();
-  const p = new Vector3();
-  const axis = new Vector3();
-  assembly.traverse(node => {
-    if (!node.isMesh) return;
-    let match = false;
-    for (let cur = node; cur && cur !== assembly; cur = cur.parent) {
-      if (/^(front_facade_wall|glass_storefront_front)$/.test(cur.name)) {
-        match = true;
-        break;
-      }
-    }
-    if (!match) return;
-    const geom = node.geometry;
-    const pos = geom.getAttribute('position');
-    if (!pos) return;
-    const norm = geom.getAttribute('normal');
-    const tang = geom.getAttribute('tangent');
-    const toMod = invModule.clone().multiply(node.matrixWorld);
-    const fromMod = toMod.clone().invert();
-    const mats = swing.map(m => fromMod.clone().multiply(m).multiply(toMod));
-    const nextPos = new Float32BufferAttribute(new Float32Array(pos.count * 3), 3);
-    const nextNorm = norm && new Float32BufferAttribute(new Float32Array(norm.count * 3), 3);
-    const nextTang = tang && new Float32BufferAttribute(new Float32Array(tang.count * 4), 4);
-    let moved = false;
-    for (let i = 0; i < pos.count; i++) {
-      p.fromBufferAttribute(pos, i).applyMatrix4(toMod);
-      const isLeaf =
-        Math.abs(p.x) <= 0.995 && p.y >= 0.011 && p.y <= 2.734 && Math.abs(p.z - hingeZ) < 0.108;
-      const xform = isLeaf ? mats[p.x < 0 ? 0 : 1] : null;
-      p.fromBufferAttribute(pos, i);
-      if (xform) {
-        p.applyMatrix4(xform);
-        moved = true;
-      }
-      nextPos.setXYZ(i, p.x, p.y, p.z);
-      if (norm) {
-        axis.fromBufferAttribute(norm, i);
-        if (xform) axis.transformDirection(xform);
-        nextNorm.setXYZ(i, axis.x, axis.y, axis.z);
-      }
-      if (tang) {
-        axis.fromBufferAttribute(tang, i);
-        if (xform) axis.transformDirection(xform);
-        nextTang.setXYZW(i, axis.x, axis.y, axis.z, tang.getW(i));
-      }
-    }
-    if (!moved) return;
-    geom.setAttribute('position', nextPos);
-    if (norm) geom.setAttribute('normal', nextNorm);
-    if (tang) geom.setAttribute('tangent', nextTang);
-    geom.computeBoundingBox();
-    geom.computeBoundingSphere();
-  });
-  assembly.userData.__doorsOpened = true;
-}
-
-function openModuleDoors(modId, root) {
-  if (!root || root.userData.__doorsOpened) return;
-  if (modId === 'mod_bank_lobby') {
-    openBankDoors(root);
-    return;
-  }
-  for (const [name, yaw] of Object.entries({
-    door_left: Math.PI / 2,
-    door_right: -Math.PI / 2,
-    bar_entrance_door: Math.PI / 2,
-  })) {
-    const door = root.getObjectByName(name);
-    if (door) door.rotateY(yaw);
-  }
-  root.userData.__doorsOpened = true;
-}
+// Doorway opening is imported from ../client/world/mercer/open-doors.js (single source of truth).
 
 function upgradeWebGpuNormalMaterial(source, useDerivativeNormals) {
   if (!useDerivativeNormals || !source.normalMap) return source;
@@ -814,6 +794,14 @@ async function main() {
   const statMats = document.getElementById('stat-mats');
   const statusEl = document.getElementById('a11y-status');
   const toastEl = document.getElementById('toast');
+  const walkWorkbench = document.getElementById('walk-workbench');
+  const walkModeBadge = document.getElementById('walk-mode-badge');
+  const walkStatMode = document.getElementById('walk-stat-mode');
+  const walkStatFloor = document.getElementById('walk-stat-floor');
+  const walkStatCollision = document.getElementById('walk-stat-collision');
+  const walkStatSpeed = document.getElementById('walk-stat-speed');
+  const btnToggleGhost = document.getElementById('btn-toggle-ghost');
+  const toggleWalkNavSurfaceBtn = document.getElementById('toggle-walk-nav-surface');
   const autoNavWorkbench = document.getElementById('autonav-workbench');
   const autoNavStatusBadge = document.getElementById('autonav-status-badge');
   const navStatFloors = document.getElementById('nav-stat-floors');
@@ -860,8 +848,12 @@ async function main() {
       ? 'slots'
       : requestedMode === 'lighting' || (!requestedMode && hasLightingParam)
         ? 'lighting'
-        : 'autonav';
+        : requestedMode === 'autonav' || (!requestedMode && params.has('route'))
+          ? 'autonav'
+          : 'walk';
   const requestedRoute = params.get('route');
+  const requestedGhost = params.get('ghost') === '1';
+  const requestedWalkDemo = params.get('demo');
   let dragLightEnabled = true;
   let draggingLight = false;
   let playDayCycle = false;
@@ -1020,6 +1012,7 @@ async function main() {
   // =========================================================================
   let slotsInitialized = false;
   let autoNavDirty = true;
+  let walkColliderDirty = true;
   let selectedSlotId = 'slot_convenience_store';
   let pendingUploadSlotId = 'slot_convenience_store';
 
@@ -1040,6 +1033,7 @@ async function main() {
     },
     onChange() {
       autoNavDirty = true;
+      walkColliderDirty = true;
       syncSlotsUI();
       updateSlotsStats();
       sun.shadow.needsUpdate = true;
@@ -1125,6 +1119,597 @@ async function main() {
       });
     }
     sun.shadow.needsUpdate = true;
+  }
+
+  // =========================================================================
+  // Day 5 Curb-Tolerant Rapier3D Walking, Mesh BVH & Ghost Mode Controller
+  // =========================================================================
+  const WALK_EYE_HEIGHT = 1.62;
+  const WALK_RADIUS = 0.28;
+  const WALK_HEIGHT = 1.68;
+  const WALK_SPEED = 3.8;
+  const WALK_SPRINT_SPEED = 6.2;
+  const WALK_DEFAULT_SPAWN = { x: -2.6, z: 2.0, yaw: 0.30, pitch: 0.01 };
+
+  const walkOverlayGroup = new Group();
+  walkOverlayGroup.name = 'day5_walk_physics_overlays';
+  walkOverlayGroup.visible = false;
+  walkOverlayGroup.userData.__ignoreStats = true;
+  walkOverlayGroup.userData.ciwNavigationExcluded = true;
+  scene.add(walkOverlayGroup);
+
+  let walkCollider = null;
+  let walkNavSurfaceMesh = null;
+  let walkNavSurfaceVisible = false;
+  let walkInitialized = false;
+  let walkPointerDragging = false;
+  let walkLastPointer = { x: 0, y: 0 };
+  let walkDemoState = null; // { kind: 'curb_walk' | 'ghost_fly', phase: number, elapsed: number }
+  let walkExitingMode = false;
+
+  const walkPose = {
+    x: WALK_DEFAULT_SPAWN.x,
+    y: -0.16,
+    z: WALK_DEFAULT_SPAWN.z,
+    eyeY: -0.16 + WALK_EYE_HEIGHT,
+    yaw: WALK_DEFAULT_SPAWN.yaw,
+    pitch: WALK_DEFAULT_SPAWN.pitch,
+  };
+  const lastSafeWalkPose = { x: WALK_DEFAULT_SPAWN.x, y: -0.16, z: WALK_DEFAULT_SPAWN.z };
+  const walkTelemetry = {
+    blocked: false,
+    sliding: false,
+    speed: 0,
+    floorY: -0.16,
+    status: 'clear', // 'clear' | 'blocked' | 'noclip'
+  };
+
+  function collectWalkingModules() {
+    const modules = [];
+    if (slotLoader.baseStreetRoot) {
+      modules.push({ id: 'mod_base_street', root: slotLoader.baseStreetRoot });
+    }
+    for (const st of slotLoader.getSlots()) {
+      if (st.mounted && st.object) {
+        modules.push({ id: st.moduleId || st.spec.moduleId, root: st.object });
+      }
+    }
+    return modules;
+  }
+
+  function clearWalkNavSurface() {
+    if (walkNavSurfaceMesh) {
+      walkOverlayGroup.remove(walkNavSurfaceMesh);
+      walkNavSurfaceMesh.geometry?.dispose();
+      walkNavSurfaceMesh.material?.dispose();
+      walkNavSurfaceMesh = null;
+    }
+  }
+
+  function ensureWalkNavSurfaceMesh() {
+    if (walkNavSurfaceMesh || !walkCollider) return walkNavSurfaceMesh;
+    const raw = navigationSurface(walkCollider, AUTONAV_WALK_BOUNDS, 0.25);
+    const geom = raw.geometry;
+    const pos = geom.getAttribute('position');
+    if (pos && pos.count > 0) {
+      const colors = new Float32Array(pos.count * 3);
+      for (let i = 0; i < pos.count; i++) {
+        const y = pos.getY(i);
+        // Subtle tint contrast: asphalt road (-0.16 m) in cool sky blue, sidewalk/interiors (0.00 m) in crisp mint-teal.
+        const isRoad = y < -0.07;
+        colors[i * 3] = isRoad ? 0.16 : 0.12;
+        colors[i * 3 + 1] = isRoad ? 0.62 : 0.84;
+        colors[i * 3 + 2] = isRoad ? 0.94 : 0.68;
+      }
+      geom.setAttribute('color', new Float32BufferAttribute(colors, 3));
+    }
+    raw.material.dispose();
+    const mat = new MeshBasicMaterial({
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.34,
+      depthWrite: false,
+      side: DoubleSide,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    });
+    const mesh = new Mesh(geom, mat);
+    mesh.name = 'day5_walk_nav_surface';
+    mesh.position.y = 0.025;
+    mesh.renderOrder = 3;
+    mesh.userData.__ignoreStats = true;
+    mesh.userData.ciwNavigationExcluded = true;
+    walkNavSurfaceMesh = mesh;
+    walkOverlayGroup.add(mesh);
+    return mesh;
+  }
+
+  async function ensureWalkCollider() {
+    if (walkCollider && !walkColliderDirty) return walkCollider;
+    if (walkCollider) {
+      walkCollider.dispose();
+      walkCollider = null;
+    }
+    clearWalkNavSurface();
+    const modules = collectWalkingModules();
+    walkCollider = await createWalking({ root: slotLoader.rootGroup, modules });
+    walkColliderDirty = false;
+    if (walkNavSurfaceVisible) {
+      ensureWalkNavSurfaceMesh();
+    }
+    return walkCollider;
+  }
+
+  function isWalkSpotValid(x, z) {
+    if (!walkCollider) return null;
+    if (
+      x < AUTONAV_WALK_BOUNDS.minX || x > AUTONAV_WALK_BOUNDS.maxX ||
+      z < AUTONAV_WALK_BOUNDS.minZ || z > AUTONAV_WALK_BOUNDS.maxZ
+    ) {
+      return null;
+    }
+    const y = walkCollider.floorAt(x, z);
+    if (!Number.isFinite(y)) return null;
+    if (walkCollider.blocks({ x, y, z }, WALK_RADIUS, WALK_HEIGHT)) return null;
+    return { x, y, z };
+  }
+
+  function findSafeGroundNear(x, z) {
+    const direct = isWalkSpotValid(x, z);
+    if (direct) return { ...direct, snapped: false };
+    for (let r = 0.4; r <= 14.0; r += 0.45) {
+      for (let i = 0; i < 16; i++) {
+        const ang = (i / 16) * Math.PI * 2;
+        const cand = isWalkSpotValid(x + Math.cos(ang) * r, z + Math.sin(ang) * r);
+        if (cand) return { ...cand, snapped: true };
+      }
+    }
+    const fallback = isWalkSpotValid(lastSafeWalkPose.x, lastSafeWalkPose.z)
+      || isWalkSpotValid(WALK_DEFAULT_SPAWN.x, WALK_DEFAULT_SPAWN.z);
+    if (fallback) return { ...fallback, snapped: true };
+    return { x: WALK_DEFAULT_SPAWN.x, y: -0.16, z: WALK_DEFAULT_SPAWN.z, snapped: true };
+  }
+
+  function applyWalkCamera() {
+    camera.fov = 48;
+    camera.updateProjectionMatrix();
+    camera.position.set(walkPose.x, walkPose.eyeY, walkPose.z);
+    camera.rotation.order = 'YXZ';
+    camera.rotation.set(walkPose.pitch, walkPose.yaw, 0, 'YXZ');
+  }
+
+  function setWalkPose({ x, y, z, yaw, pitch } = {}) {
+    if (Number.isFinite(x)) walkPose.x = x;
+    if (Number.isFinite(z)) walkPose.z = z;
+    if (Number.isFinite(yaw)) walkPose.yaw = yaw;
+    if (Number.isFinite(pitch)) walkPose.pitch = Math.max(-1.25, Math.min(1.25, pitch));
+
+    if (ghostController.enabled) {
+      const targetY = Number.isFinite(y) ? y : camera.position.y;
+      walkPose.y = targetY;
+      walkPose.eyeY = targetY;
+      ghostController.setPose({ x: walkPose.x, y: targetY, z: walkPose.z }, walkPose.yaw, walkPose.pitch);
+      const underFloor = walkCollider ? walkCollider.floorAt(walkPose.x, walkPose.z) : NaN;
+      walkTelemetry.floorY = Number.isFinite(underFloor) ? underFloor : targetY;
+      walkTelemetry.blocked = false;
+      walkTelemetry.sliding = false;
+      walkTelemetry.status = 'noclip';
+    } else {
+      const floor = walkCollider ? walkCollider.floorAt(walkPose.x, walkPose.z) : NaN;
+      const nextY = Number.isFinite(floor) ? floor : (Number.isFinite(y) ? y : walkPose.y);
+      walkPose.y = nextY;
+      walkPose.eyeY = nextY + WALK_EYE_HEIGHT;
+      if (Number.isFinite(floor) && walkCollider && !walkCollider.blocks({ x: walkPose.x, y: nextY, z: walkPose.z }, WALK_RADIUS, WALK_HEIGHT)) {
+        lastSafeWalkPose.x = walkPose.x;
+        lastSafeWalkPose.y = nextY;
+        lastSafeWalkPose.z = walkPose.z;
+      }
+      walkTelemetry.floorY = nextY;
+      walkTelemetry.blocked = false;
+      walkTelemetry.sliding = false;
+      walkTelemetry.status = 'clear';
+      applyWalkCamera();
+    }
+    syncWalkUI();
+    return getWalkTelemetry();
+  }
+
+  function resetWalkSpawn({ showFeedback = false } = {}) {
+    stopWalkDemo();
+    if (ghostController.enabled) {
+      ghostController.setEnabled(false, { syncFromCamera: false });
+    }
+    const safe = findSafeGroundNear(WALK_DEFAULT_SPAWN.x, WALK_DEFAULT_SPAWN.z);
+    walkPose.x = safe.x;
+    walkPose.y = safe.y;
+    walkPose.z = safe.z;
+    walkPose.eyeY = safe.y + WALK_EYE_HEIGHT;
+    walkPose.yaw = WALK_DEFAULT_SPAWN.yaw;
+    walkPose.pitch = WALK_DEFAULT_SPAWN.pitch;
+    lastSafeWalkPose.x = safe.x;
+    lastSafeWalkPose.y = safe.y;
+    lastSafeWalkPose.z = safe.z;
+    walkTelemetry.blocked = false;
+    walkTelemetry.sliding = false;
+    walkTelemetry.speed = 0;
+    walkTelemetry.floorY = safe.y;
+    walkTelemetry.status = 'clear';
+    applyWalkCamera();
+    syncWalkUI();
+    if (showFeedback) showToast(t('toast_walk_reset'));
+  }
+
+  function stopWalkDemo() {
+    if (!walkDemoState) return;
+    walkDemoState = null;
+    syncWalkUI();
+  }
+
+  const ghostController = createGhostModeController({
+    camera,
+    canvas,
+    toggleCode: 'KeyG',
+    initialTier: 1,
+    minY: -2,
+    maxY: 65,
+    isActiveGuard: () => appMode === 'walk',
+    onUserInput() {
+      stopWalkDemo();
+    },
+    onToggle(enabled) {
+      if (enabled) {
+        ghostController.setPose(camera.position, walkPose.yaw, walkPose.pitch);
+        walkTelemetry.blocked = false;
+        walkTelemetry.sliding = false;
+        walkTelemetry.status = 'noclip';
+        walkTelemetry.speed = ghostController.speedTier.speed;
+        if (appMode === 'walk' && !walkDemoState) showToast(t('toast_ghost_on'));
+      } else if (!walkExitingMode && appMode === 'walk') {
+        const gs = ghostController.getState();
+        const safe = findSafeGroundNear(gs.position.x, gs.position.z);
+        walkPose.x = safe.x;
+        walkPose.y = safe.y;
+        walkPose.z = safe.z;
+        walkPose.eyeY = safe.y + WALK_EYE_HEIGHT;
+        walkPose.yaw = gs.yaw;
+        walkPose.pitch = Math.max(-1.25, Math.min(1.25, gs.pitch));
+        lastSafeWalkPose.x = safe.x;
+        lastSafeWalkPose.y = safe.y;
+        lastSafeWalkPose.z = safe.z;
+        walkTelemetry.blocked = false;
+        walkTelemetry.sliding = false;
+        walkTelemetry.floorY = safe.y;
+        walkTelemetry.status = 'clear';
+        walkTelemetry.speed = 0;
+        applyWalkCamera();
+        if (!walkDemoState) {
+          showToast(safe.snapped ? t('toast_ghost_safe_land') : t('toast_ghost_off'));
+        }
+      }
+      syncWalkUI();
+    },
+    onSpeedChange() {
+      if (ghostController.enabled) {
+        walkTelemetry.speed = ghostController.speedTier.speed;
+      }
+      syncWalkUI();
+    },
+  });
+
+  function stepWalkPhysics({ moveF = 0, moveR = 0, sprint = false, dt = 1 / 60 } = {}) {
+    if (!walkCollider || ghostController.enabled) return getWalkTelemetry();
+    const clampedDt = Math.min(0.1, Math.max(0, Number.isFinite(dt) ? dt : 0));
+    let f = Number(moveF) || 0;
+    let r = Number(moveR) || 0;
+    const mag = Math.hypot(f, r);
+    if (mag > 1) {
+      f /= mag;
+      r /= mag;
+    }
+
+    let blocked = false;
+    let sliding = false;
+    const startX = walkPose.x;
+    const startZ = walkPose.z;
+
+    if (mag > 1e-4 && clampedDt > 0) {
+      const targetSpeed = sprint ? WALK_SPRINT_SPEED : WALK_SPEED;
+      const dist = targetSpeed * clampedDt;
+      const sinY = Math.sin(walkPose.yaw);
+      const cosY = Math.cos(walkPose.yaw);
+      const totalDx = (-sinY * f + cosY * r) * dist;
+      const totalDz = (-cosY * f - sinY * r) * dist;
+      const steps = Math.max(1, Math.ceil(Math.hypot(totalDx, totalDz) / 0.14));
+      const sx = totalDx / steps;
+      const sz = totalDz / steps;
+
+      for (let i = 0; i < steps; i++) {
+        const tryFull = isWalkSpotValid(walkPose.x + sx, walkPose.z + sz);
+        if (tryFull) {
+          walkPose.x = tryFull.x;
+          walkPose.y = tryFull.y;
+          walkPose.z = tryFull.z;
+          continue;
+        }
+        blocked = true;
+        // Axis-split horizontal wall sliding so oblique wall hits glide smoothly without corner-sticking.
+        const tryX = Math.abs(sx) > 1e-5 ? isWalkSpotValid(walkPose.x + sx, walkPose.z) : null;
+        const tryZ = Math.abs(sz) > 1e-5 ? isWalkSpotValid(walkPose.x, walkPose.z + sz) : null;
+        if (tryX && (!tryZ || Math.abs(sx) >= Math.abs(sz))) {
+          walkPose.x = tryX.x;
+          walkPose.y = tryX.y;
+          walkPose.z = tryX.z;
+          sliding = true;
+        } else if (tryZ) {
+          walkPose.x = tryZ.x;
+          walkPose.y = tryZ.y;
+          walkPose.z = tryZ.z;
+          sliding = true;
+        } else {
+          break;
+        }
+      }
+      lastSafeWalkPose.x = walkPose.x;
+      lastSafeWalkPose.y = walkPose.y;
+      lastSafeWalkPose.z = walkPose.z;
+    } else {
+      const curFloor = walkCollider.floorAt(walkPose.x, walkPose.z);
+      if (Number.isFinite(curFloor)) walkPose.y = curFloor;
+    }
+
+    const moved = Math.hypot(walkPose.x - startX, walkPose.z - startZ);
+    const actualSpeed = clampedDt > 1e-5 ? moved / clampedDt : 0;
+    const targetEyeY = walkPose.y + WALK_EYE_HEIGHT;
+    const damp = 1 - Math.exp(-14 * Math.max(clampedDt, 1 / 60));
+    walkPose.eyeY += (targetEyeY - walkPose.eyeY) * damp;
+
+    walkTelemetry.blocked = blocked;
+    walkTelemetry.sliding = sliding;
+    walkTelemetry.speed = actualSpeed;
+    walkTelemetry.floorY = walkPose.y;
+    walkTelemetry.status = blocked ? 'blocked' : 'clear';
+
+    applyWalkCamera();
+    syncWalkUI();
+    return getWalkTelemetry();
+  }
+
+  function stepGhostFlight({ moveF = 0, moveR = 0, moveY = 0, boost = false, dt = 1 / 60 } = {}) {
+    if (!ghostController.enabled) ghostController.setEnabled(true);
+    const moved = ghostController.step(dt, { moveF, moveR, moveY, boost });
+    const gs = ghostController.getState();
+    walkPose.x = gs.position.x;
+    walkPose.y = gs.position.y;
+    walkPose.z = gs.position.z;
+    walkPose.eyeY = gs.position.y;
+    walkPose.yaw = gs.yaw;
+    walkPose.pitch = gs.pitch;
+    const underFloor = walkCollider ? walkCollider.floorAt(gs.position.x, gs.position.z) : NaN;
+    walkTelemetry.floorY = Number.isFinite(underFloor) ? underFloor : gs.position.y;
+    walkTelemetry.blocked = false;
+    walkTelemetry.sliding = false;
+    walkTelemetry.status = 'noclip';
+    walkTelemetry.speed = moved ? gs.speedTier.speed * (boost ? 1.8 : 1.0) : 0;
+    syncWalkUI();
+    return getWalkTelemetry();
+  }
+
+  function toggleWalkNavSurface(next) {
+    walkNavSurfaceVisible = typeof next === 'boolean' ? next : !walkNavSurfaceVisible;
+    if (walkNavSurfaceVisible && walkCollider) {
+      ensureWalkNavSurfaceMesh();
+    }
+    syncWalkUI();
+    return walkNavSurfaceVisible;
+  }
+
+  function steerYawTowards(targetX, targetZ, dt, turnRate = 5.5) {
+    const desired = Math.atan2(-(targetX - walkPose.x), -(targetZ - walkPose.z));
+    let diff = desired - walkPose.yaw;
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    walkPose.yaw += diff * Math.min(1, turnRate * dt);
+    return Math.abs(diff);
+  }
+
+  function startWalkDemo(kind, { showFeedback = false } = {}) {
+    if (kind !== 'curb_walk' && kind !== 'ghost_fly') return null;
+    manualCamera = false;
+    cameraTween = null;
+    if (kind === 'curb_walk') {
+      if (ghostController.enabled) ghostController.setEnabled(false, { syncFromCamera: false });
+      const start = findSafeGroundNear(-3.8, -1.2);
+      walkPose.x = start.x;
+      walkPose.y = start.y;
+      walkPose.z = start.z;
+      walkPose.eyeY = start.y + WALK_EYE_HEIGHT;
+      walkPose.yaw = 0.62;
+      walkPose.pitch = -0.02;
+      walkTelemetry.blocked = false;
+      walkTelemetry.sliding = false;
+      walkTelemetry.floorY = start.y;
+      walkTelemetry.status = 'clear';
+      applyWalkCamera();
+      walkDemoState = { kind: 'curb_walk', phase: 0, elapsed: 0, phaseTime: 0 };
+      if (showFeedback) showToast(t('toast_walk_tour_curb'));
+    } else {
+      ghostController.setSpeedTier(1);
+      ghostController.setEnabled(true, { syncFromCamera: false });
+      ghostController.setPose({ x: -12.0, y: 1.62, z: -12.0 }, -2.15, 0.22);
+      const gs = ghostController.getState();
+      walkPose.x = gs.position.x;
+      walkPose.y = gs.position.y;
+      walkPose.z = gs.position.z;
+      walkPose.eyeY = gs.position.y;
+      walkPose.yaw = gs.yaw;
+      walkPose.pitch = gs.pitch;
+      walkTelemetry.status = 'noclip';
+      walkTelemetry.blocked = false;
+      walkDemoState = { kind: 'ghost_fly', phase: 0, elapsed: 0, phaseTime: 0 };
+      if (showFeedback) showToast(t('toast_walk_tour_ghost'));
+    }
+    syncWalkUI();
+    return walkDemoState.kind;
+  }
+
+  function tickWalkDemo(dt) {
+    if (!walkDemoState) return;
+    walkDemoState.elapsed += dt;
+    walkDemoState.phaseTime += dt;
+
+    if (walkDemoState.kind === 'curb_walk') {
+      const waypoints = [
+        { x: -7.2, z: -1.2, arrive: 0.45 },   // Cross 16 cm curb cleanly from road (-0.16 m) onto open sidewalk (0.00 m)
+        { x: -7.2, z: -6.5, arrive: 0.45 },   // Walk north along clear sidewalk past lamppost & mailbox
+        { x: -9.8, z: -7.6, wallTouch: 1.0 }, // Oblique wall nudge -> visible Wall Blocked + wall-sliding along facade
+        { x: -7.6, z: -12.0, arrive: 0.45 },  // Align with First Reserve Bank open bronze double doors
+        { x: -12.2, z: -12.0, arrive: 0.45 }, // Walk smoothly into Bank Lobby interior
+      ];
+      const seg = waypoints[walkDemoState.phase];
+      if (!seg) {
+        walkDemoState = null;
+        walkTelemetry.speed = 0;
+        syncWalkUI();
+        return;
+      }
+      steerYawTowards(seg.x, seg.z, dt, 6.0);
+      walkPose.pitch += (-0.02 - walkPose.pitch) * Math.min(1, 4 * dt);
+      stepWalkPhysics({ moveF: 1, moveR: 0, sprint: false, dt });
+      const dist = Math.hypot(seg.x - walkPose.x, seg.z - walkPose.z);
+      if (seg.wallTouch) {
+        if (walkDemoState.phaseTime >= seg.wallTouch || dist < 0.4) {
+          walkDemoState.phase += 1;
+          walkDemoState.phaseTime = 0;
+        }
+      } else if (dist <= seg.arrive || walkDemoState.phaseTime > 4.5) {
+        walkDemoState.phase += 1;
+        walkDemoState.phaseTime = 0;
+      }
+      return;
+    }
+
+    if (walkDemoState.kind === 'ghost_fly') {
+      if (!ghostController.enabled) ghostController.setEnabled(true, { syncFromCamera: false });
+      const tTotal = walkDemoState.elapsed;
+      if (tTotal < 2.6) {
+        // Phase 0: Clip straight through bank wall & roof out over Mercer Ave while ascending.
+        const gs = ghostController.getState();
+        ghostController.setPose(gs.position, gs.yaw + dt * 0.16, Math.min(0.24, gs.pitch + dt * 0.04));
+        stepGhostFlight({ moveF: 1, moveR: 0, moveY: 0.65, boost: false, dt });
+      } else if (tTotal < 5.6) {
+        // Phase 1: Switch to Fast tier, skim past elevated steel overpass & pull up to aerial street overview.
+        if (ghostController.getState().tierIndex !== 2) ghostController.setSpeedTier(2);
+        const gs = ghostController.getState();
+        const targetPos = { x: 6.5, y: 16.5, z: 12.5 };
+        const lerpK = Math.min(1, dt * 1.45);
+        const nextPos = {
+          x: gs.position.x + (targetPos.x - gs.position.x) * lerpK,
+          y: gs.position.y + (targetPos.y - gs.position.y) * lerpK,
+          z: gs.position.z + (targetPos.z - gs.position.z) * lerpK,
+        };
+        const lookYaw = Math.atan2(-(0 - nextPos.x), -(-12 - nextPos.z));
+        let diffYaw = lookYaw - gs.yaw;
+        while (diffYaw > Math.PI) diffYaw -= Math.PI * 2;
+        while (diffYaw < -Math.PI) diffYaw += Math.PI * 2;
+        const nextYaw = gs.yaw + diffYaw * Math.min(1, dt * 3.2);
+        const nextPitch = gs.pitch + (-0.48 - gs.pitch) * Math.min(1, dt * 3.0);
+        ghostController.setPose(nextPos, nextYaw, nextPitch);
+        walkPose.x = nextPos.x;
+        walkPose.y = nextPos.y;
+        walkPose.z = nextPos.z;
+        walkPose.eyeY = nextPos.y;
+        walkPose.yaw = nextYaw;
+        walkPose.pitch = nextPitch;
+        walkTelemetry.status = 'noclip';
+        walkTelemetry.speed = ghostController.speedTier.speed;
+        const under = walkCollider ? walkCollider.floorAt(nextPos.x, nextPos.z) : NaN;
+        walkTelemetry.floorY = Number.isFinite(under) ? under : nextPos.y;
+        syncWalkUI();
+      } else {
+        walkDemoState = null;
+        walkTelemetry.speed = 0;
+        syncWalkUI();
+      }
+    }
+  }
+
+  function getWalkTelemetry() {
+    const gs = ghostController.getState();
+    return {
+      mode: appMode,
+      ghost: gs.enabled,
+      tierIndex: gs.tierIndex,
+      speedTier: gs.speedTier.id,
+      tierSpeed: gs.speedTier.speed,
+      position: {
+        x: Number(camera.position.x.toFixed(3)),
+        y: Number(camera.position.y.toFixed(3)),
+        z: Number(camera.position.z.toFixed(3)),
+      },
+      walkPose: {
+        x: Number(walkPose.x.toFixed(3)),
+        y: Number(walkPose.y.toFixed(3)),
+        z: Number(walkPose.z.toFixed(3)),
+        yaw: Number(walkPose.yaw.toFixed(3)),
+        pitch: Number(walkPose.pitch.toFixed(3)),
+      },
+      floorY: Number(walkTelemetry.floorY.toFixed(3)),
+      blocked: Boolean(walkTelemetry.blocked),
+      sliding: Boolean(walkTelemetry.sliding),
+      status: gs.enabled ? 'noclip' : walkTelemetry.status,
+      speed: Number(walkTelemetry.speed.toFixed(2)),
+      demo: walkDemoState?.kind || null,
+      navSurfaceVisible: Boolean(walkNavSurfaceVisible),
+    };
+  }
+
+  function syncWalkUI() {
+    const isWalk = appMode === 'walk';
+    const isGhost = ghostController.enabled;
+    const gs = ghostController.getState();
+
+    walkOverlayGroup.visible = isWalk && walkNavSurfaceVisible;
+    if (walkModeBadge) {
+      walkModeBadge.textContent = isGhost ? t('walk_sub_ghost') : t('walk_sub_walk');
+    }
+    if (btnToggleGhost) {
+      btnToggleGhost.setAttribute('aria-pressed', String(isGhost));
+      const lbl = btnToggleGhost.querySelector('[data-i18n]');
+      if (lbl) lbl.textContent = isGhost ? t('walk_exit_ghost') : t('walk_enter_ghost');
+    }
+    if (walkStatMode) {
+      walkStatMode.textContent = isGhost ? t('walk_sub_ghost') : t('walk_sub_walk');
+    }
+    if (walkStatFloor) {
+      const cleanFloor = Math.abs(walkTelemetry.floorY) < 0.005 ? 0 : walkTelemetry.floorY;
+      walkStatFloor.textContent = Number.isFinite(walkTelemetry.floorY)
+        ? `${cleanFloor.toFixed(2)} m`
+        : '—';
+    }
+    if (walkStatCollision) {
+      const colState = isGhost ? 'noclip' : walkTelemetry.status;
+      walkStatCollision.dataset.state = colState;
+      walkStatCollision.textContent =
+        colState === 'noclip'
+          ? t('walk_col_noclip')
+          : colState === 'blocked'
+            ? t('walk_col_blocked')
+            : t('walk_col_clear');
+    }
+    if (walkStatSpeed) {
+      const displaySpeed = isGhost ? gs.speedTier.speed : (walkTelemetry.speed > 0.05 ? walkTelemetry.speed : WALK_SPEED);
+      walkStatSpeed.textContent = `${displaySpeed.toFixed(1)} m/s`;
+    }
+    document.querySelectorAll('[data-ghost-tier]').forEach(btn => {
+      btn.setAttribute('aria-pressed', String(Number(btn.dataset.ghostTier) === gs.tierIndex));
+    });
+    document.querySelectorAll('[data-walk-demo]').forEach(btn => {
+      btn.setAttribute('aria-pressed', String(walkDemoState?.kind === btn.dataset.walkDemo));
+    });
+    if (toggleWalkNavSurfaceBtn) {
+      toggleWalkNavSurfaceBtn.setAttribute('aria-pressed', String(walkNavSurfaceVisible));
+    }
   }
 
   // =========================================================================
@@ -4047,6 +4632,7 @@ async function main() {
   // =========================================================================
   function syncAllUI() {
     syncDockVisibility();
+    syncWalkUI();
     syncAutoNavUI();
     syncLightingUI();
     if (slotsInitialized) {
@@ -4171,13 +4757,27 @@ async function main() {
 
   function syncDockVisibility() {
     if (appMode === 'inspector') {
+      if (walkWorkbench) walkWorkbench.hidden = true;
       if (autoNavWorkbench) autoNavWorkbench.hidden = true;
       slotsWorkbench.hidden = true;
       if (lightingWorkbench) lightingWorkbench.hidden = true;
       if (dockReopenBtn) dockReopenBtn.hidden = true;
       return;
     }
+    if (appMode === 'walk') {
+      if (autoNavWorkbench) autoNavWorkbench.hidden = true;
+      slotsWorkbench.hidden = true;
+      if (lightingWorkbench) lightingWorkbench.hidden = true;
+      if (walkWorkbench) walkWorkbench.hidden = dockCollapsed;
+      if (dockReopenBtn) {
+        dockReopenBtn.hidden = !dockCollapsed;
+        const lbl = dockReopenBtn.querySelector('[data-i18n]');
+        if (lbl) lbl.textContent = t('mode_walk');
+      }
+      return;
+    }
     if (appMode === 'autonav') {
+      if (walkWorkbench) walkWorkbench.hidden = true;
       slotsWorkbench.hidden = true;
       if (lightingWorkbench) lightingWorkbench.hidden = true;
       if (autoNavWorkbench) autoNavWorkbench.hidden = dockCollapsed;
@@ -4189,6 +4789,7 @@ async function main() {
       return;
     }
     if (appMode === 'lighting') {
+      if (walkWorkbench) walkWorkbench.hidden = true;
       if (autoNavWorkbench) autoNavWorkbench.hidden = true;
       slotsWorkbench.hidden = true;
       if (lightingWorkbench) lightingWorkbench.hidden = dockCollapsed;
@@ -4199,6 +4800,7 @@ async function main() {
       }
       return;
     }
+    if (walkWorkbench) walkWorkbench.hidden = true;
     if (autoNavWorkbench) autoNavWorkbench.hidden = true;
     if (lightingWorkbench) lightingWorkbench.hidden = true;
     slotsWorkbench.hidden = dockCollapsed;
@@ -4210,6 +4812,7 @@ async function main() {
   }
 
   async function setMode(nextMode, { startEmpty = false } = {}) {
+    const prevMode = appMode;
     appMode =
       nextMode === 'inspector'
         ? 'inspector'
@@ -4217,12 +4820,25 @@ async function main() {
           ? 'slots'
           : nextMode === 'lighting'
             ? 'lighting'
-            : 'autonav';
+            : nextMode === 'autonav'
+              ? 'autonav'
+              : 'walk';
     document.body.dataset.mode = appMode;
     hideLightReticle();
     if (dropOverlay) dropOverlay.hidden = true;
     if (toastEl) toastEl.hidden = true;
     document.activeElement?.blur?.();
+
+    // Cleanly exit Walk & Ghost state when leaving Walk mode so keys, ghost flight & overlays never leak.
+    if (prevMode === 'walk' && appMode !== 'walk') {
+      walkExitingMode = true;
+      stopWalkDemo();
+      ghostController.setEnabled(false, { syncFromCamera: false });
+      ghostController.clearInput();
+      walkPointerDragging = false;
+      walkOverlayGroup.visible = false;
+      walkExitingMode = false;
+    }
 
     document.querySelectorAll('[data-mode-btn]').forEach(btn => {
       btn.setAttribute('aria-selected', String(btn.dataset.modeBtn === appMode));
@@ -4232,7 +4848,37 @@ async function main() {
     turntable = false;
     document.getElementById('turntable-btn').setAttribute('aria-pressed', 'false');
 
-    if (appMode === 'autonav') {
+    if (appMode === 'walk') {
+      autoNavGroup.visible = false;
+      playDayCycle = false;
+      cubeShowcaseActive = false;
+      worldPivotGroup.rotation.y = 0;
+      setDioramaMode(false);
+      dismissCubeOrbit({ instant: true });
+      syncXrayDimState();
+      inspectorGroup.visible = false;
+      inspectorToolbar.hidden = true;
+      syncDockVisibility();
+      slotLoader.rootGroup.visible = true;
+      await initSlotsWorld({ startEmpty });
+      await ensureWalkCollider();
+      cameraTween = null;
+      manualCamera = false;
+      controls.enabled = false;
+      if (!walkInitialized) {
+        walkInitialized = true;
+        resetWalkSpawn({ showFeedback: false });
+      } else if (!ghostController.enabled) {
+        const safe = findSafeGroundNear(walkPose.x, walkPose.z);
+        walkPose.x = safe.x;
+        walkPose.y = safe.y;
+        walkPose.z = safe.z;
+        walkPose.eyeY = safe.y + WALK_EYE_HEIGHT;
+        walkTelemetry.floorY = safe.y;
+        applyWalkCamera();
+      }
+      walkOverlayGroup.visible = walkNavSurfaceVisible;
+    } else if (appMode === 'autonav') {
       playDayCycle = false;
       cubeShowcaseActive = false;
       worldPivotGroup.rotation.y = 0;
@@ -4319,6 +4965,40 @@ async function main() {
       syncDockVisibility();
     });
   }
+  document.getElementById('walk-collapse-btn')?.addEventListener('click', () => {
+    dockCollapsed = true;
+    syncDockVisibility();
+  });
+  document.getElementById('walk-reset-btn')?.addEventListener('click', () => {
+    resetWalkSpawn({ showFeedback: true });
+  });
+  btnToggleGhost?.addEventListener('click', () => {
+    if (appMode !== 'walk') return;
+    stopWalkDemo();
+    ghostController.toggle();
+  });
+  document.querySelectorAll('[data-ghost-tier]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (appMode !== 'walk') return;
+      stopWalkDemo();
+      ghostController.setSpeedTier(Number(btn.dataset.ghostTier));
+    });
+  });
+  document.querySelectorAll('[data-walk-demo]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (appMode !== 'walk') return;
+      const kind = btn.dataset.walkDemo;
+      if (walkDemoState?.kind === kind) {
+        stopWalkDemo();
+      } else {
+        startWalkDemo(kind, { showFeedback: true });
+      }
+    });
+  });
+  toggleWalkNavSurfaceBtn?.addEventListener('click', () => {
+    toggleWalkNavSurface();
+  });
+
   document.getElementById('autonav-collapse-btn')?.addEventListener('click', () => {
     dockCollapsed = true;
     syncDockVisibility();
@@ -4600,6 +5280,15 @@ async function main() {
 
   canvas.addEventListener('pointerdown', e => {
     cameraTween = null;
+    if (appMode === 'walk') {
+      if (!ghostController.enabled && e.button === 0) {
+        stopWalkDemo();
+        walkPointerDragging = true;
+        walkLastPointer = { x: e.clientX, y: e.clientY };
+        canvas.setPointerCapture?.(e.pointerId);
+      }
+      return;
+    }
     if (appMode === 'autonav' && !freeRoam) {
       navPointerDown = true;
       if (e.button === 0) {
@@ -4626,6 +5315,17 @@ async function main() {
     canvas.setPointerCapture?.(e.pointerId);
   });
   canvas.addEventListener('pointermove', e => {
+    if (appMode === 'walk') {
+      if (!ghostController.enabled && walkPointerDragging) {
+        const dx = e.clientX - walkLastPointer.x;
+        const dy = e.clientY - walkLastPointer.y;
+        walkLastPointer = { x: e.clientX, y: e.clientY };
+        walkPose.yaw -= dx * 0.004;
+        walkPose.pitch = Math.max(-1.25, Math.min(1.25, walkPose.pitch - dy * 0.0036));
+        applyWalkCamera();
+      }
+      return;
+    }
     if (draggingLight) {
       applyCanvasLightDrag(e);
       return;
@@ -4653,6 +5353,7 @@ async function main() {
   }, { passive: true });
   const stopDrag = e => {
     draggingRoam = false;
+    walkPointerDragging = false;
     navPointerDown = false;
     if (draggingLight) {
       hideLightReticle();
@@ -4668,9 +5369,24 @@ async function main() {
   canvas.addEventListener('pointerup', stopDrag);
   canvas.addEventListener('pointercancel', stopDrag);
 
-  window.addEventListener('keydown', e => keys.add(e.code));
+  window.addEventListener('keydown', e => {
+    if (e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return;
+    const tag = e.target?.tagName || '';
+    if (e.target?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tag)) return;
+    keys.add(e.code);
+    if (
+      appMode === 'walk' &&
+      !ghostController.enabled &&
+      ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)
+    ) {
+      stopWalkDemo();
+    }
+  });
   window.addEventListener('keyup', e => keys.delete(e.code));
-  window.addEventListener('blur', () => keys.clear());
+  window.addEventListener('blur', () => {
+    keys.clear();
+    walkPointerDragging = false;
+  });
 
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
@@ -4703,7 +5419,7 @@ async function main() {
       return;
     }
     const inFullStreet =
-      appMode === 'autonav' || appMode === 'lighting' || appMode === 'slots' || activeModuleId === 'all_district';
+      appMode === 'walk' || appMode === 'autonav' || appMode === 'lighting' || appMode === 'slots' || activeModuleId === 'all_district';
     if (!inFullStreet) {
       atmosphere.setInteriorBlend({ envScale: 1.0, hemiScale: 1.0, exposureOffset: 0.0 });
       return;
@@ -4852,8 +5568,32 @@ async function main() {
       }
     }
 
-    // 2. Camera controls / smooth slot focus tween / free roam.
-    if (freeRoam) {
+    // 2. Camera controls / smooth slot focus tween / Day 5 Walk & Ghost / free roam.
+    if (appMode === 'walk' && !manualCamera) {
+      if (walkDemoState) {
+        tickWalkDemo(dt);
+      } else if (ghostController.enabled) {
+        const moved = ghostController.step(dt);
+        const gs = ghostController.getState();
+        walkPose.x = gs.position.x;
+        walkPose.y = gs.position.y;
+        walkPose.z = gs.position.z;
+        walkPose.eyeY = gs.position.y;
+        walkPose.yaw = gs.yaw;
+        walkPose.pitch = gs.pitch;
+        const under = walkCollider ? walkCollider.floorAt(gs.position.x, gs.position.z) : NaN;
+        walkTelemetry.floorY = Number.isFinite(under) ? under : gs.position.y;
+        walkTelemetry.status = 'noclip';
+        walkTelemetry.blocked = false;
+        walkTelemetry.speed = moved ? gs.speedTier.speed : 0;
+        syncWalkUI();
+      } else if (walkCollider) {
+        const moveF = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0);
+        const moveR = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
+        const sprint = keys.has('ShiftLeft') || keys.has('ShiftRight');
+        stepWalkPhysics({ moveF, moveR, sprint, dt });
+      }
+    } else if (freeRoam) {
       const moveF = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0);
       const moveR = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0);
       if (moveF || moveR) {
@@ -4891,11 +5631,18 @@ async function main() {
 
   // Initial boot.
   await setMode(appMode, { startEmpty: params.get('empty') === '1' });
+  if (appMode === 'walk') {
+    if (requestedWalkDemo === 'curb_walk' || requestedWalkDemo === 'ghost_fly') {
+      startWalkDemo(requestedWalkDemo, { showFeedback: false });
+    } else if (requestedGhost) {
+      ghostController.setEnabled(true);
+    }
+  }
 
   // Backwards-compatible Day 1 debug handle.
   window.__freeblock = {
-    version: '0.3.0',
-    stage: 'day04',
+    version: '0.3.5',
+    stage: 'day05',
     ready: true,
     backend,
     selectModule: async modId => {
@@ -5025,12 +5772,30 @@ async function main() {
     getShareUrl: () => buildShareableLookUrl(),
   };
 
-  // Day 2, Day 3 & Day 4 structured debug & automation handle.
+  // Day 2–5 structured debug & automation handle.
   window.__freeblockDebug = {
-    version: '0.3.0',
+    version: '0.3.5',
     backend,
     loader: slotLoader,
     atmosphere: window.__freeblockAtmosphere,
+    colliderProxy,
+    setGhostMode(enabled) {
+      stopWalkDemo();
+      ghostController.setEnabled(Boolean(enabled));
+      return getWalkTelemetry();
+    },
+    setGhostSpeedTier(index) {
+      ghostController.setSpeedTier(Number(index) || 0);
+      return getWalkTelemetry();
+    },
+    setWalkPose,
+    stepWalk: stepWalkPhysics,
+    stepGhost: stepGhostFlight,
+    startWalkDemo: kind => startWalkDemo(kind, { showFeedback: false }),
+    stopWalkDemo,
+    toggleNavSurface: toggleWalkNavSurface,
+    getWalkTelemetry,
+    resetWalkSpawn: () => resetWalkSpawn({ showFeedback: false }),
     autoNav: {
       rescan: (opts = {}) => scanAndBuildAutoNav({ animateScan: Boolean(opts.animate), showFeedback: false }),
       getStats: getAutoNavStats,
@@ -5184,4 +5949,4 @@ async function main() {
   });
 }
 
-main().catch(err => console.error('[FreeBlock Day 4] Init failed:', err));
+main().catch(err => console.error('[FreeBlock Day 5] Init failed:', err));

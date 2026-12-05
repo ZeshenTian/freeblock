@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>FreeBlock — Auto-Nav A* Scanner, Real-Time Lighting, Street Slots &amp; 3D Inspector</title>
+  <title>FreeBlock — Walk &amp; Ghost Physics, Auto-Nav, Real-Time Lighting, Street Slots &amp; 3D Inspector</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -13,7 +13,7 @@
   <script defer src="https://unpkg.com/reicon/cdn/reicon.js"></script>
   <link rel="stylesheet" href="./style.css" />
 </head>
-<body data-mode="autonav">
+<body data-mode="walk">
   <canvas id="viewport" aria-label="FreeBlock 3D Viewport"></canvas>
   <div id="light-drag-reticle" class="light-drag-reticle" hidden aria-hidden="true"></div>
 
@@ -30,7 +30,10 @@
       <strong class="brand-name">FreeBlock</strong>
 
       <div class="mode-switcher" role="tablist" aria-label="Workspace Mode">
-        <button id="mode-autonav-btn" type="button" role="tab" data-mode-btn="autonav" aria-selected="true" data-i18n="mode_autonav">
+        <button id="mode-walk-btn" type="button" role="tab" data-mode-btn="walk" aria-selected="true" data-i18n="mode_walk">
+          Walk &amp; Ghost
+        </button>
+        <button id="mode-autonav-btn" type="button" role="tab" data-mode-btn="autonav" aria-selected="false" data-i18n="mode_autonav">
           Auto-Nav
         </button>
         <button id="mode-lighting-btn" type="button" role="tab" data-mode-btn="lighting" aria-selected="false" data-i18n="mode_lighting">
@@ -52,12 +55,12 @@
       </button>
     </div>
 
-    <!-- Reopen Workbench Pill (shown only when workbench is collapsed in Slots mode) -->
+    <!-- Reopen Workbench Pill (shown when current workbench is collapsed) -->
     <button id="dock-reopen-btn" type="button" class="floating-pill" hidden aria-label="Open Workbench">
       <span class="icon-box" aria-hidden="true">
         <re-icon icon="sidebar" weight="outline" size="18" stroke-width="1.5" decorative></re-icon>
       </span>
-      <span data-i18n="open_workbench">Slots</span>
+      <span data-i18n="mode_walk">Walk &amp; Ghost</span>
     </button>
   </header>
 
@@ -69,8 +72,74 @@
     <progress id="asset-progress" max="100" value="0"></progress>
   </div>
 
+  <!-- Day 5: Minimal Right Curb-Tolerant Rapier3D Walking & Ghost Mode Workbench -->
+  <aside id="walk-workbench" class="slots-dock" aria-label="Walk & Ghost Physics Workbench" data-hud>
+    <div class="dock-header">
+      <div class="dock-title-group">
+        <h1 class="dock-heading" data-i18n="walk_title">Walk &amp; Ghost</h1>
+        <span id="walk-mode-badge" class="clock-readout">Walk</span>
+      </div>
+      <div class="dock-header-actions">
+        <button id="walk-reset-btn" type="button" class="icon-btn" title="Reset Curb Spawn" aria-label="Reset Curb Spawn">
+          <span class="icon-box" aria-hidden="true">
+            <re-icon icon="refresh" weight="outline" size="18" stroke-width="1.5" decorative></re-icon>
+          </span>
+        </button>
+        <button id="walk-collapse-btn" type="button" class="icon-btn" title="Hide Panel" aria-label="Hide Panel">
+          <span class="icon-box" aria-hidden="true">
+            <re-icon icon="sidebar" weight="outline" size="18" stroke-width="1.5" decorative></re-icon>
+          </span>
+        </button>
+      </div>
+    </div>
+
+    <div class="dock-actions">
+      <button id="btn-toggle-ghost" type="button" class="primary-btn" aria-pressed="false">
+        <span class="icon-box" aria-hidden="true">
+          <re-icon icon="sparkles" weight="outline" size="18" stroke-width="1.5" decorative></re-icon>
+        </span>
+        <span data-i18n="walk_enter_ghost">Ghost Mode (G)</span>
+      </button>
+      <p class="autonav-hint" data-i18n="walk_controls_hint">WASD move · Drag look · G ghost · E/Q rise/drop</p>
+    </div>
+
+    <dl class="autonav-metrics walk-metrics" aria-label="Physics Telemetry">
+      <div><dt data-i18n="walk_metric_mode">Sub-Mode</dt><dd id="walk-stat-mode">Walk</dd></div>
+      <div><dt data-i18n="walk_metric_floor">Floor Y</dt><dd id="walk-stat-floor">-0.16 m</dd></div>
+      <div><dt data-i18n="walk_metric_collision">Collision</dt><dd id="walk-stat-collision" data-state="clear">Clear</dd></div>
+      <div><dt data-i18n="walk_metric_speed">Speed</dt><dd id="walk-stat-speed">3.8 m/s</dd></div>
+    </dl>
+
+    <div class="preset-section">
+      <div class="section-caption" data-i18n="walk_ghost_tiers_label">Ghost Speed Tiers ([ / ])</div>
+      <div class="autonav-cam-row" role="group" aria-label="Ghost Speed Tiers">
+        <button type="button" class="soft-btn" data-ghost-tier="0" aria-pressed="false" data-i18n="ghost_tier_slow">Slow 3.5</button>
+        <button type="button" class="soft-btn" data-ghost-tier="1" aria-pressed="true" data-i18n="ghost_tier_cruise">Cruise 8.5</button>
+        <button type="button" class="soft-btn" data-ghost-tier="2" aria-pressed="false" data-i18n="ghost_tier_fast">Fast 18.0</button>
+      </div>
+    </div>
+
+    <div class="preset-section">
+      <div class="section-caption" data-i18n="walk_tours_label">One-Click Tours</div>
+      <div class="walk-tour-list" role="group" aria-label="One-Click Physics Tours">
+        <button type="button" class="soft-btn" data-walk-demo="curb_walk" aria-pressed="false" data-i18n="tour_curb_walk">Curb &amp; Store Walk</button>
+        <button type="button" class="soft-btn" data-walk-demo="ghost_fly" aria-pressed="false" data-i18n="tour_ghost_fly">Ghost Wall-Clip Flight</button>
+      </div>
+    </div>
+
+    <div class="preset-section">
+      <div class="section-caption" data-i18n="walk_overlay_label">Physics Overlay</div>
+      <button id="toggle-walk-nav-surface" type="button" class="soft-btn follow-guide-btn" aria-pressed="false">
+        <span class="icon-box" aria-hidden="true">
+          <re-icon icon="grid" weight="outline" size="18" stroke-width="1.5" decorative></re-icon>
+        </span>
+        <span data-i18n="walk_nav_surface">Nav Surface</span>
+      </button>
+    </div>
+  </aside>
+
   <!-- Day 4: Minimal Right Auto-Nav Scanner & A* Pathfinding Workbench -->
-  <aside id="autonav-workbench" class="slots-dock" aria-label="Auto-Nav Scanner & A* Pathfinding Workbench" data-hud>
+  <aside id="autonav-workbench" class="slots-dock" aria-label="Auto-Nav Scanner & A* Pathfinding Workbench" data-hud hidden>
     <div class="dock-header">
       <div class="dock-title-group">
         <h1 class="dock-heading" data-i18n="autonav_title">Auto-Nav</h1>
