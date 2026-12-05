@@ -1139,6 +1139,371 @@ async function main() {
   walkOverlayGroup.userData.ciwNavigationExcluded = true;
   scene.add(walkOverlayGroup);
 
+  // Day 5 High-Craft Real-Time WebGPU FX (Curb Step-Up Pulse, Wall Impact Hex Shield, Ghost Phase Wave & Speed Streaks)
+  const ghostFxAuraEl = document.getElementById('ghost-fx-aura');
+  const day5FxGroup = new Group();
+  day5FxGroup.name = 'day5_physics_vfx';
+  day5FxGroup.visible = true;
+  day5FxGroup.userData.__ignoreStats = true;
+  day5FxGroup.userData.ciwNavigationExcluded = true;
+  scene.add(day5FxGroup);
+
+  function createWallHexShieldTexture() {
+    const size = 512;
+    const c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    const ctx = c.getContext('2d');
+    const cx = size * 0.5;
+    const cy = size * 0.5;
+
+    // Warm radial core glow
+    const grad = ctx.createRadialGradient(cx, cy, 12, cx, cy, size * 0.48);
+    grad.addColorStop(0, 'rgba(255, 224, 150, 0.72)');
+    grad.addColorStop(0.28, 'rgba(255, 118, 56, 0.52)');
+    grad.addColorStop(0.62, 'rgba(244, 63, 94, 0.20)');
+    grad.addColorStop(1, 'rgba(244, 63, 94, 0)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, size, size);
+
+    // Hexagonal energy grid clipped to radial circle
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, size * 0.45, 0, Math.PI * 2);
+    ctx.clip();
+    const r = 24;
+    const dx = r * 1.5;
+    const dy = r * Math.sqrt(3);
+    ctx.strokeStyle = 'rgba(255, 196, 120, 0.85)';
+    ctx.lineWidth = 2.0;
+    for (let row = -2; row < size / dy + 3; row++) {
+      for (let col = -2; col < size / dx + 3; col++) {
+        const hx = col * dx;
+        const hy = row * dy + (col % 2 ? dy * 0.5 : 0);
+        const d = Math.hypot(hx - cx, hy - cy) / (size * 0.46);
+        if (d > 1.05) continue;
+        ctx.globalAlpha = Math.max(0, 1 - d * d) * 0.9;
+        ctx.beginPath();
+        for (let k = 0; k < 6; k++) {
+          const ang = (Math.PI / 3) * k;
+          const px = hx + Math.cos(ang) * (r - 2);
+          const py = hy + Math.sin(ang) * (r - 2);
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+
+    // Crisp concentric impact rings
+    ctx.strokeStyle = 'rgba(255, 240, 200, 0.92)';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, size * 0.19, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255, 145, 77, 0.65)';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, size * 0.34, 0, Math.PI * 2);
+    ctx.stroke();
+
+    const tex = new CanvasTexture(c);
+    tex.colorSpace = SRGBColorSpace;
+    return tex;
+  }
+
+  const wallShieldMat = new MeshBasicMaterial({
+    map: createWallHexShieldTexture(),
+    transparent: true,
+    opacity: 0,
+    blending: AdditiveBlending,
+    depthWrite: false,
+    depthTest: true,
+    side: DoubleSide,
+  });
+  const wallShieldMesh = new Mesh(new PlaneGeometry(1.55, 1.55), wallShieldMat);
+  wallShieldMesh.visible = false;
+  wallShieldMesh.renderOrder = 30;
+  day5FxGroup.add(wallShieldMesh);
+
+  // Volumetric Ghost Mode 3D Flight Speed Streaks
+  const GHOST_STREAK_COUNT = 96;
+  const ghostStreakPositions = new Float32Array(GHOST_STREAK_COUNT * 6);
+  const ghostStreakColors = new Float32Array(GHOST_STREAK_COUNT * 6);
+  const ghostStreakSeeds = Array.from({ length: GHOST_STREAK_COUNT }, (_, i) => {
+    const angle = (i / GHOST_STREAK_COUNT) * Math.PI * 2 + (i % 7) * 0.37;
+    const radius = 1.8 + ((i * 37) % 100) / 100 * 9.5;
+    const depth = ((i * 53) % 100) / 100 * 28 - 2;
+    const speedMul = 0.75 + ((i * 19) % 100) / 100 * 0.85;
+    return { angle, radius, depth, speedMul };
+  });
+  const ghostStreakGeom = new BufferGeometry();
+  ghostStreakGeom.setAttribute('position', new Float32BufferAttribute(ghostStreakPositions, 3));
+  ghostStreakGeom.setAttribute('color', new Float32BufferAttribute(ghostStreakColors, 3));
+  const ghostStreakMat = new LineBasicMaterial({
+    vertexColors: true,
+    transparent: true,
+    opacity: 0,
+    blending: AdditiveBlending,
+    depthWrite: false,
+  });
+  const ghostStreakLines = new LineSegments(ghostStreakGeom, ghostStreakMat);
+  ghostStreakLines.visible = false;
+  ghostStreakLines.frustumCulled = false;
+  ghostStreakLines.renderOrder = 28;
+  day5FxGroup.add(ghostStreakLines);
+
+  const activeDay5Bursts = [];
+  let wallShieldIntensity = 0;
+  let wallShieldPulseClock = 0;
+  let curbFxCooldown = 0;
+  let ghostStreakOpacity = 0;
+  const fxCamFwd = new Vector3();
+  const fxCamRight = new Vector3();
+  const fxCamUp = new Vector3();
+
+  function spawnCurbStepFx(x, y, z) {
+    if (curbFxCooldown > 0) return;
+    curbFxCooldown = 0.35;
+    // Offset slightly forward along view direction so the curb step-up ripple is clearly visible in first-person POV.
+    const fwdX = -Math.sin(walkPose.yaw) * 1.15;
+    const fwdZ = -Math.cos(walkPose.yaw) * 1.15;
+    const fx = x + fwdX;
+    const fz = z + fwdZ;
+    const outerMat = new MeshBasicMaterial({
+      color: 0x0ea5e9,
+      transparent: true,
+      opacity: 0.96,
+      blending: AdditiveBlending,
+      depthWrite: false,
+      side: DoubleSide,
+    });
+    const outer = new Mesh(new RingGeometry(0.24, 0.46, 48), outerMat);
+    outer.rotation.x = -Math.PI / 2;
+    outer.position.set(fx, y + 0.055, fz);
+    outer.renderOrder = 25;
+    day5FxGroup.add(outer);
+    activeDay5Bursts.push({ mesh: outer, mat: outerMat, elapsed: 0, duration: 0.90, maxScale: 4.2, liftY: 0.08, baseY: y + 0.055 });
+
+    const innerMat = new MeshBasicMaterial({
+      color: 0x34d399,
+      transparent: true,
+      opacity: 0.98,
+      blending: AdditiveBlending,
+      depthWrite: false,
+      side: DoubleSide,
+    });
+    const inner = new Mesh(new RingGeometry(0.10, 0.24, 40), innerMat);
+    inner.rotation.x = -Math.PI / 2;
+    inner.position.set(fx, y + 0.065, fz);
+    inner.renderOrder = 26;
+    day5FxGroup.add(inner);
+    activeDay5Bursts.push({ mesh: inner, mat: innerMat, elapsed: 0, duration: 0.72, maxScale: 2.8, liftY: 0.26, baseY: y + 0.065 });
+
+    // Glowing vertical curb-lip energy strip along the 16cm sidewalk edge so viewers immediately see the step height!
+    const curbBarMat = new MeshBasicMaterial({
+      color: 0x34d399,
+      transparent: true,
+      opacity: 0.85,
+      blending: AdditiveBlending,
+      depthWrite: false,
+      side: DoubleSide,
+    });
+    const curbBar = new Mesh(new PlaneGeometry(5.4, 0.16), curbBarMat);
+    curbBar.rotation.y = Math.PI / 2;
+    curbBar.position.set(-5.66, -0.075, fz - 1.2);
+    curbBar.renderOrder = 25;
+    day5FxGroup.add(curbBar);
+    activeDay5Bursts.push({ mesh: curbBar, mat: curbBarMat, elapsed: 0, duration: 1.4, maxScale: 1.08, liftY: 0.02, baseY: -0.075 });
+  }
+
+  function spawnGhostPhaseWave(pos, isEntering = true) {
+    const px = pos?.x ?? camera.position.x;
+    const py = pos?.y ?? camera.position.y;
+    const pz = pos?.z ?? camera.position.z;
+
+    if (isEntering) {
+      // Dramatic cyan-violet 3D shockwave shell + twin phase rings placed just ahead of camera for crisp POV impact
+      camera.getWorldDirection(fxCamFwd).normalize();
+      const ox = px + fxCamFwd.x * 1.6;
+      const oy = py + fxCamFwd.y * 1.6;
+      const oz = pz + fxCamFwd.z * 1.6;
+
+      const shellMat = new MeshBasicMaterial({
+        color: 0x38bdf8,
+        transparent: true,
+        opacity: 0.68,
+        blending: AdditiveBlending,
+        depthWrite: false,
+        wireframe: true,
+      });
+      const shell = new Mesh(new SphereGeometry(0.85, 24, 16), shellMat);
+      shell.position.set(ox, oy, oz);
+      shell.renderOrder = 27;
+      day5FxGroup.add(shell);
+      activeDay5Bursts.push({ mesh: shell, mat: shellMat, elapsed: 0, duration: 1.05, maxScale: 13.5, liftY: 0, baseY: oy });
+
+      const ringMat = new MeshBasicMaterial({
+        color: 0x8b5cf6,
+        transparent: true,
+        opacity: 0.95,
+        blending: AdditiveBlending,
+        depthWrite: false,
+        side: DoubleSide,
+      });
+      const ring = new Mesh(new RingGeometry(0.55, 0.95, 56), ringMat);
+      ring.lookAt(px, py, pz);
+      ring.position.set(ox, oy, oz);
+      ring.renderOrder = 28;
+      day5FxGroup.add(ring);
+      activeDay5Bursts.push({ mesh: ring, mat: ringMat, elapsed: 0, duration: 0.95, maxScale: 10.5, liftY: 0, baseY: oy });
+    } else {
+      // Crisp emerald grounding ripple when landing safely from Ghost Mode
+      const landMat = new MeshBasicMaterial({
+        color: 0x34d399,
+        transparent: true,
+        opacity: 0.92,
+        blending: AdditiveBlending,
+        depthWrite: false,
+        side: DoubleSide,
+      });
+      const land = new Mesh(new RingGeometry(0.20, 0.38, 40), landMat);
+      land.rotation.x = -Math.PI / 2;
+      land.position.set(px, py + 0.04, pz);
+      land.renderOrder = 26;
+      day5FxGroup.add(land);
+      activeDay5Bursts.push({ mesh: land, mat: landMat, elapsed: 0, duration: 0.75, maxScale: 4.2, liftY: 0.05, baseY: py + 0.04 });
+    }
+  }
+
+  function tickDay5Fx(dt) {
+    const activeWalk = appMode === 'walk';
+    day5FxGroup.visible = activeWalk;
+    if (curbFxCooldown > 0) curbFxCooldown = Math.max(0, curbFxCooldown - dt);
+
+    // Sync subtle CSS Ghost Mode edge aura
+    const ghostOn = activeWalk && ghostController.enabled;
+    if (ghostFxAuraEl) {
+      ghostFxAuraEl.dataset.active = ghostOn ? 'true' : 'false';
+      ghostFxAuraEl.dataset.boost = ghostOn && (walkTelemetry.speed >= 14 || ghostController.speedTier?.id === 'fast') ? 'true' : 'false';
+    }
+
+    // 1. Update expanding 3D bursts (curb ripples, phase shockwaves, landing rings)
+    for (let i = activeDay5Bursts.length - 1; i >= 0; i--) {
+      const b = activeDay5Bursts[i];
+      b.elapsed += dt;
+      const p = Math.min(1, b.elapsed / b.duration);
+      const ease = 1 - Math.pow(1 - p, 3);
+      b.mesh.scale.setScalar(0.35 + ease * (b.maxScale - 0.35));
+      if (b.liftY) b.mesh.position.y = b.baseY + ease * b.liftY;
+      b.mat.opacity = Math.max(0, (1 - p) * (b.mesh.geometry?.type === 'SphereGeometry' ? 0.42 : 0.90));
+      if (p >= 1) {
+        b.mesh.parent?.remove(b.mesh);
+        b.mesh.geometry.dispose();
+        b.mat.dispose();
+        activeDay5Bursts.splice(i, 1);
+      }
+    }
+
+    if (!activeWalk) {
+      wallShieldIntensity = 0;
+      wallShieldMesh.visible = false;
+      ghostStreakOpacity = 0;
+      ghostStreakLines.visible = false;
+      return;
+    }
+
+    // 2. Wall collision holographic hex shield
+    const wantShield = !ghostOn && walkTelemetry.blocked;
+    wallShieldIntensity += ((wantShield ? 1 : 0) - wallShieldIntensity) * Math.min(1, dt * (wantShield ? 16 : 6.5));
+    if (wallShieldIntensity > 0.02) {
+      wallShieldPulseClock += dt;
+      const sinY = Math.sin(walkPose.yaw);
+      const cosY = Math.cos(walkPose.yaw);
+      const distAhead = 0.64;
+      wallShieldMesh.visible = true;
+      wallShieldMesh.position.set(
+        camera.position.x - sinY * distAhead,
+        camera.position.y - 0.04,
+        camera.position.z - cosY * distAhead,
+      );
+      wallShieldMesh.lookAt(camera.position.x, camera.position.y - 0.04, camera.position.z);
+      const pulse = 0.94 + Math.sin(wallShieldPulseClock * 11.0) * 0.08;
+      wallShieldMesh.scale.setScalar(pulse * (0.88 + wallShieldIntensity * 0.18));
+      wallShieldMat.opacity = Math.min(0.88, wallShieldIntensity * 0.85);
+    } else {
+      wallShieldMesh.visible = false;
+      wallShieldMat.opacity = 0;
+    }
+
+    // 3. Ghost Mode volumetric speed streaks + subtle dynamic speed FOV
+    const speedFactor = ghostOn ? Math.min(1.6, Math.max(0.28, (walkTelemetry.speed || ghostController.speedTier.speed) / 10.5)) : 0;
+    const targetStreakOp = ghostOn ? Math.min(0.76, 0.24 + speedFactor * 0.34) : 0;
+    ghostStreakOpacity += (targetStreakOp - ghostStreakOpacity) * Math.min(1, dt * 6.0);
+    if (ghostStreakOpacity > 0.015) {
+      ghostStreakLines.visible = true;
+      ghostStreakMat.opacity = ghostStreakOpacity;
+      camera.getWorldDirection(fxCamFwd).normalize();
+      fxCamRight.crossVectors(fxCamFwd, new Vector3(0, 1, 0)).normalize();
+      if (fxCamRight.lengthSq() < 1e-4) fxCamRight.set(1, 0, 0);
+      fxCamUp.crossVectors(fxCamRight, fxCamFwd).normalize();
+
+      const posAttr = ghostStreakGeom.getAttribute('position');
+      const colAttr = ghostStreakGeom.getAttribute('color');
+      const flowSpeed = (6.5 + speedFactor * 18.0) * dt;
+      const streakLen = 0.55 + speedFactor * 1.45;
+      for (let i = 0; i < GHOST_STREAK_COUNT; i++) {
+        const s = ghostStreakSeeds[i];
+        s.depth -= flowSpeed * s.speedMul;
+        if (s.depth < -2.5) s.depth += 28.0;
+        const cosA = Math.cos(s.angle);
+        const sinA = Math.sin(s.angle);
+        const ox = fxCamRight.x * cosA * s.radius + fxCamUp.x * sinA * s.radius;
+        const oy = fxCamRight.y * cosA * s.radius + fxCamUp.y * sinA * s.radius;
+        const oz = fxCamRight.z * cosA * s.radius + fxCamUp.z * sinA * s.radius;
+
+        const hx = camera.position.x + ox + fxCamFwd.x * s.depth;
+        const hy = camera.position.y + oy + fxCamFwd.y * s.depth;
+        const hz = camera.position.z + oz + fxCamFwd.z * s.depth;
+        const tx = hx + fxCamFwd.x * streakLen;
+        const ty = hy + fxCamFwd.y * streakLen;
+        const tz = hz + fxCamFwd.z * streakLen;
+
+        const idx = i * 6;
+        posAttr.array[idx] = hx;
+        posAttr.array[idx + 1] = hy;
+        posAttr.array[idx + 2] = hz;
+        posAttr.array[idx + 3] = tx;
+        posAttr.array[idx + 4] = ty;
+        posAttr.array[idx + 5] = tz;
+
+        // Head: bright cyan-white; tail: cool indigo fade
+        const isFast = speedFactor > 1.05;
+        colAttr.array[idx] = isFast ? 0.82 : 0.62;
+        colAttr.array[idx + 1] = 0.94;
+        colAttr.array[idx + 2] = 1.0;
+        colAttr.array[idx + 3] = 0.24;
+        colAttr.array[idx + 4] = 0.45;
+        colAttr.array[idx + 5] = 0.98;
+      }
+      posAttr.needsUpdate = true;
+      colAttr.needsUpdate = true;
+    } else {
+      ghostStreakLines.visible = false;
+    }
+
+    // Dynamic cinematic FOV in Ghost Mode (smoothly restores to 48 deg in Walk Mode)
+    if (!manualCamera) {
+      const targetFov = ghostOn ? (48 + Math.min(12, speedFactor * 7.5)) : 48;
+      if (Math.abs(camera.fov - targetFov) > 0.05) {
+        camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 4.5);
+        camera.updateProjectionMatrix();
+      }
+    }
+  }
+
   let walkCollider = null;
   let walkNavSurfaceMesh = null;
   let walkNavSurfaceVisible = false;
@@ -1365,6 +1730,7 @@ async function main() {
         walkTelemetry.sliding = false;
         walkTelemetry.status = 'noclip';
         walkTelemetry.speed = ghostController.speedTier.speed;
+        if (appMode === 'walk') spawnGhostPhaseWave(camera.position, true);
         if (appMode === 'walk' && !walkDemoState) showToast(t('toast_ghost_on'));
       } else if (!walkExitingMode && appMode === 'walk') {
         const gs = ghostController.getState();
@@ -1384,6 +1750,7 @@ async function main() {
         walkTelemetry.status = 'clear';
         walkTelemetry.speed = 0;
         applyWalkCamera();
+        spawnGhostPhaseWave({ x: safe.x, y: safe.y, z: safe.z }, false);
         if (!walkDemoState) {
           showToast(safe.snapped ? t('toast_ghost_safe_land') : t('toast_ghost_off'));
         }
@@ -1412,6 +1779,7 @@ async function main() {
     let blocked = false;
     let sliding = false;
     const startX = walkPose.x;
+    const startY = walkPose.y;
     const startZ = walkPose.z;
 
     if (mag > 1e-4 && clampedDt > 0) {
@@ -1461,6 +1829,9 @@ async function main() {
 
     const moved = Math.hypot(walkPose.x - startX, walkPose.z - startZ);
     const actualSpeed = clampedDt > 1e-5 ? moved / clampedDt : 0;
+    if (Math.abs(walkPose.y - startY) >= 0.05) {
+      spawnCurbStepFx(walkPose.x, walkPose.y, walkPose.z);
+    }
     const targetEyeY = walkPose.y + WALK_EYE_HEIGHT;
     const damp = 1 - Math.exp(-14 * Math.max(clampedDt, 1 / 60));
     walkPose.eyeY += (targetEyeY - walkPose.eyeY) * damp;
@@ -5745,6 +6116,7 @@ async function main() {
       controls.update();
     }
 
+    tickDay5Fx(dt);
     updateInteriorExposure();
   }
 
@@ -5915,6 +6287,11 @@ async function main() {
     toggleNavSurface: toggleWalkNavSurface,
     getWalkTelemetry,
     resetWalkSpawn: () => resetWalkSpawn({ showFeedback: false }),
+    triggerCurbFx: (x = walkPose.x, y = walkPose.y, z = walkPose.z) => {
+      curbFxCooldown = 0;
+      spawnCurbStepFx(x, y, z);
+    },
+    triggerGhostWave: (isEntering = true) => spawnGhostPhaseWave(camera.position, Boolean(isEntering)),
     autoNav: {
       rescan: (opts = {}) => scanAndBuildAutoNav({ animateScan: Boolean(opts.animate), showFeedback: false }),
       getStats: getAutoNavStats,
