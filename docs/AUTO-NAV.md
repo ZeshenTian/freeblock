@@ -4,28 +4,42 @@
 
 Drop **any Three.js scene** (`.glb`, procedural blockout, or hot-swapped Lego street) into FreeBlock's standalone L2 navigation stack and automatically discover **walkable ground meshes, rooms/zones, obstacle AABBs, and an 8-directional A* walk grid with line-of-sight string-pulling**—with **zero manual navmesh baking, zero UI coupling, and zero upward dependencies**.
 
-Modules included in [`client/world/`](../client/world/):
+Modules included in [`client/world/`](../client/world/) and [`client/npc/`](../client/npc/):
 - [`geometry.js`](../client/world/geometry.js) — World-space mesh AABB, sky-dome filtering, CPU geometry validation, and slope/curb floor-contact checks
 - [`floor-detector.js`](../client/world/floor-detector.js) — Multi-level walkable floor clustering, local survey sampling, ramp/stair connector detection, and scale-unit sanity checks
 - [`world-scanner.js`](../client/world/world-scanner.js) — Scene-graph zone & obstacle scanner, automatic wall-divider room inference, semantic object categorization, and deterministic SHA-256 scene fingerprinting
 - [`walk-grid.js`](../client/world/walk-grid.js) — Chunked / sparse lazy walk-grid baker, 8-neighbor binary-heap A* router, line-of-sight string-pulling smoother, nearest walkable projection, and doorway bottleneck region splitting
+- [`npc-navigator.js`](../client/npc/npc-navigator.js) — Zero-UI-coupling rigged human NPC pathfinder wrapping [`locomotion-mixer.js`](../client/npc/locomotion-mixer.js) + `walk-grid`, smooth acceleration/turning, and WebGPU-safe per-frame `skeleton.update()` flushing
+- AI Skill: [`skills/auto-nav-npc-pathfinding/SKILL.md`](../skills/auto-nav-npc-pathfinding/SKILL.md) — Reusable engineering guide & WebGPU guardrails for coding agents
 
 ---
 
-## 1. 5-Line Integration (Any Three.js Scene)
+## 1. 10-Line Integration (Any Three.js Scene + Optional Guide NPC)
 
 ```js
 import { scanWorld } from './client/world/world-scanner.js';
 import { createWalkGrid } from './client/world/walk-grid.js';
+import { createNpcNavigator } from './client/npc/npc-navigator.js';
 
 const snapshot = scanWorld(scene, { discoveryStart: { x: -6.5, y: 0, z: -6.0 } });
 const grid = createWalkGrid(snapshot.ground, queries, {
   gridCellSize: 0.45,
   npcRadius: 0.35,
-  npcHeight: 1.7,
+  npcHeight: 1.82,
   walkBounds: { minX: -18, maxX: 18, minZ: -34, maxZ: 10 },
 });
 const { points } = grid.route(grid.project(start), grid.project(goal)); // smoothed A* waypoints
+
+// Optional: drop a rigged mocap human NPC straight onto the walk grid
+const guide = createNpcNavigator({
+  grid,
+  parent: scene,
+  modelUrl: './worlds/assets/mercer/npc/office.glb',
+  mocapUrl: './worlds/assets/mercer/npc/street-mocap.glb',
+});
+await guide.load();
+guide.place(start, 0);
+guide.moveTo(goal, { speed: 1.85 }); // call guide.update(dt) every frame
 ```
 
 > **Minimal `queries` adapter**: `createWalkGrid` is renderer- and physics-engine-agnostic. Supply any object implementing:
@@ -86,8 +100,9 @@ Returned `grid` methods & getters:
 ## 4. Open-Source Playable Auto-Nav Workbench & URL Parameters
 
 Open FreeBlock (`npm ci && npm run dev`) or the live GitHub Pages demo to explore the **Auto-Nav** mode interactively:
-- **X-Ray 3D Overlays**: Toggle **Walk Grid** (glowing cyan walkable cells across sidewalks, road, and walk-in interiors), **Zones & Obstacles** (color-coded room bounds + red obstacle wireframes), **A* Path** (neon path ribbon + animated traveling orb), and **X-Ray Dim** (high-contrast sci-fi dark backdrop).
-- **Click-to-Route**: Click anywhere on the 3D street or inside an open shop to compute a live smoothed A* path from the active start anchor to your clicked point.
+- **Natural Sunlit Street Guide**: Meet **Alex** standing on Mercer Ave (*"Heading to First Reserve Bank? I'll take you there."*). Click **Yes, take me there** to watch him nod, weave around sidewalk props, and escort you through open bronze double doors into the bank lobby with a doorway-safe path-trailing camera.
+- **Click Anywhere to Walk**: After arriving (click **Click Anywhere (Aerial)**) or anytime from any camera angle, click **any** walkable spot—inside 24/7 Store, Bank Lobby, Afterglow Bar, sidewalks, asphalt road across `0.16 m` curbs, or under the Overpass—and Alex routes live from his current position and walks right there.
+- **Optional 3D Inspection Overlays**: Toggle **Walk Grid** (6,300+ glowing walkable cells + South-to-North radar scan wave), **Zones & Obstacles** (color-coded room bounds + coral obstacle wireframes), **A* Path** (subtle daylight ribbon or high-contrast amber/gold ribbon over Walk Grid / X-Ray), and **X-Ray Dim**.
 - **Hot-Swap + Rescan**: Swap in a custom `.glb` or Easter Egg in **Slots** mode, switch back to **Auto-Nav**, and hit **Rescan Scene** to watch the grid and obstacles adapt immediately.
 
 **Shareable URL Parameters:**
@@ -101,27 +116,39 @@ Open FreeBlock (`npm ci && npm run dev`) or the live GitHub Pages demo to explor
 
 ## 中文技术规范与接入说明
 
-FreeBlock Day 4 开源了零 UI 耦合、零向上依赖的 **L2 自动空间扫描与 A* 寻路 4 件套**（[`geometry.js`](../client/world/geometry.js)、[`floor-detector.js`](../client/world/floor-detector.js)、[`walk-grid.js`](../client/world/walk-grid.js)、[`world-scanner.js`](../client/world/world-scanner.js)）。把任意 Three.js 场景（`.glb`、白盒街区或热插拔店铺）直接扔进去，无需在 Blender 里手工烘焙 NavMesh，即可自动完成：
+FreeBlock Day 4 开源了零 UI 耦合、零向上依赖的 **L2 自动空间扫描与 A* 寻路 4 件套**（[`geometry.js`](../client/world/geometry.js)、[`floor-detector.js`](../client/world/floor-detector.js)、[`walk-grid.js`](../client/world/walk-grid.js)、[`world-scanner.js`](../client/world/world-scanner.js)），以及独立零 UI 耦合的 **自然动捕 NPC 导航控制器**（[`npc-navigator.js`](../client/npc/npc-navigator.js)）和可复用 AI Skill（[`skills/auto-nav-npc-pathfinding/SKILL.md`](../skills/auto-nav-npc-pathfinding/SKILL.md)）。把任意 Three.js 场景（`.glb`、白盒街区或热插拔店铺）直接扔进去，无需在 Blender 里手工烘焙 NavMesh，即可自动完成：
 
 1. **自动地面聚类与局部探测（`floor-detector.js`）**：按世界法线筛选水平/缓坡三角面，自动跳过天空盒与骨骼角色；在室外大场景中通过 `discoveryStart` 局部 3×3 射线采样锁定真实脚下地面高度，并能识别斜坡与连续台阶连接体。
 2. **房间区域与障碍物自动扫描（`world-scanner.js`）**：支持显式传入 `zones`（如乐高槽位），对无标注场景则自动基于连续内墙推断房间分割，提取 `0.25–4.0 m` 的障碍物包围盒与语义类别，并可生成 SHA-256 场景指纹。
 3. **分块 / 按需稀疏 A* 行走网格（`walk-grid.js`）**：在 `walkBounds` 范围内按 `6 m × 6 m` 分块烘焙可行走高度与人体净空（超出 12,000 格的无界大世界自动切为按需稀疏缓存）；支持 `updateGridRegion()` 局部重扫，适配开门或换建筑。
 4. **8 方向防穿角 A* + 视线拉直平滑（String-Pulling）**：内置二叉堆优先队列，禁止对角线擦穿墙角，寻路成功后自动按多跨度视线检测拉直折线，输出兼顾马路牙子高差（`<= 0.25 m`）与胶囊体净空的平滑路点。
 
-### 5 行代码接入任意 Three.js 场景
+### 10 行代码接入任意 Three.js 场景（含可选带路 NPC）
 
 ```js
 import { scanWorld } from './client/world/world-scanner.js';
 import { createWalkGrid } from './client/world/walk-grid.js';
+import { createNpcNavigator } from './client/npc/npc-navigator.js';
 
 const snapshot = scanWorld(scene, { discoveryStart: { x: -6.5, y: 0, z: -6.0 } });
 const grid = createWalkGrid(snapshot.ground, queries, {
   gridCellSize: 0.45,
   npcRadius: 0.35,
-  npcHeight: 1.7,
+  npcHeight: 1.82,
   walkBounds: { minX: -18, maxX: 18, minZ: -34, maxZ: 10 },
 });
 const { points } = grid.route(grid.project(start), grid.project(goal));
+
+// 可选：直接放一个带双足 IK 与动捕的写实 NPC 上网寻路
+const guide = createNpcNavigator({
+  grid,
+  parent: scene,
+  modelUrl: './worlds/assets/mercer/npc/office.glb',
+  mocapUrl: './worlds/assets/mercer/npc/street-mocap.glb',
+});
+await guide.load();
+guide.place(start, 0);
+guide.moveTo(goal, { speed: 1.85 }); // 渲染循环中调用 guide.update(dt)
 ```
 
 > **提示**：如果你在场景里挂载了 3D 调试线框、全息框或粒子，请务必给对应父节点打上 `group.userData.ciwNavigationExcluded = true`，这样自动扫描器会自动忽略调试图层，不会把调试网格误判成地面或障碍。

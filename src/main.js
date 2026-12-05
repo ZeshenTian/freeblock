@@ -58,6 +58,7 @@ import { AtmosphereController, ATMOSPHERE_PRESETS } from '../client/world/atmosp
 import { scanWorld } from '../client/world/world-scanner.js';
 import { createWalkGrid } from '../client/world/walk-grid.js';
 import { LocomotionMixer, loadStreetMocap } from '../client/npc/locomotion-mixer.js';
+import { createNpcNavigator } from '../client/npc/npc-navigator.js';
 import slotsManifest from '../client/world/mercer/assets/street-slots.json' with { type: 'json' };
 
 const MODULE_CATALOG = {
@@ -234,6 +235,9 @@ const I18N = {
     npc_arrived_overpass: 'Here we are — Mercer Overpass.',
     npc_yes: 'Yes, take me there',
     npc_no: 'Not now',
+    npc_explore_anywhere: 'Click Anywhere (Aerial)',
+    npc_stay_here: 'Stay here',
+    toast_click_anywhere: 'Click any floor, sidewalk, or shop interior — Alex will walk there',
     toast_rescanned: 'Rescanned scene & rebuilt A* walk grid',
     toast_route_ok: 'Pathfinding live',
     toast_route_blocked: 'Target is blocked — pick a walkable floor cell',
@@ -347,6 +351,9 @@ const I18N = {
     npc_arrived_overpass: '到了，前面就是高架桥。',
     npc_yes: '好的，带我去',
     npc_no: '先不用',
+    npc_explore_anywhere: '点选任意地点（全景）',
+    npc_stay_here: '留在这里',
+    toast_click_anywhere: '现在点击任意地面、人行道或店铺室内，江远都会自动寻路走过去',
     toast_rescanned: '已重新扫描场景并重建 A* 行走网格',
     toast_route_ok: '已实时重新规划 A* 绕障路线',
     toast_route_blocked: '该位置存在障碍或不可行走，请点击可行走地面',
@@ -1792,15 +1799,17 @@ async function main() {
 
     const destKey = AUTONAV_DESTINATIONS[npcPromptState.destKey] ? npcPromptState.destKey : 'bank';
     if (npcPromptSpeakerEl) npcPromptSpeakerEl.textContent = t('npc_speaker');
-    if (npcPromptYesBtn) npcPromptYesBtn.textContent = t('npc_yes');
-    if (npcPromptNoBtn) npcPromptNoBtn.textContent = t('npc_no');
 
     if (npcPromptState.mode === 'offer') {
       if (npcPromptTextEl) npcPromptTextEl.textContent = t(`npc_offer_${destKey}`);
+      if (npcPromptYesBtn) npcPromptYesBtn.textContent = t('npc_yes');
+      if (npcPromptNoBtn) npcPromptNoBtn.textContent = t('npc_no');
       if (npcPromptActionsEl) npcPromptActionsEl.hidden = false;
     } else if (npcPromptState.mode === 'arrived') {
       if (npcPromptTextEl) npcPromptTextEl.textContent = t(`npc_arrived_${destKey}`);
-      if (npcPromptActionsEl) npcPromptActionsEl.hidden = true;
+      if (npcPromptYesBtn) npcPromptYesBtn.textContent = t('npc_explore_anywhere');
+      if (npcPromptNoBtn) npcPromptNoBtn.textContent = t('npc_stay_here');
+      if (npcPromptActionsEl) npcPromptActionsEl.hidden = false;
     }
   }
 
@@ -1876,7 +1885,7 @@ async function main() {
     if (toastEl) toastEl.hidden = true;
     npcPromptState.mode = 'arrived';
     npcPromptState.destKey = AUTONAV_DESTINATIONS[destKey] ? destKey : 'bank';
-    npcPromptState.autoHideTimer = 4.2;
+    npcPromptState.autoHideTimer = 0;
     syncNpcPromptUI();
   }
 
@@ -2824,7 +2833,9 @@ async function main() {
     if (!autoNavReady || !autoNavGrid) return null;
     hideNpcPrompt();
     if (releaseFollow) releaseAutoNavFollowGuide();
-    const resolvedGoal = resolveWalkableAnchor({ x, y, z });
+    // Use strict local projection (<= 1.2m) so clicking solid walls/roofs honestly reports blocked,
+    // while any walkable floor (sidewalks, road across curbs, all 3 shop interiors, overpass) resolves cleanly.
+    const resolvedGoal = autoNavGrid.project({ x, y, z }) || null;
     if (!resolvedGoal) {
       if (showFeedback) showToast(t('toast_route_blocked'));
       return { routeKey: 'custom', status: 'blocked', waypoints: [], totalLength: 0 };
@@ -2850,9 +2861,21 @@ async function main() {
     _navNdc.y = -((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
     _navRaycaster.setFromCamera(_navNdc, camera);
     _navRaycaster.far = 260;
-    const hits = _navRaycaster.intersectObjects(autoNavGroundMeshes, false);
     const floorY = autoNavSnapshot?.floor?.floorY ?? 0;
-    const hit = hits.find(h => h.point.y >= floorY - 0.6 && h.point.y <= floorY + 1.2) || hits[0];
+    const hits = _navRaycaster.intersectObjects(autoNavGroundMeshes, false);
+    let hit = hits.find(h => h.point.y >= floorY - 0.6 && h.point.y <= floorY + 1.2) || hits[0] || null;
+    if (!hit && slotLoader?.rootGroup) {
+      // Fallback: if the user clicked a curb edge or low shop threshold, project onto nearest walkable floor within 1.2m.
+      const fallbackHits = _navRaycaster.intersectObject(slotLoader.rootGroup, true);
+      const nearFloor = fallbackHits.find(h =>
+        !h.object?.userData?.ciwNavigationExcluded
+        && h.point.y >= floorY - 0.6
+        && h.point.y <= floorY + 1.85,
+      );
+      if (nearFloor && autoNavGrid?.project(nearFloor.point)) {
+        hit = nearFloor;
+      }
+    }
     if (!hit) {
       showToast(t('toast_route_blocked'));
       return;
@@ -4204,7 +4227,13 @@ async function main() {
     void scanAndBuildAutoNav({ animateScan: true, showFeedback: true });
   });
   npcPromptYesBtn?.addEventListener('click', () => {
-    acceptNpcGuideOffer();
+    if (npcPromptState.mode === 'arrived') {
+      hideNpcPrompt();
+      applyAutoNavCamera('aerial', { instant: false });
+      showToast(t('toast_click_anywhere'));
+    } else {
+      acceptNpcGuideOffer();
+    }
   });
   npcPromptNoBtn?.addEventListener('click', () => {
     dismissNpcGuideOffer();
@@ -4937,6 +4966,8 @@ async function main() {
         return r ? { x: r.left, y: r.top, width: r.width, height: r.height, cx: r.left + r.width * 0.5, cy: r.top + r.height * 0.5 } : null;
       },
       setDemoCursor,
+      createNpcNavigator,
+      getGrid: () => autoNavGrid,
       setFollowGuide: (enabled, opts = {}) => setAutoNavFollowGuide(enabled, opts),
       getFollowGuide: () => autoNavFollowGuide,
       placeBot(x, y, z, yaw = 0) {

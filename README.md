@@ -23,7 +23,7 @@
 ## Quick Start
 
 > 🌐 **Try the Interactive Workbench right in your browser (no install needed):** **[https://zeshentian.github.io/freeblock/](https://zeshentian.github.io/freeblock/)**
-> Explore Day 4 Auto-Nav X-Ray scanning & click-to-route A* pathfinding, Day 3 live rain-to-snow weather & flickering neon, Day 2 Lego street slots, and Day 1 3D asset inspector—deployed directly from `main` via GitHub Pages.
+> Explore Day 4 natural human guide NPC & click-anywhere A* pathfinding (with optional Walk Grid / X-Ray overlays), Day 3 live rain-to-snow weather & flickering neon, Day 2 Lego street slots, and Day 1 3D asset inspector—deployed directly from `main` via GitHub Pages.
 
 ```bash
 git clone https://github.com/ZeshenTian/freeblock.git
@@ -97,32 +97,35 @@ Optional URL params: `?mode=autonav` (Day 4 auto-nav default), `?route=cross_str
 
 ## What's New
 
-### Day 4 (`v0.3-auto-nav`) — Automatic 3D Scene Scanner, A* Walk Grid & X-Ray Pathfinding Workbench
+### Day 4 (`v0.3-auto-nav`) — Zero-Bake 3D Scene Scanner, A* Walk Grid, Natural Guide NPC & Reusable AI Skill
 
-Branch: [`day4`](https://github.com/ZeshenTian/freeblock/tree/day4) · Details: [Day 4](docs/drops/day-04.md) · Tech Spec: [`docs/AUTO-NAV.md`](docs/AUTO-NAV.md) · **100% Original MIT License · Zero API Keys Needed**
+Branch: [`day4`](https://github.com/ZeshenTian/freeblock/tree/day4) · Details: [Day 4](docs/drops/day-04.md) · Tech Spec: [`docs/AUTO-NAV.md`](docs/AUTO-NAV.md) · AI Skill: [`skills/auto-nav-npc-pathfinding`](skills/auto-nav-npc-pathfinding/SKILL.md) · **MIT Code & World + Open-Licensed Guide NPC ([`ASSETS.md`](ASSETS.md)) · Zero API Keys Needed**
 
 <p align="center">
-  <img src="docs/media/day4-cover-16x9.jpg" alt="FreeBlock Day 4 — Automatic 3D Floor Detection, Room Scanner & Live A* Walk Grid" width="100%" />
+  <img src="docs/media/day4-cover-16x9.jpg" alt="FreeBlock Day 4 — Natural Human Guide NPC, Zero-Bake 3D Scene Scanner & Live A* Pathfinding" width="100%" />
 </p>
 
-1. **Interactive X-Ray Auto-Nav Workbench (Default Mode)**
-   - **Zero-Bake Spatial Scan (`< 200 ms`)**: Automatically detects 75+ walkable ground meshes, 9 street & shop zones, 70+ obstacles, and 6,300+ walkable cells across sidewalks, road, and all 3 walk-in shop interiors—no Blender navmesh baking required.
-   - **High-Contrast X-Ray Overlays**: Toggle **Walk Grid** (glowing instanced tiles + radar sweep), **Zones & Obstacles** (color-coded room boxes + coral obstacle wireframes), **A* Path** (luminous 3D path ribbon + gliding orb), and **X-Ray Dim**.
-   - **3 Demo Routes + Live Click-to-Route + Hot-Swap Rescan**: Try **Cross Street**, **Store → Bank** (walks out of the open 24/7 Store door, around sidewalk props, and straight into First Reserve Bank Lobby), **Overpass Run**, click any walkable floor to route live, or swap a custom `.glb` in **Slots** mode and hit **Rescan Scene**.
+1. **Live Interactive Guide NPC & Click-Anywhere Auto-Nav Workbench (Default Mode)**
+   - **Natural Sunlit Street Encounter**: Open the live demo and meet **Alex**, a natural motion-captured local guide standing on sunny Mercer Ave (*"Heading to First Reserve Bank? I'll take you there."*). Click **Yes, take me there** and watch him nod, turn, weave around mailboxes and trash bins, and walk you straight through the open bronze double doors into First Reserve Bank Lobby.
+   - **Click Anywhere on the Map**: After arriving (or anytime via **Click Anywhere (Aerial)**), click **any** walkable spot—inside 24/7 Store, Bank Lobby, Afterglow Bar, sidewalks, asphalt road across `0.16 m` curbs, or under the Overpass—and Alex computes a fresh smoothed A* route from his current position and walks right there.
+   - **Zero-Bake Spatial Scan (`< 200 ms`) & Optional Inspector Overlays**: Automatically discovers 75+ walkable ground meshes, 9 street/shop zones, 70+ obstacles, and 6,300+ walk cells with zero Blender navmesh baking. Toggle **Walk Grid** (radar scan wave), **Zones & Obstacles**, **A* Path**, or **X-Ray Dim** anytime—or hot-swap a custom `.glb` in **Slots** mode and hit **Rescan Scene**.
 
-2. **5-Line Standalone L2 Auto-Nav Stack ([`client/world/`](client/world/))**
-   Drop `world-scanner.js`, `floor-detector.js`, `walk-grid.js`, and `geometry.js` into any Three.js scene with zero UI or NPC coupling (full spec in [`docs/AUTO-NAV.md`](docs/AUTO-NAV.md)):
+2. **Reusable 10-Line L2 Auto-Nav + NPC Pathfinder Stack & AI Skill**
+   Drop [`client/world/`](client/world/) (`world-scanner.js`, `floor-detector.js`, `walk-grid.js`, `geometry.js`) and [`client/npc/npc-navigator.js`](client/npc/npc-navigator.js) into any Three.js scene with zero UI coupling—or hand [`skills/auto-nav-npc-pathfinding/SKILL.md`](skills/auto-nav-npc-pathfinding/SKILL.md) to your coding agent (full spec in [`docs/AUTO-NAV.md`](docs/AUTO-NAV.md)):
 
    ```js
    import { scanWorld } from './client/world/world-scanner.js';
    import { createWalkGrid } from './client/world/walk-grid.js';
+   import { createNpcNavigator } from './client/npc/npc-navigator.js';
 
    const snapshot = scanWorld(scene, { discoveryStart: { x: -6.5, y: 1.6, z: -6.0 } });
    const grid = createWalkGrid(snapshot.ground, queries, {
-     gridCellSize: 0.45, npcRadius: 0.35, npcHeight: 1.7,
+     gridCellSize: 0.45, npcRadius: 0.35, npcHeight: 1.82,
      walkBounds: { minX: -18, maxX: 18, minZ: -34, maxZ: 10 },
    });
-   const { points } = grid.route(grid.project(start), grid.project(goal)); // smoothed A* waypoints
+   const guide = createNpcNavigator({ grid, parent: scene, modelUrl, mocapUrl });
+   await guide.load();
+   guide.moveTo({ x: -11.6, y: 0, z: -12.0 }); // call guide.update(dt) in render loop
    ```
 
 > Looking for earlier drops ([Day 3](docs/drops/day-03.md) 4-Axis Weather/Lighting & `atmosphere-controller.js`, [Day 2](docs/drops/day-02.md) Lego Street Slots & `slot-loader.js`, or [Day 1](docs/drops/day-01.md) MIT `.glb` assets & `web-3d-world` Skill)? Browse every drop in the [30-Day Open-Source Roadmap](#30-day-open-source-roadmap) below.
@@ -149,7 +152,7 @@ Every drop lands on its own branch (`day1`, `day2`, ...) with a dedicated page, 
 | **Day 1** | ✅ Live | MIT 3D world assets (4 `.glb` modules), browser 3D viewer & `web-3d-world` AI Skill | [Day 1](docs/drops/day-01.md) | [`day1`](https://github.com/ZeshenTian/freeblock/tree/day1) |
 | **Day 2** | ✅ Live | Modular Lego street slots workbench, standalone `slot-loader.js`, procedural Easter Eggs & custom `.glb` auto-fit | [Day 2](docs/drops/day-02.md) | [`day2`](https://github.com/ZeshenTian/freeblock/tree/day2) |
 | **Day 3** | ✅ Live | 4-axis real-time weather (rain→snow) & lighting workbench, standalone `atmosphere-controller.js`, JSON recipes & `webgpu-atmosphere-weather` AI Skill | [Day 3](docs/drops/day-03.md) | [`day3`](https://github.com/ZeshenTian/freeblock/tree/day3) |
-| **Day 4** | ✅ Live | Auto 3D floor detection, room/obstacle scanner, A* walk-grid stack & X-Ray pathfinding workbench | [Day 4](docs/drops/day-04.md) | [`day4`](https://github.com/ZeshenTian/freeblock/tree/day4) |
+| **Day 4** | ✅ Live | Zero-bake 3D floor/obstacle scanner, A* walk grid, natural guide NPC (`npc-navigator.js`), click-anywhere workbench & `auto-nav-npc-pathfinding` AI Skill | [Day 4](docs/drops/day-04.md) | [`day4`](https://github.com/ZeshenTian/freeblock/tree/day4) |
 | **Day 5** | 🔜 Coming Soon | Curb-tolerant physics walking & one-key Ghost Mode free-fly camera | — | — |
 | **Day 6** | 🔜 Coming Soon | Markerless 3D affordance detector (seats & 8-direction approach anchors) | — | — |
 | **Day 7** | 🔜 Coming Soon | Custom interactive fixture registry & 14 built-in street props | — | — |
@@ -189,4 +192,4 @@ Every drop lands on its own branch (`day1`, `day2`, ...) with a dedicated page, 
 
 ## License
 
-All code, documentation, skills, and 3D `.glb` assets in Day 1 – Day 4 (`v0.3.0`) are released under the [MIT License](LICENSE). See [ASSETS.md](ASSETS.md), [docs/SLOTS.md](docs/SLOTS.md), [docs/ATMOSPHERE.md](docs/ATMOSPHERE.md), and [docs/AUTO-NAV.md](docs/AUTO-NAV.md) for the asset, slot, atmosphere & auto-nav specifications.
+All original code, documentation, skills, and world `.glb` assets in Day 1 – Day 4 (`v0.3.0`) are released under the [MIT License](LICENSE); the open-licensed Day 4 guide NPC & motion-capture clip library (CC0 / CC BY / CMU) are credited in [ASSETS.md](ASSETS.md). See [docs/SLOTS.md](docs/SLOTS.md), [docs/ATMOSPHERE.md](docs/ATMOSPHERE.md), and [docs/AUTO-NAV.md](docs/AUTO-NAV.md) for the slot, atmosphere & auto-nav specifications.

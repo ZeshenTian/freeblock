@@ -23,7 +23,7 @@
 ## 快速运行
 
 > 🌐 **免安装直接在线试玩工作台**：**[https://zeshentian.github.io/freeblock/](https://zeshentian.github.io/freeblock/)**
-> 打开浏览器就能直接体验 Day 4 自动寻路扫描与点击实时 A* 绕障、Day 3 雨转雪与高饱和霓虹、Day 2 乐高槽位与 Day 1 3D 资产检视（由 GitHub Pages 自动部署，默认英文，可随时一键切中文）。
+> 打开浏览器就能直接体验 Day 4 自然写实向导 NPC 带你穿门进银行 & 点击任意地点实时 A* 寻路（支持可选网格/X-Ray 透视）、Day 3 雨转雪与高饱和霓虹、Day 2 乐高槽位与 Day 1 3D 资产检视（由 GitHub Pages 自动部署，默认英文，可随时一键切中文）。
 
 ```bash
 git clone https://github.com/ZeshenTian/freeblock.git
@@ -97,32 +97,35 @@ npm run dev
 
 ## 最新更新
 
-### Day 4（`v0.3-auto-nav`）— 任意 3D 场景自动扫描、A* 寻路网格与 X-Ray 透视工作台
+### Day 4（`v0.3-auto-nav`）— 零烘焙 3D 自动扫描、A* 寻路网格、自然写实带路 NPC 与可复用 AI Skill
 
-对应分支：[`day4`](https://github.com/ZeshenTian/freeblock/tree/day4) · 详情：[Day 4](docs/drops/day-04.zh-CN.md) · 技术规范：[`docs/AUTO-NAV.md`](docs/AUTO-NAV.md#中文技术规范与接入说明) · **100% 原创 MIT 协议 · 无需任何 API Key**
+对应分支：[`day4`](https://github.com/ZeshenTian/freeblock/tree/day4) · 详情：[Day 4](docs/drops/day-04.zh-CN.md) · 技术规范：[`docs/AUTO-NAV.md`](docs/AUTO-NAV.md#中文技术规范与接入说明) · AI Skill：[`skills/auto-nav-npc-pathfinding`](skills/auto-nav-npc-pathfinding/SKILL.md) · **代码与街区 MIT + 开源许可向导 NPC（见 [`ASSETS.md`](ASSETS.md)）· 无需任何 API Key**
 
 <p align="center">
-  <img src="docs/media/day4-cover-16x9.jpg" alt="FreeBlock Day 4 — 自动 3D 地面检测、区域扫描与实时 A* 寻路网格" width="100%" />
+  <img src="docs/media/day4-cover-16x9.jpg" alt="FreeBlock Day 4 — 自然写实向导 NPC、零烘焙 3D 场景扫描与实时 A* 寻路" width="100%" />
 </p>
 
-1. **开源可玩「X-Ray 自动寻路工作台」（默认入口）**
-   - **零烘焙 `< 200 ms` 全场景自动扫描**：无需在 Blender 里手工画导航网格，自动识别 75+ 地面网格、9 个街区与店铺区域、70+ 障碍物以及 6,300+ 可行走网格点（覆盖人行道、马路与三家敞开店门的室内空间）。
-   - **高对比 3D X-Ray 透视叠层**：一键开关 **寻路网格**（发光格层 + 雷达扫描波）、**区域与障碍**（分色房间边界 + 珊瑚红障碍线框）、**A* 路径**（发光 3D 路径丝带 + 实时穿行光球）与 **透视压暗**。
-   - **3 条一键路线 + 点击地面实时寻路 + 换装重扫**：内置 **跨街寻路**、**便利店→银行**（从便利店室内穿过店门绕障直入银行大堂）、**北行高架桥**；在 3D 地面任意点一下即可实时生成 A* 路线，还能在「槽位」换入自己的 `.glb` 后一键重扫。
+1. **开源可玩「自然向导 NPC + 任意地点实时寻路工作台」（默认入口）**
+   - **晴天自然街头带路体验**：打开在线试玩链接，写实街区向导 **江远（Alex）** 就在阳光明媚的街边主动问你：「*要去第一储备银行吗？我带你过去。*」点击 **好的，带我去**，他会自然点头转身，绕开路边邮箱和垃圾桶，穿过敞开的青铜大门一路把你带进银行大堂。
+   - **走到街区任意地点**：到达后点 **点选任意地点（全景）**（或随时点击任意地面），无论点在 24/7 便利店室内、银行大堂、余晖酒馆室内、两侧人行道、跨过 0.16m 马路牙子的柏油马路还是北方高架桥下，向导都能从当前位置实时算出平滑 A* 路线走过去。
+   - **零烘焙 `< 200 ms` 全场景自动扫描 + 可选可视化叠层**：无需在 Blender 手工烘焙 NavMesh，自动识别 75+ 地面网格、9 个街区/店铺区域、70+ 障碍与 6,300+ 可行走格层；右侧面板可随时打开 **寻路网格**（雷达扫描波）、**区域与障碍**、**A* 路径** 与 **透视压暗**，也能在「槽位」换入自己的 `.glb` 后一键重扫。
 
-2. **5 行代码复用零耦合 L2 自动寻路 4 件套（[`client/world/`](client/world/)）**
-   `world-scanner.js`、`floor-detector.js`、`walk-grid.js`、`geometry.js` 零 UI/NPC 耦合，可直接接入任意 Three.js 场景（完整说明见 [`docs/AUTO-NAV.md`](docs/AUTO-NAV.md#中文技术规范与接入说明)）：
+2. **10 行代码复用零耦合 L2 寻路 + NPC 导航模块与 AI Skill**
+   直接复用 [`client/world/`](client/world/)（`world-scanner.js`、`floor-detector.js`、`walk-grid.js`、`geometry.js`）与独立零 UI 耦合的 [`client/npc/npc-navigator.js`](client/npc/npc-navigator.js)，或直接把 [`skills/auto-nav-npc-pathfinding/SKILL.md`](skills/auto-nav-npc-pathfinding/SKILL.md) 喂给你的 AI 编程助手（完整说明见 [`docs/AUTO-NAV.md`](docs/AUTO-NAV.md#中文技术规范与接入说明)）：
 
    ```js
    import { scanWorld } from './client/world/world-scanner.js';
    import { createWalkGrid } from './client/world/walk-grid.js';
+   import { createNpcNavigator } from './client/npc/npc-navigator.js';
 
    const snapshot = scanWorld(scene, { discoveryStart: { x: -6.5, y: 1.6, z: -6.0 } });
    const grid = createWalkGrid(snapshot.ground, queries, {
-     gridCellSize: 0.45, npcRadius: 0.35, npcHeight: 1.7,
+     gridCellSize: 0.45, npcRadius: 0.35, npcHeight: 1.82,
      walkBounds: { minX: -18, maxX: 18, minZ: -34, maxZ: 10 },
    });
-   const { points } = grid.route(grid.project(start), grid.project(goal)); // 平滑 A* 路点
+   const guide = createNpcNavigator({ grid, parent: scene, modelUrl, mocapUrl });
+   await guide.load();
+   guide.moveTo({ x: -11.6, y: 0, z: -12.0 }); // 渲染循环中调用 guide.update(dt)
    ```
 
 > 想看往期每日内容（[Day 3](docs/drops/day-03.zh-CN.md) 4 轴实时雨雪光影与 `atmosphere-controller.js`、[Day 2](docs/drops/day-02.zh-CN.md) 乐高街区槽位与 `slot-loader.js`，或 [Day 1](docs/drops/day-01.zh-CN.md) 4 套原创 `.glb` 资产与 `web-3d-world` Skill）？直接在下方 [30 天逐日开源路线图](#30-天逐日开源路线图) 里点开对应日期即可。
@@ -149,7 +152,7 @@ npm run dev
 | **Day 1** | ✅ 已开源 | 原创 MIT 3D 世界资产（4 套 `.glb` 模块）、免 Key 3D 查看器与 `web-3d-world` AI Skill | [Day 1](docs/drops/day-01.zh-CN.md) | [`day1`](https://github.com/ZeshenTian/freeblock/tree/day1) |
 | **Day 2** | ✅ 已开源 | 乐高式街区店铺槽位工作台、独立 `slot-loader.js`、程序化彩蛋与自定义 `.glb` 自动贴合 | [Day 2](docs/drops/day-02.zh-CN.md) | [`day2`](https://github.com/ZeshenTian/freeblock/tree/day2) |
 | **Day 3** | ✅ 已开源 | 4 轴实时雨雪与光影工作台、独立 `atmosphere-controller.js`、JSON 配方与 `webgpu-atmosphere-weather` AI Skill | [Day 3](docs/drops/day-03.zh-CN.md) | [`day3`](https://github.com/ZeshenTian/freeblock/tree/day3) |
-| **Day 4** | ✅ 已开源 | 任意 3D 场景自动地板检测、区域障碍扫描、A* 行走网格与 X-Ray 透视工作台 | [Day 4](docs/drops/day-04.zh-CN.md) | [`day4`](https://github.com/ZeshenTian/freeblock/tree/day4) |
+| **Day 4** | ✅ 已开源 | 零烘焙 3D 地板/障碍扫描、A* 行走网格、自然写实带路 NPC（`npc-navigator.js`）、任意地点寻路工作台与 `auto-nav-npc-pathfinding` AI Skill | [Day 4](docs/drops/day-04.zh-CN.md) | [`day4`](https://github.com/ZeshenTian/freeblock/tree/day4) |
 | **Day 5** | 🔜 即将开源 | 越马路牙子物理步行系统与一键 Ghost Mode 自由飞行镜头 | — | — |
 | **Day 6** | 🔜 即将开源 | 无标记 3D 交互点检测器（自动识别座椅与 8 方向靠近锚点） | — | — |
 | **Day 7** | 🔜 即将开源 | 10 分钟接入自定义交互物件注册表 + 14 个街区内置互动范例 | — | — |
@@ -189,4 +192,4 @@ npm run dev
 
 ## 开源协议
 
-Day 1 – Day 4（`v0.3.0`）全部代码、文档、Skill 与 3D `.glb` 资产均采用 [MIT License](LICENSE) 开源。完整资产、槽位、氛围与自动寻路规范见 [ASSETS.md](ASSETS.md)、[docs/SLOTS.md](docs/SLOTS.md)、[docs/ATMOSPHERE.md](docs/ATMOSPHERE.md#中文技术规范与接入说明) 与 [docs/AUTO-NAV.md](docs/AUTO-NAV.md#中文技术规范与接入说明)。
+Day 1 – Day 4（`v0.3.0`）全部原创代码、文档、Skill 与街区 `.glb` 资产均采用 [MIT License](LICENSE) 开源；Day 4 引入的开源许可向导 NPC 与动捕动作库（CC0 / CC BY / CMU）完整署名见 [ASSETS.md](ASSETS.md)。槽位、氛围与自动寻路规范见 [docs/SLOTS.md](docs/SLOTS.md)、[docs/ATMOSPHERE.md](docs/ATMOSPHERE.md#中文技术规范与接入说明) 与 [docs/AUTO-NAV.md](docs/AUTO-NAV.md#中文技术规范与接入说明)。
