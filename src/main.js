@@ -2575,7 +2575,9 @@ async function main() {
     if (npcPromptState.mode !== 'hidden') {
       hideNpcPrompt();
     }
-    return false;
+    // Click anywhere on the road, sidewalk, or shop interior -> Alex walks straight there via live A*!
+    handleAutoNavCanvasClick(e);
+    return true;
   }
 
   function hideNpcPrompt() {
@@ -3638,7 +3640,7 @@ async function main() {
   }
 
   function handleAutoNavCanvasClick(e) {
-    if (appMode !== 'autonav' || freeRoam || !autoNavReady || !autoNavGroundMeshes.length) return;
+    if ((appMode !== 'walk' && appMode !== 'autonav') || freeRoam || !autoNavReady || !autoNavGroundMeshes.length) return;
     const rect = canvas.getBoundingClientRect();
     _navNdc.x = ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
     _navNdc.y = -((e.clientY - rect.top) / Math.max(1, rect.height)) * 2 + 1;
