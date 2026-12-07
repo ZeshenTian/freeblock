@@ -33,7 +33,7 @@ export const PROFILES = [
 ];
 
 export const PACE_SPEEDS = Object.freeze({
-  snatch: 3.4,
+  snatch: 3.85,
   holder: 2.85,
   panic: 2.7,
   chase: 2.45,
@@ -270,7 +270,7 @@ export async function createTownCast({
   const citizens = cast.map(actor => actor.citizen);
   let walkGrid;
 
-  function openPoint(position, x, z, { ignoreCitizens = false } = {}) {
+  function openPoint(position, x, z, { ignoreCitizens = false, minCitizenGap = .58 } = {}) {
     if (x < WALK_BOUNDS.minX + .25 || x > WALK_BOUNDS.maxX - .25 ||
         z < WALK_BOUNDS.minZ + .25 || z > WALK_BOUNDS.maxZ - .25) {
       return null;
@@ -281,14 +281,14 @@ export async function createTownCast({
     if (blocked(point, .28) || dynamicBlocked(point, .28)) return null;
     if (ignoreCitizens) return point;
     return citizens.some(other => other.position !== position &&
-      horizontal(other.position, point) < .62 &&
+      horizontal(other.position, point) < minCitizenGap &&
       horizontal(other.position, point) < horizontal(other.position, position)) ? null : point;
   }
 
   function routeTo(position, goal) {
     walkGrid ??= buildWalkGrid(floorAt, blocked);
     const nearby = [{ x: goal.x, z: goal.z }];
-    for (const distance of [.45, .82, 1.25]) {
+    for (const distance of [.38, .72, 1.15]) {
       for (let step = 0; step < 8; step++) {
         const angle = step * Math.PI / 4;
         nearby.push({ x: goal.x + distance * Math.cos(angle), z: goal.z + distance * Math.sin(angle) });
@@ -297,7 +297,7 @@ export async function createTownCast({
     nearby.sort((a, b) => horizontal(a, goal) + .12 * horizontal(a, position) -
       horizontal(b, goal) - .12 * horizontal(b, position));
     for (const { x, z } of nearby) {
-      const point = openPoint(position, x, z);
+      const point = openPoint(position, x, z, { ignoreCitizens: true });
       if (!point) continue;
       const route = walkGrid.route(position, point, { maxVisited: 2200 });
       if (route.points?.length) return route.points;
@@ -305,7 +305,7 @@ export async function createTownCast({
     return [];
   }
 
-  function moveToward(position, target, step) {
+  function moveToward(position, target, step, minCitizenGap = .58) {
     const dx = target.x - position.x;
     const dz = target.z - position.z;
     const distance = Math.hypot(dx, dz);
@@ -314,16 +314,16 @@ export async function createTownCast({
     const scale = stride / distance;
     const stepX = position.x + dx * scale;
     const stepZ = position.z + dz * scale;
-    const direct = openPoint(position, stepX, stepZ);
+    const direct = openPoint(position, stepX, stepZ, { minCitizenGap });
     if (direct && Math.abs(direct.y - position.y) <= .26) return direct;
 
     const heading = Math.atan2(dz, dx);
     for (const turn of sidesteps) {
       const axisX = Math.cos(heading + turn);
       const axisZ = Math.sin(heading + turn);
-      const adjacent = openPoint(position, position.x + axisX * .3, position.z + axisZ * .3);
+      const adjacent = openPoint(position, position.x + axisX * .3, position.z + axisZ * .3, { minCitizenGap });
       if (!adjacent || Math.abs(adjacent.y - position.y) > .26) continue;
-      const next = openPoint(position, position.x + axisX * stride, position.z + axisZ * stride);
+      const next = openPoint(position, position.x + axisX * stride, position.z + axisZ * stride, { minCitizenGap });
       if (next && Math.abs(next.y - position.y) <= .26) return next;
     }
     return null;
@@ -432,21 +432,30 @@ export async function createTownCast({
 
       if (goal) {
         const distToGoal = horizontal(goal, position);
+        const fastPursuit = citizen.pace === 'snatch' || citizen.pace === 'chase' || citizen.hasCoffee;
+        const citizenGap = (citizen.hasCoffee || citizen.pace === 'holder' || citizen.pace === 'snatch')
+          ? .34
+          : (citizen.pace === 'chase' ? .44 : .56);
         if (distToGoal > .09) {
           let target = goal;
           if (busy) {
-            const goalMoved = !actor.routedGoal || horizontal(actor.routedGoal, goal) > .75;
+            const repathThreshold = citizen.pace === 'snatch' ? .45 : .75;
+            const repathCooldown = citizen.pace === 'snatch' ? .18 : .36;
+            const goalMoved = !actor.routedGoal || horizontal(actor.routedGoal, goal) > repathThreshold;
             if ((goalMoved && elapsed >= actor.nextRepath) || (!actor.route?.length && elapsed >= actor.nextRepath)) {
               actor.routedGoal = { x: goal.x, z: goal.z };
               actor.route = routeTo(position, goal);
-              actor.nextRepath = elapsed + (actor.route.length ? .38 : .72);
+              actor.nextRepath = elapsed + (actor.route.length ? repathCooldown : .65);
             }
-            while (actor.route?.length && horizontal(actor.route[0], position) <= .11) {
+            while (actor.route?.length && horizontal(actor.route[0], position) <= (fastPursuit ? .18 : .11)) {
               actor.route.shift();
             }
-            target = actor.route?.[0] || (distToGoal < 1.8 ? goal : null);
+            target = (citizen.pace === 'snatch' && distToGoal < 2.1)
+              ? goal
+              : (actor.route?.[0] || (distToGoal < 2.2 ? goal : null));
           }
-          const next = target && horizontal(target, position) > .09 && moveToward(position, target, dt * stride);
+          const next = target && horizontal(target, position) > .09 &&
+            moveToward(position, target, dt * stride, citizenGap);
           if (next) {
             dx = next.x - position.x;
             dz = next.z - position.z;
