@@ -1,29 +1,40 @@
-// Older district adapters return only success. Publish the receipt if the
-// physical interaction did not already emit its own world event.
-export function observeRoomInteractions({rooms,world,submit,signal}) {
-  const interact=rooms.interact;
-  let receipt;
-  const off=world.onEvent(event=>{
-    if(receipt && (event.type===receipt.action || event.type==='bank_robbery' && receipt.action==='rob_bank'))receipt.emitted=true;
+// Publish one receipt when a synchronous room action succeeds without emitting its own event.
+export function observeRoomInteractions({ rooms, world, submit, signal }) {
+  if (signal.aborted) return;
+  const interact = rooms.interact;
+  let current;
+  const unsubscribe = world?.onEvent(event => {
+    if (current && (event.type === current.action ||
+        (event.type === 'bank_robbery' && current.action === 'rob_bank'))) {
+      current.emitted = true;
+    }
   });
-  rooms.interact=function(position,override) {
-    const nearest=rooms.nearestInteractable?.(position,1.85);
-    let action=override ?? nearest?.action;
-    if(!action){
-      const room=rooms.zoneAt(position);
-      room?.group.traverse(node=>{
-        if(action)return;
-        const matched=node.userData.ciwLandmark?.approachPoints?.some(p=>Math.hypot(p.x-position.x,p.y-position.y,p.z-position.z)<1.4);
-        if(matched)action=node.userData.ciwActions?.find(spec=>spec.action!==(rooms.alarmActive?'trigger_bank_alarm':'reset_bank_alarm'))?.action;
+  rooms.interact = function (position, override) {
+    let action = override ?? rooms.nearestInteractable?.(position, 1.85)?.action;
+    if (!action) {
+      rooms.zoneAt?.(position)?.group.traverse(node => {
+        if (action) return;
+        const nearby = node.userData.ciwLandmark?.approachPoints?.some(point =>
+          Math.hypot(point.x - position.x, point.y - position.y, point.z - position.z) < 1.4);
+        if (nearby) {
+          const skip = rooms.alarmActive ? 'trigger_bank_alarm' : 'reset_bank_alarm';
+          action = node.userData.ciwActions?.find(item => item.action !== skip)?.action;
+        }
       });
     }
-    const frame={action,emitted:false};
-    receipt=frame;
-    try{
-      const ok=interact.call(rooms,position,override);
-      if(ok && action && !frame.emitted)submit({type:action,position,sourceChannel:'action'});
-      return ok;
-    }finally{receipt=null;}
+    const previous = current;
+    const frame = { action, emitted: false };
+    current = frame;
+    try {
+      const success = interact.call(this, position, override);
+      if (success && action && !frame.emitted) submit({ type: action, position, sourceChannel: 'action' });
+      return success;
+    } finally {
+      current = previous;
+    }
   };
-  signal.addEventListener('abort',()=>{rooms.interact=interact;off();},{once:true});
+  signal.addEventListener('abort', () => {
+    rooms.interact = interact;
+    unsubscribe?.();
+  }, { once: true });
 }

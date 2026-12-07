@@ -1,4 +1,4 @@
-// FreeBlock Day 5 (v0.3.5) — Curb-Tolerant Rapier3D Walking, Mesh BVH & Ghost Mode, Auto-Nav, 4-Axis Lighting, Street Slots & Inspector.
+// FreeBlock Day 6 (v0.3.6) — Curb-Tolerant Rapier3D Walking, Mesh BVH & Ghost Mode, Auto-Nav, 4-Axis Lighting, Street Slots & Inspector.
 // Reuses standalone zero-UI-coupling modules: walking, open-doors, collider-bvh, ghost-mode, world-scanner, walk-grid, AtmosphereController & StreetSlotLoader.
 import {
   AgXToneMapping,
@@ -63,6 +63,10 @@ import { openModuleDoors } from '../client/world/mercer/open-doors.js';
 import { createWalking, navigationSurface } from '../client/world/mercer/walking.js';
 import { createGhostModeController } from '../client/world/ghost-mode.js';
 import { colliderProxy } from '../client/world/collider-bvh.js';
+import mercerManifest from '../client/world/mercer/ciw.world.json' with { type: 'json' };
+import { createActions, registerWorldFixture } from '../client/world/mercer/actions.js';
+import { createFixtureMarkers, createNewsstand } from '../client/world/fixture-markers.js';
+import { observeRoomInteractions } from '../client/director/room-interactions.js';
 import slotsManifest from '../client/world/mercer/assets/street-slots.json' with { type: 'json' };
 
 const MODULE_CATALOG = {
@@ -197,12 +201,13 @@ const SLOT_PRESETS = [
 
 const I18N = {
   en: {
-    mode_walk: 'Walk & Ghost',
+    fixtures: 'Street interactions (14)', fixture_go: 'Visit & interact', interact_tour: 'Interact Tour',
+    mode_walk: 'Walk & Play',
     mode_autonav: 'Auto-Nav',
     mode_lighting: 'Lighting',
     mode_slots: 'Slots',
     mode_inspector: 'Inspector',
-    walk_title: 'Walk & Ghost',
+    walk_title: 'Walk & Play',
     walk_enter_ghost: 'Ghost Mode (G)',
     walk_exit_ghost: 'Exit Ghost (G)',
     walk_controls_hint: 'WASD move · Drag look · G ghost · E/Q rise/drop',
@@ -343,12 +348,13 @@ const I18N = {
     toast_invalid_file: 'Please drop a .glb or .gltf file',
   },
   zh: {
-    mode_walk: '漫步/幽灵',
+    fixtures: '街区互动（14）', fixture_go: '前往并互动', interact_tour: '街区互动巡演',
+    mode_walk: '漫步与互动',
     mode_autonav: '自动寻路',
     mode_lighting: '光影',
     mode_slots: '槽位',
     mode_inspector: '检视',
-    walk_title: '漫步与幽灵',
+    walk_title: '漫步与互动',
     walk_enter_ghost: '开启幽灵穿墙 (G)',
     walk_exit_ghost: '退出幽灵落地 (G)',
     walk_controls_hint: 'WASD 移动 · 拖拽视角 · G 幽灵 · E/Q 升降',
@@ -1530,6 +1536,109 @@ async function main() {
     status: 'clear', // 'clear' | 'blocked' | 'noclip'
   };
 
+  const manifest = structuredClone(mercerManifest);
+  registerWorldFixture(manifest, {
+    node: 'prop_street_newsstand', action: 'check_newsstand',
+    label: '街角报摊（自定义）', labelEn: 'Corner Newsstand (Custom)',
+    approachPoints: [{ x: 6.4, y: 0, z: -5.5, yaw: -Math.PI / 2 }],
+    tone: [620, 0.14, 0.18, 'sine'],
+  });
+  const fixtures = manifest.interactions.map(item => ({
+    ...item, point: manifest.landmarks.find(l => l.node === item.target).approachPoints[0],
+  }));
+  const fixtureSelect = document.querySelector('#fixture-select');
+  const fixtureGo = document.querySelector('#fixture-go');
+  const fixturePrompt = document.querySelector('#fixture-prompt');
+  const fixtureReceipt = document.querySelector('#fixture-receipt');
+  const fixtureMarkers = createFixtureMarkers(manifest);
+  const newsstand = createNewsstand();
+  slotLoader.rootGroup.add(newsstand);
+  scene.add(fixtureMarkers.group);
+  const tourStops = ['trigger_bank_alarm', 'toggle_jukebox', 'check_newsstand'];
+  const receiptHistory = [];
+  const receiptAbort = new AbortController();
+  let selectedFixture = tourStops[0];
+  let receiptUntil = 0;
+  let fixtureActions;
+  let selectLanguage;
+  const fixtureActive = () => appMode === 'walk' && !!fixtureActions && !ghostController.enabled;
+  const rooms = {
+    interact(position, action) {
+      if (!fixtureActive()) return false;
+      fixtureActions.triggerAction(action);
+      return true;
+    },
+  };
+  observeRoomInteractions({
+    rooms, signal: receiptAbort.signal,
+    submit(event) {
+      receiptHistory.push({ ...event, state: { ...fixtureActions.state } });
+      receiptUntil = performance.now() + 2500;
+    },
+  });
+
+  function nearestFixture() {
+    if (!fixtureActive()) return null;
+    const pos = [walkPose.x, walkPose.y, walkPose.z];
+    const match = fixtureActions.nearest(pos, 2.2);
+    if (match?.action === 'bank_service' && selectedFixture === 'rob_bank') {
+      return fixtures.find(f => f.action === 'rob_bank');
+    }
+    return match;
+  }
+
+  function teleportToFixture(action) {
+    const fixture = fixtures.find(f => f.action === action);
+    if (!fixture || !fixtureActive()) return false;
+    selectedFixture = action;
+    const point = fixture.point;
+    let yaw = point.yaw;
+    // Aim toward the actual cabinet or alarm beacon from its approach point.
+    if (action === 'toggle_jukebox') yaw = Math.atan2(point.x - 11.08, point.z - 0.57);
+    if (fixture.target === 'bank_alarm_pedestal') yaw = Math.atan2(point.x + 13.18, point.z + 9.04);
+    setWalkPose({ ...point, yaw, pitch: -0.52 });
+    return true;
+  }
+
+  function triggerFixture(action) {
+    const item = fixtures.find(f => f.action === action);
+    if (!item || !fixtureActive() ||
+        Math.hypot(walkPose.x - item.point.x, walkPose.y - item.point.y, walkPose.z - item.point.z) > 2.2) return false;
+    const ok = rooms.interact({ x: walkPose.x, y: walkPose.y, z: walkPose.z }, action);
+    syncWalkUI();
+    return ok;
+  }
+
+  function syncFixtureUI() {
+    const active = fixtureActive();
+    const near = nearestFixture();
+    const label = item => currentLang === 'zh' ? item.label : item.labelEn;
+    if (selectLanguage !== currentLang) {
+      fixtureSelect.replaceChildren(...fixtures.map(item => new Option(label(item), item.action)));
+      selectLanguage = currentLang;
+    }
+    fixtureSelect.value = selectedFixture;
+    fixtureGo.disabled = fixtureSelect.disabled = !active;
+    fixturePrompt.hidden = !near;
+    if (near) {
+      const playing = near.action === 'toggle_jukebox' && fixtureActions.state.jukebox;
+      fixturePrompt.textContent = '[F] ' + (playing ? (currentLang === 'zh' ? '关闭点唱机' : 'Stop Jukebox') : label(near));
+    }
+    if (!active) receiptUntil = 0;
+    fixtureReceipt.hidden = !active || performance.now() >= receiptUntil;
+    if (!fixtureReceipt.hidden) {
+      fixtureReceipt.textContent = '✓ ' + label(fixtures.find(item => item.action === receiptHistory.at(-1).type));
+    }
+    fixtureMarkers.update(active && document.body.dataset.clean !== '1', near?.target, simTime);
+  }
+
+  fixtureSelect.addEventListener('change', () => { selectedFixture = fixtureSelect.value; syncWalkUI(); });
+  fixtureGo.addEventListener('click', () => {
+    stopWalkDemo();
+    if (teleportToFixture(selectedFixture)) triggerFixture(selectedFixture);
+  });
+  fixturePrompt.addEventListener('click', () => triggerFixture(nearestFixture()?.action));
+
   function collectWalkingModules() {
     const modules = [];
     if (slotLoader.baseStreetRoot) {
@@ -1599,6 +1708,8 @@ async function main() {
     }
     clearWalkNavSurface();
     const modules = collectWalkingModules();
+    fixtureActions?.dispose();
+    fixtureActions = createActions({ manifest, modules });
     walkCollider = await createWalking({ root: slotLoader.rootGroup, modules });
     walkColliderDirty = false;
     if (walkNavSurfaceVisible) {
@@ -1724,6 +1835,7 @@ async function main() {
       stopWalkDemo();
     },
     onToggle(enabled) {
+      if (enabled) fixtureActions?.setActive(false);
       if (enabled) {
         ghostController.setPose(camera.position, walkPose.yaw, walkPose.pitch);
         walkTelemetry.blocked = false;
@@ -1886,6 +1998,13 @@ async function main() {
   }
 
   function startWalkDemo(kind, { showFeedback = false } = {}) {
+    if (kind === 'interact_tour' && appMode === 'walk') {
+      manualCamera = false;
+      ghostController.setEnabled(false);
+      fixtureActions.state.jukebox = false;
+      walkDemoState = { kind, phase: 0, phaseTime: 0, elapsed: 0 };
+      return kind;
+    }
     if (kind !== 'curb_walk' && kind !== 'ghost_fly') return null;
     manualCamera = false;
     cameraTween = null;
@@ -1930,6 +2049,26 @@ async function main() {
     walkDemoState.elapsed += dt;
     walkDemoState.phaseTime += dt;
 
+    if (walkDemoState.kind === 'interact_tour') {
+      const { phase, phaseTime } = walkDemoState;
+      const action = tourStops[phase];
+      const point = fixtures.find(f => f.action === action).point;
+      // Start each visit at the doorway, then approach the fixture on foot.
+      const entry = [[-9.9, -12], [9.9, -2.75], [6.4, -7.5]][phase];
+      if (phaseTime < 1.5) {
+        const k = phaseTime / 1.5;
+        setWalkPose({ x: entry[0] + k * (point.x - entry[0]), z: entry[1] + k * (point.z - entry[1]),
+          yaw: Math.atan2(entry[0] - point.x, entry[1] - point.z), pitch: -0.08 });
+      } else if (!walkDemoState.visited) {
+        teleportToFixture(action);
+        triggerFixture(action);
+        walkDemoState.visited = true;
+      } else if (phaseTime >= 4.2) {
+        if (phase === tourStops.length - 1) stopWalkDemo();
+        else Object.assign(walkDemoState, { phase: phase + 1, phaseTime: 0, visited: false });
+      }
+      return;
+    }
     if (walkDemoState.kind === 'curb_walk') {
       const waypoints = [
         { x: -7.2, z: -1.2, arrive: 0.45 },   // Cross 16 cm curb cleanly from road (-0.16 m) onto open sidewalk (0.00 m)
@@ -2037,6 +2176,7 @@ async function main() {
   }
 
   function syncWalkUI() {
+    syncFixtureUI();
     const isWalk = appMode === 'walk';
     const isGhost = ghostController.enabled;
     const gs = ghostController.getState();
@@ -5286,6 +5426,7 @@ async function main() {
             ? 'lighting'
             : 'walk';
     document.body.dataset.mode = appMode;
+    syncFixtureUI();
     hideLightReticle();
     if (dropOverlay) dropOverlay.hidden = true;
     if (toastEl) toastEl.hidden = true;
@@ -5293,6 +5434,7 @@ async function main() {
 
     // Cleanly exit Walk & Ghost state when leaving Walk mode so keys, ghost flight & overlays never leak.
     if (prevMode === 'walk' && appMode !== 'walk') {
+      fixtureActions?.setActive(false);
       walkExitingMode = true;
       stopWalkDemo();
       hideNpcPrompt();
@@ -5863,6 +6005,7 @@ async function main() {
     if (e.isComposing || e.metaKey || e.ctrlKey || e.altKey) return;
     const tag = e.target?.tagName || '';
     if (e.target?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tag)) return;
+    if (e.code === 'KeyF' && !e.repeat && fixtureActive()) triggerFixture(nearestFixture()?.action);
     keys.add(e.code);
     if (
       appMode === 'walk' &&
@@ -5941,6 +6084,7 @@ async function main() {
       syncLightingUI();
     }
     atmosphere.update(dt, camera);
+    if (fixtureActive()) fixtureActions.update(simTime);
 
     // 0. Update A* scan sweep animation, natural human NPC pathfinding, click ripples & goal beacon pulse.
     if (appMode === 'walk' && autoNavReady) {
@@ -6123,7 +6267,8 @@ async function main() {
   // Initial boot.
   await setMode(appMode, { startEmpty: params.get('empty') === '1' });
   if (appMode === 'walk') {
-    if (requestedWalkDemo === 'curb_walk' || requestedWalkDemo === 'ghost_fly') {
+    if (params.has('fixture')) teleportToFixture(params.get('fixture'));
+    if (requestedWalkDemo === 'interact_tour' || requestedWalkDemo === 'curb_walk' || requestedWalkDemo === 'ghost_fly') {
       startWalkDemo(requestedWalkDemo, { showFeedback: false });
     } else if (requestedGhost) {
       ghostController.setEnabled(true);
@@ -6132,8 +6277,8 @@ async function main() {
 
   // Backwards-compatible Day 1 debug handle.
   window.__freeblock = {
-    version: '0.3.5',
-    stage: 'day05',
+    version: '0.3.6',
+    stage: 'day06',
     ready: true,
     backend,
     selectModule: async modId => {
@@ -6174,6 +6319,11 @@ async function main() {
     },
     dispose() {
       renderer.setAnimationLoop(null);
+      receiptAbort.abort();
+      fixtureActions?.dispose();
+      fixtureMarkers.dispose();
+      newsstand.removeFromParent();
+      disposeModelAssets(newsstand);
       controls.dispose();
       for (const ex of activeExitAnims) {
         ex.holder.parent?.remove(ex.holder);
@@ -6265,10 +6415,16 @@ async function main() {
 
   // Day 2–5 structured debug & automation handle.
   window.__freeblockDebug = {
-    version: '0.3.5',
+    version: '0.3.6',
     backend,
     loader: slotLoader,
     atmosphere: window.__freeblockAtmosphere,
+    listFixtures: () => structuredClone(fixtures),
+    teleportToFixture, triggerFixture, getNearestFixture: nearestFixture,
+    getInteractionReceipts: () => structuredClone(receiptHistory),
+    startInteractDemo: () => startWalkDemo('interact_tour'),
+    stopInteractDemo: stopWalkDemo,
+    getFixtureMarkersVisible: () => fixtureMarkers.group.visible,
     colliderProxy,
     setGhostMode(enabled) {
       stopWalkDemo();
@@ -6445,4 +6601,4 @@ async function main() {
   });
 }
 
-main().catch(err => console.error('[FreeBlock Day 5] Init failed:', err));
+main().catch(err => console.error('[FreeBlock Day 6] Init failed:', err));

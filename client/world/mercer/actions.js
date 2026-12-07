@@ -60,6 +60,7 @@ export function createActions(loaded) {
     coffeeCount: 0,
     drinkCount: 0,
     seated: false,
+    uses: {},
   };
   const signals = [];
   const lamps = [];
@@ -90,6 +91,7 @@ export function createActions(loaded) {
     if (!entry) {
       throw Error('当前世界没有这个交互');
     }
+    state.uses = { ...state.uses, [action]: (state.uses[action] || 0) + 1 };
     if (action === 'toggle_jukebox') state.jukebox = !state.jukebox;
     if (action === 'trigger_bank_alarm' || action === 'rob_bank') state.alarm = true;
     if (action === 'reset_bank_alarm') state.alarm = false;
@@ -134,8 +136,6 @@ export function createActions(loaded) {
     let bestDist = maxDist;
     for (const item of manifest.interactions) {
       if (item.action === (state.alarm ? 'trigger_bank_alarm' : 'reset_bank_alarm')) continue;
-      // Prefer friendly counter service over robbery as default E prompt when both share bank_teller_01.
-
       if (!filter(item)) continue;
       const landmark = manifest.landmarks.find(l => l.node === item.target);
       if (!landmark?.approachPoints?.length) continue;
@@ -159,14 +159,21 @@ export function createActions(loaded) {
     nearestDetailed([x, y, z], maxDist = 2.0, filter) {
       return nearest([x, y, z], maxDist, filter);
     },
+    setActive(active) {
+      for (const { light } of lamps) light.visible = active;
+      if (!active) {
+        for (const { material, base } of signals) material.emissiveIntensity = base;
+      }
+    },
     update(t) {
       const pulse = 0.5 + 0.5 * Math.cos(t * 6);
       for (const { bank, material, base } of signals) {
         material.emissiveIntensity = bank
           ? (state.alarm ? 2 + 8 * pulse : base)
-          : base * (state.jukebox ? 1.5 + 0.9 * pulse : 1);
+          : (state.jukebox ? Math.max(1, base) * (1.5 + 0.9 * pulse) : base);
       }
       for (const { bank, light } of lamps) {
+        light.visible = true;
         light.intensity = bank
           ? Number(state.alarm) * (6 + 22 * pulse)
           : Number(state.jukebox) * (2 + 2 * pulse);

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>FreeBlock — Walk &amp; Ghost Physics, Auto-Nav, Real-Time Lighting, Street Slots &amp; 3D Inspector</title>
+  <title>FreeBlock — Walk &amp; Play Physics, Auto-Nav, Real-Time Lighting, Street Slots &amp; 3D Inspector</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -32,7 +32,7 @@
 
       <div class="mode-switcher" role="tablist" aria-label="Workspace Mode">
         <button id="mode-walk-btn" type="button" role="tab" data-mode-btn="walk" aria-selected="true" data-i18n="mode_walk">
-          Walk &amp; Ghost
+          Walk &amp; Play
         </button>
         <button id="mode-lighting-btn" type="button" role="tab" data-mode-btn="lighting" aria-selected="false" data-i18n="mode_lighting">
           Lighting
@@ -58,7 +58,7 @@
       <span class="icon-box" aria-hidden="true">
         <re-icon icon="sidebar" weight="outline" size="18" stroke-width="1.5" decorative></re-icon>
       </span>
-      <span data-i18n="mode_walk">Walk &amp; Ghost</span>
+      <span data-i18n="mode_walk">Walk &amp; Play</span>
     </button>
   </header>
 
@@ -71,10 +71,10 @@
   </div>
 
   <!-- Day 5: Minimal Right Curb-Tolerant Rapier3D Walking & Ghost Mode Workbench -->
-  <aside id="walk-workbench" class="slots-dock walk-dock" aria-label="Walk & Ghost Physics Workbench" data-hud>
+  <aside id="walk-workbench" class="slots-dock walk-dock" aria-label="Walk & Play" data-hud>
     <div class="dock-header">
       <div class="dock-title-group">
-        <h1 class="dock-heading" data-i18n="walk_title">Walk &amp; Ghost</h1>
+        <h1 class="dock-heading" data-i18n="walk_title">Walk &amp; Play</h1>
         <span id="walk-mode-badge" class="clock-readout">Walk</span>
       </div>
       <div class="dock-header-actions">
@@ -91,7 +91,7 @@
       </div>
     </div>
 
-    <div class="walk-meta-line" aria-label="Physics Telemetry">
+    <div hidden class="walk-meta-line" aria-label="Physics Telemetry">
       <span id="walk-stat-floor">-0.14 m</span>
       <span aria-hidden="true">·</span>
       <span id="walk-stat-collision" data-state="clear">Clear</span>
@@ -100,6 +100,9 @@
       <span id="walk-stat-mode" class="sr-only">Walk</span>
     </div>
 
+    <label for="fixture-select" data-i18n="fixtures">Street interactions (14)</label>
+    <select id="fixture-select"></select>
+    <button id="fixture-go" type="button" class="primary-btn" data-i18n="fixture_go">Visit &amp; interact</button>
     <button id="btn-toggle-ghost" type="button" class="primary-btn" aria-pressed="false">
       <span class="icon-box" aria-hidden="true">
         <re-icon icon="sparkles" weight="outline" size="18" stroke-width="1.5" decorative></re-icon>
@@ -117,7 +120,10 @@
       <button type="button" class="soft-btn" data-walk-demo="curb_walk" aria-pressed="false" data-i18n="tour_curb_walk">Curb Walk</button>
       <button type="button" class="soft-btn" data-walk-demo="ghost_fly" aria-pressed="false" data-i18n="tour_ghost_fly">Ghost Flight</button>
     </div>
+    <button class="soft-btn" data-walk-demo="interact_tour" data-i18n="interact_tour">Interact Tour</button>
   </aside>
+  <button id="fixture-prompt" class="fixture-pill" data-hud hidden></button>
+  <output id="fixture-receipt" class="fixture-pill" data-hud hidden></output>
 
   <!-- Day 4: Minimal Right Auto-Nav Scanner & A* Pathfinding Workbench -->
   <aside id="autonav-workbench" class="slots-dock" aria-label="Auto-Nav Scanner & A* Pathfinding Workbench" data-hud hidden>
