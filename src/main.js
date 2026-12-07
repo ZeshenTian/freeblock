@@ -2961,6 +2961,17 @@ async function main() {
 
       bot.modelRoot = modelRoot;
       bot.skeletons = [...skeletonSet];
+      bot.faceMeshes = [];
+      modelRoot.traverse(node => {
+        if (node.isMesh && node.morphTargetDictionary && node.morphTargetInfluences) {
+          bot.faceMeshes.push(node);
+        }
+      });
+      bot.faceState = { clock: 0, blinkTimer: 1.8, expression: 'calm', speaking: false, weights: {} };
+      bot.gesturePose = null;
+      bot.gestureElapsed = 0;
+      bot.gestureDuration = 0;
+      bot.seated = false;
       bot.locomotion = locomotion;
       bot.loaded = true;
       for (const skel of bot.skeletons) skel.update();
@@ -3010,7 +3021,7 @@ async function main() {
     if (!npcPromptEl) return;
     const shouldShow = (appMode === 'walk' || appMode === 'autonav') && npcPromptState.mode !== 'hidden';
     npcPromptEl.hidden = !shouldShow;
-    if (!shouldShow) return;
+    if (!shouldShow || npcPromptState.mode === 'reaction') return;
 
     const destKey = AUTONAV_DESTINATIONS[npcPromptState.destKey] ? npcPromptState.destKey : 'bank';
     if (npcPromptSpeakerEl) npcPromptSpeakerEl.textContent = t('npc_speaker');
@@ -3296,15 +3307,69 @@ async function main() {
     return null;
   }
 
+  const NPC_FACE_PRESETS = {
+    calm: { mouthSmileLeft: 0.10, mouthSmileRight: 0.10 },
+    happy: { mouthSmileLeft: 0.58, mouthSmileRight: 0.58, cheekSquintLeft: 0.35, cheekSquintRight: 0.35, browOuterUpLeft: 0.14, browOuterUpRight: 0.14 },
+    startled: { eyeWideLeft: 0.82, eyeWideRight: 0.82, browInnerUp: 0.78, browOuterUpLeft: 0.65, browOuterUpRight: 0.65, jawOpen: 0.34, mouthFunnel: 0.18 },
+    curious: { browInnerUp: 0.28, browOuterUpLeft: 0.22, browDownRight: 0.18, eyeSquintLeft: 0.12, eyeSquintRight: 0.12, mouthPressLeft: 0.15, mouthPressRight: 0.15 },
+    relieved: { mouthSmileLeft: 0.44, mouthSmileRight: 0.44, cheekSquintLeft: 0.25, cheekSquintRight: 0.25, browInnerUp: 0.16, eyeSquintLeft: 0.18, eyeSquintRight: 0.18 },
+  };
+
+  function tickNpcFaceExpressions(bot, dt) {
+    if (!bot?.faceMeshes?.length || !bot.faceState) return;
+    const fs = bot.faceState;
+    fs.clock += dt;
+    const target = { ...(NPC_FACE_PRESETS[fs.expression] || NPC_FACE_PRESETS.calm) };
+
+    // Natural periodic blink (~every 3.1s, 140ms blink curve)
+    const blinkCycle = fs.clock % 3.1;
+    let blink = 0;
+    if (blinkCycle > 2.94) {
+      blink = Math.sin(((blinkCycle - 2.94) / 0.16) * Math.PI);
+    }
+    if (fs.expression === 'startled') blink *= 0.25;
+    target.eyeBlinkLeft = Math.max(target.eyeBlinkLeft || 0, blink);
+    target.eyeBlinkRight = Math.max(target.eyeBlinkRight || 0, blink);
+
+    // Subtle natural talking lip motion when speaking
+    if (fs.speaking) {
+      const syll = 0.5 + 0.5 * Math.sin(fs.clock * 15.5) * Math.cos(fs.clock * 6.3);
+      target.jawOpen = Math.max(target.jawOpen || 0, 0.06 + syll * 0.20);
+      target.mouthFunnel = Math.max(target.mouthFunnel || 0, syll * 0.12);
+    }
+
+    const keys = new Set([...Object.keys(fs.weights), ...Object.keys(target)]);
+    const alpha = 1 - Math.exp(-12 * dt);
+    for (const k of keys) {
+      const next = (fs.weights[k] || 0) + ((target[k] || 0) - (fs.weights[k] || 0)) * alpha;
+      fs.weights[k] = Math.abs(next) < 1e-4 ? 0 : next;
+      for (const mesh of bot.faceMeshes) {
+        const idx = mesh.morphTargetDictionary[k];
+        if (idx !== undefined) mesh.morphTargetInfluences[idx] = fs.weights[k];
+      }
+    }
+  }
+
   function tickNpcLocomotion(bot, dt) {
     if (!bot?.locomotion) return;
     bot.root.updateMatrixWorld(true);
     bot.locomotion.groundY = bot.root.position.y;
     bot.locomotion.speed = bot.moving ? Math.max(0.45, bot.speed) : 0;
+    if (bot.gesturePose) {
+      bot.gestureElapsed = (bot.gestureElapsed || 0) + dt;
+    }
     bot.locomotion.update(dt, null, {
-      ik: true,
-      posture: { mood: bot.postureMood || 'calm', moving: bot.moving },
+      ik: !bot.seated,
+      posture: {
+        mood: bot.postureMood || 'calm',
+        moving: bot.moving,
+        seated: Boolean(bot.seated),
+        gesturePose: bot.gesturePose || null,
+        gestureElapsed: bot.gestureElapsed || 0,
+        gestureDuration: bot.gestureDuration || 0,
+      },
     });
+    tickNpcFaceExpressions(bot, dt);
     // Explicitly flush skeleton boneMatrices so WebGPURenderer SkinningNode never lags under manualClock/reflection passes.
     if (bot.skeletons) {
       for (const skel of bot.skeletons) skel.update();
@@ -3343,6 +3408,14 @@ async function main() {
       if (npcPromptState.autoHideTimer <= 0) {
         hideNpcPrompt();
       }
+    }
+
+    if (bot.behavior === 'custom') {
+      const deltaYaw = shortestAngleDelta(bot.yaw, bot.targetYaw);
+      bot.yaw += deltaYaw * (1 - Math.exp(-9.0 * dt));
+      bot.root.rotation.y = bot.yaw;
+      tickNpcLocomotion(bot, dt);
+      return;
     }
 
     // Brief friendly nod before turning and walking out when player clicks Yes.
@@ -6515,6 +6588,73 @@ async function main() {
         tickNpcLocomotion(bot, 1 / 60);
         return getAutoNavBotPose();
       },
+      placeBotExact(x, y, z, yaw = 0, { snapYaw = true } = {}) {
+        const bot = ensureAutoNavGuideBot();
+        bot.root.position.set(x, y, z);
+        bot.targetYaw = yaw;
+        if (snapYaw) {
+          bot.yaw = yaw;
+          bot.root.rotation.y = yaw;
+        }
+        return getAutoNavBotPose();
+      },
+      setNpcPerformance({
+        base = null,
+        upper = undefined,
+        fade = 0.16,
+        moving = false,
+        speed = 0,
+        mood = 'calm',
+        expression = 'calm',
+        speaking = false,
+        gesturePose = null,
+        gestureDuration = 2.0,
+        resetGesture = false,
+        seated = false,
+      } = {}) {
+        const bot = ensureAutoNavGuideBot();
+        bot.behavior = 'custom';
+        bot.moving = Boolean(moving);
+        bot.speed = Number(speed) || 0;
+        bot.postureMood = mood;
+        bot.seated = Boolean(seated);
+        if (bot.faceState) {
+          bot.faceState.expression = expression;
+          bot.faceState.speaking = Boolean(speaking);
+        }
+        if (gesturePose !== undefined) {
+          if (gesturePose !== bot.gesturePose || resetGesture) {
+            bot.gesturePose = gesturePose;
+            bot.gestureElapsed = 0;
+          }
+          bot.gestureDuration = gestureDuration;
+        }
+        if (bot.locomotion) {
+          if (base) bot.locomotion.play(base, fade, false);
+          if (upper !== undefined) bot.locomotion.play(upper, fade, true);
+        }
+        return getAutoNavBotPose();
+      },
+      interactAsNpc(action) {
+        if (!fixtureActive()) return false;
+        const bot = ensureAutoNavGuideBot();
+        const pos = { x: bot.root.position.x, y: bot.root.position.y, z: bot.root.position.z };
+        const ok = rooms.interact(pos, action);
+        syncWalkUI();
+        return ok;
+      },
+      setNpcReactionCard({ visible = false, speaker = null, text = '' } = {}) {
+        if (!npcPromptEl) return;
+        npcPromptState.mode = visible ? 'reaction' : 'hidden';
+        npcPromptEl.hidden = !visible;
+        if (visible) {
+          if (npcPromptSpeakerEl) npcPromptSpeakerEl.textContent = speaker || t('npc_speaker');
+          if (npcPromptTextEl) npcPromptTextEl.textContent = text;
+          if (npcPromptDestinationsEl) npcPromptDestinationsEl.hidden = true;
+          if (npcPromptActionsEl) npcPromptActionsEl.hidden = true;
+        }
+      },
+      ensureHumanNpc: () => ensureAutoNavHumanNpc(),
       getBotPose: getAutoNavBotPose,
       setScanReveal(progress) {
         autoNavScanAnimActive = false;
