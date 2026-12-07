@@ -58,8 +58,23 @@
         <span class="icon-box" aria-hidden="true"><re-icon icon="sun"></re-icon></span>
         <span id="town-weather-label">Sunny</span>
       </button>
-      <button id="town-hand" type="button" class="town-pill" aria-controls="town-hand-panel" aria-expanded="false" disabled>
-        God Hand
+      <button id="town-view" type="button" class="town-pill" aria-pressed="false">
+        <span class="icon-box" aria-hidden="true"><re-icon icon="eye"></re-icon></span>
+        <span id="town-view-label">God View</span>
+      </button>
+      <button id="town-rush" type="button" class="town-pill" aria-pressed="false">
+        <span class="icon-box" aria-hidden="true"><re-icon icon="timer"></re-icon></span>
+        <span id="town-rush-label">30s Rush</span>
+      </button>
+      <button id="town-report" type="button" class="town-pill">
+        <span class="icon-box" aria-hidden="true"><re-icon icon="newspaper"></re-icon></span>
+        <span id="town-report-label">Tabloid</span>
+      </button>
+      <button id="town-reset" type="button" class="town-pill town-icon-pill" aria-label="Reset street" title="Reset street">
+        <span class="icon-box" aria-hidden="true"><re-icon icon="refresh"></re-icon></span>
+      </button>
+      <button id="town-sfx" type="button" class="town-pill town-icon-pill" aria-pressed="true" aria-label="Sound effects" title="Sound effects">
+        <span class="icon-box" aria-hidden="true"><re-icon icon="volume"></re-icon></span>
       </button>
     </div>
 
@@ -75,14 +90,16 @@
   <section id="town-hud" data-hud aria-label="Town controls">
     <div class="town-checklist">
       <button id="town-challenges" type="button" class="town-checklist-toggle" aria-controls="town-challenge-list" aria-expanded="true">
-        <span id="town-challenges-label">Challenges</span>
-        <span id="town-challenges-progress">0/3</span>
-        <span class="icon-box" aria-hidden="true"><re-icon icon="chevron-down"></re-icon></span>
+        <span id="town-score-line" class="town-score-line">Snatch 0 · Cars 0 · Crowd 0/10</span>
+        <span class="town-checklist-meta">
+          <span id="town-challenges-progress">0/3</span>
+          <span class="icon-box" aria-hidden="true"><re-icon icon="chevron-down"></re-icon></span>
+        </span>
       </button>
       <ul id="town-challenge-list">
-        <li data-town-challenge><span class="town-check" aria-hidden="true"></span><span>Start a street argument</span></li>
-        <li data-town-challenge><span class="town-check" aria-hidden="true"></span><span>Tell a rumor to three people</span></li>
-        <li data-town-challenge><span class="town-check" aria-hidden="true"></span><span>Block traffic and honk</span></li>
+        <li data-town-challenge><span class="town-check" aria-hidden="true"></span><span>Chain 2+ coffee snatch relays</span></li>
+        <li data-town-challenge><span class="town-check" aria-hidden="true"></span><span>Scare or block traffic into braking</span></li>
+        <li data-town-challenge><span class="town-check" aria-hidden="true"></span><span>Pull 6+ locals into street chaos</span></li>
       </ul>
     </div>
 
@@ -91,34 +108,54 @@
       <li hidden></li>
     </ul>
 
-    <aside id="town-hand-panel" class="town-hand-panel" aria-labelledby="town-hand-title" hidden>
-      <div class="town-hand-head">
-        <h1 id="town-hand-title">God Hand</h1>
-        <button id="town-close" type="button" class="town-close" aria-label="Close God Hand">×</button>
+    <div id="town-bottom-dock" class="town-bottom-dock">
+      <div id="town-skillbar" class="town-skillbar" role="toolbar" focusgroup="toolbar wrap" aria-label="Chaos skills" aria-controls="viewport">
+        <button type="button" class="town-skill-btn" data-town-skill="snatch_coffee" aria-pressed="true">
+          <span class="icon-box" aria-hidden="true"><re-icon icon="coffee"></re-icon></span>
+          <span data-skill-label>1 Snatch</span>
+        </button>
+        <button type="button" class="town-skill-btn" data-town-skill="shove_chaos" aria-pressed="false">
+          <span class="icon-box" aria-hidden="true"><re-icon icon="bolt"></re-icon></span>
+          <span data-skill-label>2 Shove</span>
+        </button>
+        <button type="button" class="town-skill-btn" data-town-skill="scare_crowd" aria-pressed="false">
+          <span class="icon-box" aria-hidden="true"><re-icon icon="alert"></re-icon></span>
+          <span data-skill-label>3 Scare</span>
+        </button>
       </div>
-      <select id="town-citizen" aria-label="Citizen"></select>
-      <p id="town-citizen-detail" class="town-citizen-detail"></p>
-      <div class="town-command-grid">
-        <button type="button" data-command="steal_coffee">Snatch a coffee</button>
-        <button type="button" data-command="start_fight">Pick a fight</button>
-        <button type="button" data-command="confess_love">Confess a crush</button>
-        <button type="button" data-command="plant_rumor">Spread a rumor</button>
-        <button type="button" data-command="yell_fire">Raise the alarm</button>
-      </div>
-      <label class="town-temper-label" for="town-temper">
-        <span id="town-temper-label">Temper</span><output id="town-temper-value" for="town-temper"></output>
-      </label>
-      <input id="town-temper" type="range" min="0" max="100" step="1" value="0" />
-      <div class="town-relation">
-        <p id="town-relation-target"></p>
-        <button id="town-rivals" type="button" aria-pressed="false">Make rivals</button>
-        <button id="town-besties" type="button" aria-pressed="false">Make besties</button>
-      </div>
-    </aside>
+      <p id="town-hint" class="town-hint">
+        <span><kbd>1-3</kbd> Pick skill &amp; click citizen</span><span><kbd>V</kbd> God View</span><span><kbd>E</kbd> Board car</span>
+      </p>
+    </div>
 
-    <p id="town-hint" class="town-hint">
-      <span><kbd>WASD</kbd> Walk</span><span>Click a citizen</span><span><kbd>E</kbd> Board the car</span>
-    </p>
+    <div id="town-tabloid" class="town-tabloid-backdrop" role="dialog" aria-modal="true" aria-labelledby="town-tabloid-headline" hidden>
+      <article class="town-tabloid-card">
+        <div class="town-tabloid-head">
+          <span id="town-tabloid-kicker" class="town-tabloid-kicker">Mercer Street Tabloid</span>
+          <span id="town-tabloid-grade" class="town-tabloid-grade">S</span>
+        </div>
+        <h2 id="town-tabloid-headline" class="town-tabloid-headline">EXTRA! ONE OAT LATTE SPARKS STAMPEDE</h2>
+        <p id="town-tabloid-summary" class="town-tabloid-summary"></p>
+        <dl class="town-tabloid-stats">
+          <div>
+            <dt id="town-stat-snatch-label">Snatches</dt>
+            <dd id="town-stat-snatch">0</dd>
+          </div>
+          <div>
+            <dt id="town-stat-cars-label">Cars Halted</dt>
+            <dd id="town-stat-cars">0</dd>
+          </div>
+          <div>
+            <dt id="town-stat-crowd-label">Locals Pulled</dt>
+            <dd id="town-stat-crowd">0/10</dd>
+          </div>
+        </dl>
+        <div class="town-tabloid-actions">
+          <button id="town-replay-btn" type="button" class="primary-btn">Play Again</button>
+          <button id="town-continue-btn" type="button" class="soft-btn">Keep Playing</button>
+        </div>
+      </article>
+    </div>
   </section>
 
   <div id="loading-panel" class="loading-panel" data-hud>

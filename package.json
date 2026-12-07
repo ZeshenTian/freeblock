@@ -1,7 +1,7 @@
 {
   "name": "freeblock",
-  "version": "0.4.0",
-  "description": "Play a living Mercer Street with six residents, a drivable coupe and an offline story director, or explore the 3D workbench.",
+  "version": "0.4.1",
+  "description": "Play a living Mercer Street with ten residents, coffee heist chain chases, a drivable coupe and offline Web Audio SFX, or explore the 3D workbench.",
   "type": "module",
   "license": "MIT",
   "engines": {
