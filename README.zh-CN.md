@@ -97,23 +97,24 @@ npm run dev
 
 ## 最新更新
 
-### Day 6（`v0.3.6` · M3 开启）— 声明式街区互动、14 处可互动设施、事件回执与可复用 AI Skill
+### Day 6（`v0.3.6` · M3 开启）— 角色与世界真实互动、声明式物件注册表、无标记座椅检测与 AI Skill
 
-对应分支：[`day6`](https://github.com/ZeshenTian/freeblock/tree/day6) · 详情：[Day 6](docs/drops/day-06.zh-CN.md) · 技术规范：[`docs/INTERACTIONS.md`](docs/INTERACTIONS.md) · AI Skill：[`skills/interactive-world-fixtures`](skills/interactive-world-fixtures/SKILL.md) · **100% MIT 代码与街区 · 无需任何 API Key**
+对应分支：[`day6`](https://github.com/ZeshenTian/freeblock/tree/day6) · 详情：[Day 6](docs/drops/day-06.zh-CN.md) · 技术规范：[`docs/INTERACTIONS.md`](docs/INTERACTIONS.md) · [`docs/affordance-detector.md`](docs/affordance-detector.md) · AI Skill：[`skills/interactive-world-fixtures`](skills/interactive-world-fixtures/SKILL.md) · **100% MIT 代码与街区 · 无需任何 API Key**
 
 <p align="center">
-  <img src="docs/media/day6-cover-16x9.jpg" alt="FreeBlock Day 6 — 街区 14 处可互动设施、银行红光警报、酒馆霓虹点唱机与自定义报摊" width="100%" />
+  <img src="docs/media/day6-cover-16x9.jpg" alt="FreeBlock Day 6 — 角色与世界真实互动、银行红光警报、酒馆霓虹点唱机与街角报摊" width="100%" />
 </p>
 
-1. **全街区 14 处靠近即按 `F` 互动（开启 M3 里程碑）**
-   - **走到发光环前直接触发**：全街区 2.2 米靠近范围均配有薄荷绿地面引导环与底部 `[F]` 交互提示，覆盖第一储备银行（触发/复位红光频闪警报、柜台办理、抢劫银行、ATM）、余晖霓虹酒馆（点亮复古点唱机并伴随脉冲霓虹灯效与 Web Audio 爵士和弦、吧台点酒、卡座坐下）、24/7 便利店（买咖啡、拿冷饮、收银台结账）及主街（邮筒、垃圾桶与运行时注册的 `Mercer Daily` 街角报摊）。
-   - **统一入口、状态切换与事件回执**：按 `F`、点提示条、工作台下拉直达或运行三站 **街区互动巡演**，全部走同一套动作入口，并经由 [`observeRoomInteractions()`](client/director/room-interactions.js) 自动发出不重复的结构化回执。
+1. **NPC 与玩家不再只是干走，真正能和街区世界互动（开启 M3 里程碑）**
+   - **走到发光环前直接触发（`F` 键）**：薄荷绿地面引导环标记全街区可互动设施，覆盖第一储备银行（触发/复位频闪红光警报、柜台办理、ATM）、余晖霓虹酒馆（点亮复古点唱机并伴随脉冲霓虹灯效与 Web Audio 爵士和弦、吧台点酒、卡座坐下）、24/7 便利店（买咖啡、拿冷饮、收银台结账）及主街（邮筒、垃圾桶与运行时注册的 `Mercer Daily` 街角报摊）。
+   - **统一入口、状态切换与事件回执**：按 `F`、点提示条、工作台下拉直达或运行 **街区互动巡演**，全部走同一套动作入口，并经由 [`observeRoomInteractions()`](client/director/room-interactions.js) 自动发出不重复的结构化回执。
 
-2. **10 行代码注册自定义互动点与可复用 AI Skill**
-   直接使用 [`client/world/mercer/actions.js`](client/world/mercer/actions.js) 与 [`client/director/room-interactions.js`](client/director/room-interactions.js) 在任意 Three.js 场景新增自定义互动点，或把 [`skills/interactive-world-fixtures/SKILL.md`](skills/interactive-world-fixtures/SKILL.md) 交给 AI 编程助手（完整说明见 [`docs/INTERACTIONS.md`](docs/INTERACTIONS.md)）：
+2. **声明式自定义物件注册表 + 无标记 3D 座椅与靠近锚点检测器**
+   用 [`client/world/mercer/actions.js`](client/world/mercer/actions.js) 运行时扩展新互动点，用纯几何零耦合的 [`client/world/affordance-detector.js`](client/world/affordance-detector.js) 与 [`client/npc/actions/seat-solver.js`](client/npc/actions/seat-solver.js) 自动识别无标注场景中的可坐平面与无碰撞靠近点，或直接把 [`skills/interactive-world-fixtures/SKILL.md`](skills/interactive-world-fixtures/SKILL.md) 交给 AI 编程助手：
 
    ```js
    import { registerWorldFixture, createActions } from './client/world/mercer/actions.js';
+   import { createAffordanceDetector } from './client/world/affordance-detector.js';
 
    registerWorldFixture(manifest, {
      node: 'paper_box', action: 'read_paper',
@@ -121,9 +122,8 @@ npm run dev
      approachPoints: [{ x: 6.4, y: 0, z: -5.5 }],
      tone: [620, 0.14, 0.18, 'sine'],
    });
+   const detector = createAffordanceDetector({ includeWorktop: true, includeLeanable: true });
    const actions = createActions({ manifest, modules });
-   const near = actions.nearest(playerPos, 2.2);
-   if (near) actions.triggerAction(near.action);
    ```
 
 > 想看往期每日内容（[Day 5](docs/drops/day-05.zh-CN.md) 物理行走与幽灵自由飞、[Day 4](docs/drops/day-04.zh-CN.md) 零烘焙自动寻路与向导 NPC、[Day 3](docs/drops/day-03.zh-CN.md) 4 轴实时雨雪光影、[Day 2](docs/drops/day-02.zh-CN.md) 乐高街区槽位，或 [Day 1](docs/drops/day-01.zh-CN.md) 4 套原创 `.glb` 资产）？直接在下方 [30 天逐日开源路线图](#30-天逐日开源路线图) 里点开对应日期即可。
@@ -152,9 +152,9 @@ npm run dev
 | **Day 3** | ✅ 已开源 | 4 轴实时雨雪与光影工作台、独立 `atmosphere-controller.js`、JSON 配方与 `webgpu-atmosphere-weather` AI Skill | [Day 3](docs/drops/day-03.zh-CN.md) | [`day3`](https://github.com/ZeshenTian/freeblock/tree/day3) |
 | **Day 4** | ✅ 已开源 | 零烘焙 3D 地板/障碍扫描、A* 行走网格、自然写实带路 NPC（`npc-navigator.js`）、任意地点寻路工作台与 `auto-nav-npc-pathfinding` AI Skill | [Day 4](docs/drops/day-04.zh-CN.md) | [`day4`](https://github.com/ZeshenTian/freeblock/tree/day4) |
 | **Day 5** | ✅ 已开源 | 越马路牙子 Rapier3D 物理步行（`walking.js`）、`three-mesh-bvh` 碰撞代理、一键幽灵自由飞（`ghost-mode.js`）与 `physics-walk-ghost-mode` AI Skill | [Day 5](docs/drops/day-05.zh-CN.md) | [`day5`](https://github.com/ZeshenTian/freeblock/tree/day5) |
-| **Day 6** | ✅ 已开源 | 声明式自定义交互物件注册表（`registerWorldFixture`）、14 个街区与室内互动范例、声光反馈与事件回执（`room-interactions.js`）及 `interactive-world-fixtures` AI Skill | [Day 6](docs/drops/day-06.zh-CN.md) | [`day6`](https://github.com/ZeshenTian/freeblock/tree/day6) |
-| **Day 7** | 🔜 即将开源 | 无标记 3D 交互点检测器（自动识别座椅与 8 方向靠近锚点） | — | — |
-| **Day 8** | 🔜 即将开源 | 可驾驶玩家车辆、多车道车流 AI、车灯与鸣笛反馈 | — | — |
+| **Day 6** | ✅ 已开源 | 角色与世界互动注册表（`actions.js`、`room-interactions.js`）、无标记 3D 座椅与靠近锚点检测器（`affordance-detector.js`、`seat-solver.js`）及 `interactive-world-fixtures` AI Skill | [Day 6](docs/drops/day-06.zh-CN.md) | [`day6`](https://github.com/ZeshenTian/freeblock/tree/day6) |
+| **Day 7** | 🔜 即将开源 | 可驾驶玩家车辆、双向车流 AI、车灯与鸣笛反馈 | — | — |
+| **Day 8** | 🔜 即将开源 | 敬请期待 *（社区弹性槽位）* | — | — |
 | **Day 9** | 🔜 即将开源 | 敬请期待 *（社区弹性槽位）* | — | — |
 | **Day 10** | 🔜 即将开源 | 完整步行/飞行/驾驶/交互世界底座 + 首个自主寻路互动 NPC | — | — |
 
@@ -190,4 +190,4 @@ npm run dev
 
 ## 开源协议
 
-Day 1 – Day 6（`v0.3.6`）全部原创代码、文档、Skill 与街区 `.glb` 资产均采用 [MIT License](LICENSE) 开源；开源许可向导 NPC 与动捕动作库（CC0 / CC BY / CMU）完整署名见 [ASSETS.md](ASSETS.md)。槽位、氛围、自动寻路、物理行走与街区互动规范见 [docs/SLOTS.md](docs/SLOTS.md)、[docs/ATMOSPHERE.md](docs/ATMOSPHERE.md#中文技术规范与接入说明)、[docs/AUTO-NAV.md](docs/AUTO-NAV.md#中文技术规范与接入说明)、[docs/MOVEMENT.md](docs/MOVEMENT.md#中文技术规范与接入说明) 与 [docs/INTERACTIONS.md](docs/INTERACTIONS.md)。
+Day 1 – Day 6（`v0.3.6`）全部原创代码、文档、Skill 与街区 `.glb` 资产均采用 [MIT License](LICENSE) 开源；开源许可向导 NPC 与动捕动作库（CC0 / CC BY / CMU）完整署名见 [ASSETS.md](ASSETS.md)。槽位、氛围、自动寻路、物理行走、街区互动与无标记交互点检测规范见 [docs/SLOTS.md](docs/SLOTS.md)、[docs/ATMOSPHERE.md](docs/ATMOSPHERE.md#中文技术规范与接入说明)、[docs/AUTO-NAV.md](docs/AUTO-NAV.md#中文技术规范与接入说明)、[docs/MOVEMENT.md](docs/MOVEMENT.md#中文技术规范与接入说明)、[docs/INTERACTIONS.md](docs/INTERACTIONS.md) 与 [docs/affordance-detector.md](docs/affordance-detector.md)。
