@@ -607,7 +607,9 @@ export class AtmosphereController {
       depthWrite: false,
       blending: AdditiveBlending,
     });
-    const inst = new InstancedMesh(geo, this.rainMat, this.rainCount);
+    // Three r180 uses vertex attributes above 1000 matrices, avoiding the 16 KiB WebGL UBO limit.
+    const inst = new InstancedMesh(geo, this.rainMat, Math.max(1001, this.rainCount));
+    inst.count = this.rainCount;
     inst.frustumCulled = false;
     inst.userData.__ignoreStats = true;
     for (let i = 0; i < this.rainCount; i++) {
@@ -635,7 +637,9 @@ export class AtmosphereController {
       opacity: 0.0,
       depthWrite: false,
     });
-    const inst = new InstancedMesh(geo, this.snowMat, this.snowCount);
+    // Three r180 uses vertex attributes above 1000 matrices, avoiding the 16 KiB WebGL UBO limit.
+    const inst = new InstancedMesh(geo, this.snowMat, Math.max(1001, this.snowCount));
+    inst.count = this.snowCount;
     inst.frustumCulled = false;
     inst.userData.__ignoreStats = true;
     for (let i = 0; i < this.snowCount; i++) {

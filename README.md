@@ -12,7 +12,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Three.js WebGPU](https://img.shields.io/badge/Three.js-WebGPU%20%2F%20WebGL2-black.svg)](#quick-start)
-[![Current Drop](https://img.shields.io/badge/Release-Day%205%20%C2%B7%20v0.3.5--walk--ghost-brightgreen.svg)](#whats-new)
+[![Current Drop](https://img.shields.io/badge/Release-Day%206%20%C2%B7%20v0.3.6--interactions-brightgreen.svg)](#whats-new)
 [![Live Workbench](https://img.shields.io/badge/%E2%9C%A8%20Play%20Live%20Workbench-GitHub%20Pages-0071e3.svg)](https://zeshentian.github.io/freeblock/)
 [![Watch Teaser](https://img.shields.io/badge/%E2%96%B6%20Watch%2020s%20Teaser-MP4-ff2e63.svg)](https://github.com/ZeshenTian/freeblock/releases/download/v0.1/freeblock-teaser-en.mp4)
 
@@ -23,7 +23,7 @@
 ## Quick Start
 
 > 🌐 **Try the Interactive Workbench right in your browser (no install needed):** **[https://zeshentian.github.io/freeblock/](https://zeshentian.github.io/freeblock/)**
-> Explore Day 5 curb-tolerant Rapier3D physics walking, wall-collision hex shield FX & one-key Ghost Mode free-fly (plus live street guide NPC & click-anywhere A* pathfinding), Day 3 live rain-to-snow weather & flickering neon, Day 2 Lego street slots, and Day 1 3D asset inspector—deployed directly from `main` via GitHub Pages.
+> Explore Day 6 proximity-triggered street interactions (14 interactive props across the bank, neon bar, 24/7 store & custom corner newsstand with reactive lights, Web Audio & event receipts), Day 5 curb-tolerant Rapier3D physics walking & one-key Ghost Mode free-fly (plus live street guide NPC & A* pathfinding), Day 3 live rain-to-snow weather & neon, Day 2 Lego street slots, and Day 1 3D asset inspector—deployed directly from `main` via GitHub Pages.
 
 ```bash
 git clone https://github.com/ZeshenTian/freeblock.git
@@ -33,7 +33,7 @@ npm run dev
 ```
 
 Then open the local URL printed in your terminal (default `localhost:4173`).
-Optional URL params: `?mode=walk` (Day 5 Walk & Ghost default), `?ghost=1` (boot directly in Ghost Mode), `?demo=curb_walk` / `ghost_fly`, `?mode=lighting` (Day 3 weather & lighting), `?preset=winter_snow` / `neon_blaze` / `full_moon` / `sunny_day` / `overcast_day`, `?mode=slots` (Day 2 Lego slots), `?mode=inspector` (Day 1 viewer), `?backend=webgl2` to test WebGL2 fallback, `?lang=zh` for Chinese UI, `?hud=0` for clean recording view.
+Optional URL params: `?mode=walk` (Day 6 Walk & Interact default), `?demo=interact_tour` / `curb_walk` / `ghost_fly`, `?fixture=trigger_bank_alarm` / `toggle_jukebox` / `check_newsstand`, `?ghost=1` (boot directly in Ghost Mode), `?mode=lighting` (Day 3 weather & lighting), `?preset=winter_snow` / `neon_blaze` / `full_moon` / `sunny_day` / `overcast_day`, `?mode=slots` (Day 2 Lego slots), `?mode=inspector` (Day 1 viewer), `?backend=webgl2` to test WebGL2 fallback, `?lang=zh` for Chinese UI, `?hud=0` for clean recording view.
 
 ---
 
@@ -97,36 +97,36 @@ Optional URL params: `?mode=walk` (Day 5 Walk & Ghost default), `?ghost=1` (boot
 
 ## What's New
 
-### Day 5 (`v0.3.5` · M2 Finale) — Curb-Tolerant Rapier3D Physics Walking, Mesh BVH, One-Key Ghost Mode & Reusable AI Skill
+### Day 6 (`v0.3.6` · M3 Start) — Declarative Street Interactions, 14 Interactive Props, Event Receipts & Reusable AI Skill
 
-Branch: [`day5`](https://github.com/ZeshenTian/freeblock/tree/day5) · Details: [Day 5](docs/drops/day-05.md) · Tech Spec: [`docs/MOVEMENT.md`](docs/MOVEMENT.md) · AI Skill: [`skills/physics-walk-ghost-mode`](skills/physics-walk-ghost-mode/SKILL.md) · **100% MIT Code & World · Zero API Keys Needed**
+Branch: [`day6`](https://github.com/ZeshenTian/freeblock/tree/day6) · Details: [Day 6](docs/drops/day-06.md) · Tech Spec: [`docs/INTERACTIONS.md`](docs/INTERACTIONS.md) · AI Skill: [`skills/interactive-world-fixtures`](skills/interactive-world-fixtures/SKILL.md) · **100% MIT Code & World · Zero API Keys Needed**
 
 <p align="center">
-  <img src="docs/media/day5-cover-16x9.jpg" alt="FreeBlock Day 5 — Curb-Tolerant Rapier3D Walking, Wall Shield FX & One-Key Ghost Mode Free-Fly" width="100%" />
+  <img src="docs/media/day6-cover-16x9.jpg" alt="FreeBlock Day 6 — Interactive Street Fixtures, Bank Alarm Strobe, Neon Jukebox & Custom Newsstand" width="100%" />
 </p>
 
-1. **Live Interactive `Walk & Ghost` Physics Workbench (Default Mode · Closes Milestone 2)**
-   - **One-Key Ghost Mode (`G`)**: Press `G` (or click **Ghost Mode**) to trigger a 3D phase-shift shockwave and fly straight through walls and roofs with `WASD` + `E / Space` (up) + `Q / C` (down) + `[ / ]` 3 speed tiers (`Slow 3.5` / `Cruise 8.5` / `Fast 18.0 m/s`), volumetric speed streaks, and automatic safe-ground landing when you toggle back.
-   - **Curb-Tolerant Rapier3D Walking**: Walk smoothly across the `16 cm` sidewalk curb (`-0.16 m` asphalt ↔ `0.00 m` concrete) with zero snagging (`21 cm` step clearance + smooth eye-height damping) while solid walls, pillars, and counters block cleanly with a holographic hex-shield impact ripple and smooth axis-split wall sliding.
-   - **Built-In Tours + Live Guide NPC**: Run **Curb & Store Walk** or **Ghost Flight** in one click, or click **Alex** (or any walkable spot) to combine Day 4 A* auto-nav directly inside the unified Walk & Ghost workbench.
+1. **14 Live Proximity-Triggered Interactions Across the Block (Starts Milestone 3)**
+   - **Step Up & Press `F`**: Glowing mint approach rings mark every interactive spot within `2.2 m` across First Reserve Bank (trigger/reset pulsing red security alarm, teller service, rob bank, ATM), Afterglow Neon Bar (ignite the retro Wurlitzer jukebox with pulsing neon & Web Audio jazz chords, order a drink, sit in a booth), 24/7 Store (buy espresso, grab a cold drink, checkout), and Mercer Street (inspect USPS mailbox, search trash, and read the runtime-registered `Mercer Daily` corner newsstand).
+   - **Unified Action Entry, Stateful Toggles & Receipts**: Press `F`, click the floating prompt, pick from the workbench dropdown, or launch the built-in 3-stop **Interact Tour**—every trigger fires stateful lights/audio and emits deduplicated structured receipts through [`observeRoomInteractions()`](client/director/room-interactions.js).
 
-2. **Reusable 10-Line Dual-World Rapier3D Walking + Ghost Mode Stack & AI Skill**
-   Drop [`client/world/mercer/walking.js`](client/world/mercer/walking.js), [`client/world/collider-bvh.js`](client/world/collider-bvh.js), and [`client/world/ghost-mode.js`](client/world/ghost-mode.js) into any Three.js scene with zero UI coupling—or hand [`skills/physics-walk-ghost-mode/SKILL.md`](skills/physics-walk-ghost-mode/SKILL.md) to your coding agent (full spec in [`docs/MOVEMENT.md`](docs/MOVEMENT.md)):
+2. **10-Line Custom Fixture Registration & Reusable AI Skill**
+   Register your own interactive 3D fixtures at runtime using [`client/world/mercer/actions.js`](client/world/mercer/actions.js) and [`client/director/room-interactions.js`](client/director/room-interactions.js), or hand [`skills/interactive-world-fixtures/SKILL.md`](skills/interactive-world-fixtures/SKILL.md) to your coding agent (full guide in [`docs/INTERACTIONS.md`](docs/INTERACTIONS.md)):
 
    ```js
-   import { createWalking } from './client/world/mercer/walking.js';
-   import { createGhostModeController } from './client/world/ghost-mode.js';
+   import { registerWorldFixture, createActions } from './client/world/mercer/actions.js';
 
-   const walking = await createWalking({ root: worldRoot, modules });
-   const ghost = createGhostModeController({ camera, canvas, toggleCode: 'KeyG' });
-
-   // In your render loop: smooth 16cm curb stepping + solid wall collision
-   const floorY = walking.floorAt(x, z);
-   const blocked = walking.blocks({ x, y: floorY, z }, 0.28, 1.68);
-   ghost.step(dt); // press G anytime to fly through walls & roofs
+   registerWorldFixture(manifest, {
+     node: 'paper_box', action: 'read_paper',
+     label: '翻阅晨报', labelEn: 'Read Morning Paper',
+     approachPoints: [{ x: 6.4, y: 0, z: -5.5 }],
+     tone: [620, 0.14, 0.18, 'sine'],
+   });
+   const actions = createActions({ manifest, modules });
+   const near = actions.nearest(playerPos, 2.2);
+   if (near) actions.triggerAction(near.action);
    ```
 
-> Looking for earlier drops ([Day 4](docs/drops/day-04.md) Auto-Nav & Guide NPC, [Day 3](docs/drops/day-03.md) 4-Axis Weather/Lighting, [Day 2](docs/drops/day-02.md) Lego Street Slots, or [Day 1](docs/drops/day-01.md) MIT `.glb` assets & `web-3d-world` Skill)? Browse every drop in the [30-Day Open-Source Roadmap](#30-day-open-source-roadmap) below.
+> Looking for earlier drops ([Day 5](docs/drops/day-05.md) Rapier3D Walking & Ghost Mode, [Day 4](docs/drops/day-04.md) Auto-Nav & Guide NPC, [Day 3](docs/drops/day-03.md) 4-Axis Weather/Lighting, [Day 2](docs/drops/day-02.md) Lego Street Slots, or [Day 1](docs/drops/day-01.md) MIT `.glb` assets)? Browse every drop in the [30-Day Open-Source Roadmap](#30-day-open-source-roadmap) below.
 
 ---
 
@@ -152,8 +152,8 @@ Every drop lands on its own branch (`day1`, `day2`, ...) with a dedicated page, 
 | **Day 3** | ✅ Live | 4-axis real-time weather (rain→snow) & lighting workbench, standalone `atmosphere-controller.js`, JSON recipes & `webgpu-atmosphere-weather` AI Skill | [Day 3](docs/drops/day-03.md) | [`day3`](https://github.com/ZeshenTian/freeblock/tree/day3) |
 | **Day 4** | ✅ Live | Zero-bake 3D floor/obstacle scanner, A* walk grid, natural guide NPC (`npc-navigator.js`), click-anywhere workbench & `auto-nav-npc-pathfinding` AI Skill | [Day 4](docs/drops/day-04.md) | [`day4`](https://github.com/ZeshenTian/freeblock/tree/day4) |
 | **Day 5** | ✅ Live | Curb-tolerant Rapier3D physics walking (`walking.js`), `three-mesh-bvh` collider proxy, one-key Ghost Mode free-fly (`ghost-mode.js`) & `physics-walk-ghost-mode` AI Skill | [Day 5](docs/drops/day-05.md) | [`day5`](https://github.com/ZeshenTian/freeblock/tree/day5) |
-| **Day 6** | 🔜 Coming Soon | Markerless 3D affordance detector (seats & 8-direction approach anchors) | — | — |
-| **Day 7** | 🔜 Coming Soon | Custom interactive fixture registry & 14 built-in street props | — | — |
+| **Day 6** | ✅ Live | Declarative custom fixture registry (`registerWorldFixture`), 14 interactive street/shop props, reactive lights/audio, event receipts (`room-interactions.js`) & `interactive-world-fixtures` AI Skill | [Day 6](docs/drops/day-06.md) | [`day6`](https://github.com/ZeshenTian/freeblock/tree/day6) |
+| **Day 7** | 🔜 Coming Soon | Markerless 3D affordance detector (seats & 8-direction approach anchors) | — | — |
 | **Day 8** | 🔜 Coming Soon | Drivable player vehicle, multi-lane street traffic AI, headlights & horn | — | — |
 | **Day 9** | 🔜 Coming Soon | Coming Soon *(flexible community slot)* | — | — |
 | **Day 10** | 🔜 Coming Soon | Complete walk/fly/drive/interact world foundation + first autonomous NPC | — | — |
@@ -190,4 +190,4 @@ Every drop lands on its own branch (`day1`, `day2`, ...) with a dedicated page, 
 
 ## License
 
-All original code, documentation, skills, and world `.glb` assets in Day 1 – Day 5 (`v0.3.5`) are released under the [MIT License](LICENSE); open-licensed NPC & motion-capture assets (CC0 / CC BY / CMU) are credited in [ASSETS.md](ASSETS.md). See [docs/SLOTS.md](docs/SLOTS.md), [docs/ATMOSPHERE.md](docs/ATMOSPHERE.md), [docs/AUTO-NAV.md](docs/AUTO-NAV.md), and [docs/MOVEMENT.md](docs/MOVEMENT.md) for full specifications.
+All original code, documentation, skills, and world `.glb` assets in Day 1 – Day 6 (`v0.3.6`) are released under the [MIT License](LICENSE); open-licensed NPC & motion-capture assets (CC0 / CC BY / CMU) are credited in [ASSETS.md](ASSETS.md). See [docs/SLOTS.md](docs/SLOTS.md), [docs/ATMOSPHERE.md](docs/ATMOSPHERE.md), [docs/AUTO-NAV.md](docs/AUTO-NAV.md), [docs/MOVEMENT.md](docs/MOVEMENT.md), and [docs/INTERACTIONS.md](docs/INTERACTIONS.md) for full specifications.

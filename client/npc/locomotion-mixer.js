@@ -11,7 +11,7 @@ export function loadStreetMocap(url='/foundry-assets/animations/street-mocap.glb
     const pending=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url).then(gltf=>{
       const nodes=new Map();gltf.scene.updateMatrixWorld(true);gltf.scene.traverse(o=>nodes.set(o.name,o));
       const extras=new Map(gltf.parser.json.animations.map(a=>[a.name,a.extras||{}]));
-      return {nodes,entries:new Map(gltf.animations.filter(clip=>CORE_MOTION_IDS.includes(clip.name)).map(clip=>[clip.name,{clip,meta:extras.get(clip.name)}]))};
+      return {nodes,entries:new Map(gltf.animations.filter(clip=>extras.get(clip.name)?.sourceHipsRestHeight > 0).map(clip=>[clip.name,{clip,meta:extras.get(clip.name)}]))};
     }).catch(err=>{libraryCache.delete(url);throw err;});
     libraryCache.set(url,pending);
   }
@@ -339,6 +339,37 @@ export class LocomotionMixer {
         this.aimBoneInCharacterFrame('rightLowerArm', 'rightHand', .86, .34, .22, w * .96, scratchSceneWorld);
         this.aimBoneInCharacterFrame('leftUpperArm', 'leftLowerArm', .58, .44, .68, w * .95, scratchSceneWorld);
         this.aimBoneInCharacterFrame('leftLowerArm', 'leftHand', -.86, .34, .22, w * .96, scratchSceneWorld);
+      }
+    } else if (poseName === 'alarm_look') {
+      // Natural startled double-take: recoil slightly, tense shoulders, and scan left-right-up at the flashing alarm lights.
+      const w = MathUtils.smoothstep(elapsed, 0, .12) * MathUtils.smoothstep(duration - elapsed, 0, .20);
+      if (w > .001) {
+        const scanYaw = Math.sin(elapsed * 4.4) * 0.42;
+        const lookUp = -0.18 - 0.08 * Math.abs(Math.sin(elapsed * 2.2));
+        this.applyCharacterEuler('spine', -.06 * w, scanYaw * .22 * w, 0, scratchSceneWorld, scratchSceneWorldInv);
+        this.applyCharacterEuler('chest', -.05 * w, scanYaw * .32 * w, 0, scratchSceneWorld, scratchSceneWorldInv);
+        this.applyCharacterEuler('neck', lookUp * w, scanYaw * .68 * w, 0, scratchSceneWorld, scratchSceneWorldInv);
+        this.applyCharacterEuler('head', lookUp * .45 * w, scanYaw * .45 * w, 0, scratchSceneWorld, scratchSceneWorldInv);
+        this.applyCharacterEuler('leftShoulder', 0, 0, -.09 * w, scratchSceneWorld, scratchSceneWorldInv);
+        this.applyCharacterEuler('rightShoulder', 0, 0, .09 * w, scratchSceneWorld, scratchSceneWorldInv);
+        this.aimBoneInCharacterFrame('rightUpperArm', 'rightLowerArm', -.34, -.64, .70, w * .42, scratchSceneWorld);
+        this.aimBoneInCharacterFrame('rightLowerArm', 'rightHand', .08, .48, .86, w * .44, scratchSceneWorld);
+        this.aimBoneInCharacterFrame('leftUpperArm', 'leftLowerArm', .34, -.64, .70, w * .42, scratchSceneWorld);
+        this.aimBoneInCharacterFrame('leftLowerArm', 'leftHand', -.08, .48, .86, w * .44, scratchSceneWorld);
+      }
+    } else if (poseName === 'groove_music') {
+      // Natural rhythmic 108 BPM jazz-hop head bob, shoulder groove, and relaxed sway while enjoying the jukebox.
+      const w = MathUtils.smoothstep(elapsed, 0, .22) * MathUtils.smoothstep(duration - elapsed, 0, .25);
+      if (w > .001) {
+        const beatPhase = elapsed * (108 / 60) * Math.PI * 2;
+        const nod = (0.5 - 0.5 * Math.cos(beatPhase)) * 0.14;
+        const sway = Math.sin(beatPhase * 0.5) * 0.065;
+        this.applyCharacterEuler('spine', -.02 * w, sway * .7 * w, sway * .55 * w, scratchSceneWorld, scratchSceneWorldInv);
+        this.applyCharacterEuler('chest', -.025 * w, sway * .85 * w, -sway * .35 * w, scratchSceneWorld, scratchSceneWorldInv);
+        this.applyCharacterEuler('neck', nod * .75 * w, -sway * .5 * w, sway * .35 * w, scratchSceneWorld, scratchSceneWorldInv);
+        this.applyCharacterEuler('head', nod * .55 * w, 0, sway * .25 * w, scratchSceneWorld, scratchSceneWorldInv);
+        this.applyCharacterEuler('leftShoulder', 0, 0, (-0.04 + sway * 0.45) * w, scratchSceneWorld, scratchSceneWorldInv);
+        this.applyCharacterEuler('rightShoulder', 0, 0, (0.04 + sway * 0.45) * w, scratchSceneWorld, scratchSceneWorldInv);
       }
     }
   }
