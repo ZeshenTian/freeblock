@@ -1,7 +1,7 @@
 {
   "name": "freeblock",
-  "version": "0.3.5",
-  "description": "FreeBlock v0.3.5 — Curb-Tolerant Rapier3D Walking, Mesh BVH & Ghost Mode Free-Fly, Auto-Nav A* Scanner, 4-Axis Weather & Modular Street Slots",
+  "version": "0.4.0",
+  "description": "Play a living Mercer Street with six residents, a drivable coupe and an offline story director, or explore the 3D workbench.",
   "type": "module",
   "license": "MIT",
   "engines": {

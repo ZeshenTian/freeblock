@@ -1,3 +1,9 @@
+import { createTownHud } from './town-hud.js';
+import { createTownCast } from '../client/director/town-cast.js';
+import { createGodDirector } from '../client/director/god-director.js';
+import { createPlayerVehicle } from '../client/world/player-vehicle.js';
+import { mercerVehicle } from '../client/world/mercer-vehicle.js';
+import { createStreetTraffic } from '../client/world/street-traffic.js';
 // FreeBlock Day 5 (v0.3.5) — Curb-Tolerant Rapier3D Walking, Mesh BVH & Ghost Mode, Auto-Nav, 4-Axis Lighting, Street Slots & Inspector.
 // Reuses standalone zero-UI-coupling modules: walking, open-doors, collider-bvh, ghost-mode, world-scanner, walk-grid, AtmosphereController & StreetSlotLoader.
 import {
@@ -851,7 +857,8 @@ async function main() {
       ? 'slots'
       : requestedMode === 'lighting' || (!requestedMode && hasLightingParam)
         ? 'lighting'
-        : 'walk';
+        : requestedMode === 'autonav' ? 'autonav'
+        : requestedMode === 'walk' || params.has('ghost') || params.has('demo') ? 'walk' : 'play';
   const requestedRoute = params.get('route');
   const requestedGhost = params.get('ghost') === '1';
   const requestedWalkDemo = params.get('demo');
@@ -1614,6 +1621,14 @@ async function main() {
       z < AUTONAV_WALK_BOUNDS.minZ || z > AUTONAV_WALK_BOUNDS.maxZ
     ) {
       return null;
+    }
+    if (appMode === 'play' && town.car && town.root.visible) {
+      if (town.traffic.isBlocked(x,z,WALK_RADIUS)) return null;
+      const car = town.car;
+      const dx=x-car.position.x, dz=z-car.position.z;
+      const forward=dx*Math.sin(car.yaw)+dz*Math.cos(car.yaw);
+      const side=dx*Math.cos(car.yaw)-dz*Math.sin(car.yaw);
+      if (Math.abs(side)<.9+WALK_RADIUS && Math.abs(forward)<1.8+WALK_RADIUS) return null;
     }
     const y = walkCollider.floorAt(x, z);
     if (!Number.isFinite(y)) return null;
@@ -3820,7 +3835,7 @@ async function main() {
   }
 
   function syncAutoNavUI() {
-    const isWalk = appMode === 'walk';
+    const isWalk = appMode === 'walk' || appMode === 'autonav';
     autoNavGroup.visible = isWalk;
     navGridGroup.visible = isWalk && autoNavLayers.grid;
     navZonesGroup.visible = isWalk && autoNavLayers.zones;
@@ -3832,7 +3847,7 @@ async function main() {
       clearAutoNavRipples();
       hideNpcPrompt();
     }
-    if (autoNavSweepMesh && (!autoNavLayers.grid || !isAutoNav)) {
+    if (autoNavSweepMesh && (!autoNavLayers.grid || !isWalk)) {
       autoNavSweepMesh.visible = false;
     }
 
@@ -5094,7 +5109,135 @@ async function main() {
   // =========================================================================
   // Mode & Language Switching
   // =========================================================================
+  const town = {
+    root: new Group(), cast: null, car: null, traffic: null, director: null,
+    folded: false, selected: null, weather: 'sun', workbenchPose: null,
+  };
+  town.root.name = 'Play town';
+  town.root.visible = false;
+  scene.add(town.root);
+  const playing = () => appMode === 'play' && town.root.visible;
+  const hud = createTownHud({
+    onMode: mode => void setMode(mode),
+    onSelect: selectCitizen,
+    onOpen: () => selectCitizen(town.cast?.citizens[0]?.id),
+    onClose: () => { town.selected = null; syncTown(); },
+    onFold: () => { town.folded = !town.folded; syncTown(); },
+    onCommand: cmd => issueGodCommand(town.selected, cmd),
+    onTemper: value => setCitizenTemper(town.selected, value),
+    onRelation: (other, value) => setTownRelation(town.selected, other, value),
+    onWeather: () => {
+      town.weather = ({sun:'rain',rain:'snow',snow:'sun'})[town.weather];
+      if (town.weather === 'rain') {
+        atmosphere.setParams({focusMode:'night_lights',daylightLevel:.16,nightlightLevel:.44,nightLightsLevel:.88,weatherLevel:.58});
+      } else atmosphere.applyPreset(town.weather === 'snow' ? 'winter_snow' : 'sunny_day');
+      syncAllUI();
+    },
+  });
+  function syncTown() {
+    const story = town.director?.state();
+    hud({mode:appMode,lang:currentLang,weather:town.weather,selected:town.selected,
+      folded:town.folded,driving:town.car?.driving || false,citizens:town.cast?.citizens || [],
+      history:story?.history || [],challenges:story?.challenges || [false,false,false],clock:story?.clock || 0});
+    if (playing()) town.cast?.layoutBubbles(camera,currentLang);
+  }
+  function selectCitizen(id) {
+    if (!playing() || !town.cast.citizens.some(c=>c.id===id)) return false;
+    town.selected = id;
+    syncTown();
+    return true;
+  }
+  function issueGodCommand(id,cmd) {
+    if (!playing() || !town.director.issue(id,cmd)) return false;
+    // Frame the actual encounter; the next movement key still owns the camera.
+    const actor = town.cast.citizens.find(c=>c.id===id);
+    if (!town.car.driving) {
+      const target = actor.facing || actor.position;
+      const safe = findSafeGroundNear(target.x - Math.sign(target.x)*1.5, target.z+4.5);
+      setWalkPose({...safe,yaw:Math.atan2(safe.x-target.x,safe.z-target.z),pitch:0});
+    }
+    syncTown();
+    return true;
+  }
+  function setCitizenTemper(id,value) {
+    if (!playing()) return false;
+    const ok=town.director.setTemper(id,Number(value)); syncTown(); return ok;
+  }
+  function setTownRelation(id,other,value) {
+    if (!playing()) return false;
+    const ok=town.director.setRelation(id,other,value); syncTown(); return ok;
+  }
+  function followCar() {
+    const {position:p,yaw} = town.car;
+    const dx=Math.sin(yaw), dz=Math.cos(yaw);
+    camera.position.set(p.x-dx*4.5,p.y+2.45,p.z-dz*4.5);
+    camera.lookAt(p.x+dx*3,p.y+.85,p.z+dz*3);
+  }
+  function boardOrExitCar() {
+    if (!playing()) return false;
+    const result=town.car.toggle(walkPose);
+    if (town.car.driving) followCar();
+    else if (result.position) setWalkPose({...result.position,yaw:town.car.yaw+Math.PI,pitch:0});
+    if(result.blockedReason) showToast(result.blockedReason==='speed' ?
+      (currentLang==='zh'?'先踩刹车':'Brake before getting out') :
+      (currentLang==='zh'?'车门旁没有空位':'No room by the doors'));
+    syncTown();
+    return result;
+  }
+  async function enterTown() {
+    if (!town.cast) {
+      const street=slotLoader.baseStreetRoot;
+      town.cast=await createTownCast({scene:town.root,loader,modelUrl:AUTONAV_NPC_MODEL_URL,
+        mocapUrl:AUTONAV_NPC_MOCAP_URL,floorAt:(x,z)=>walkCollider.floorAt(x,z),
+        blocked:(p,r)=>walkCollider.blocks(p,r,1.7)});
+      town.director=createGodDirector(town.cast.citizens);
+      town.traffic=createStreetTraffic(street);
+      town.root.add(town.traffic.root);
+      town.car=createPlayerVehicle({scene:town.root,model:mercerVehicle(street),
+        start:{x:-3.6,z:-1,y:-.16,yaw:Math.PI},floorAt:(x,z)=>walkCollider.floorAt(x,z),
+        blocked:(p,r)=>walkCollider.blocks(p,r,1.3)||town.traffic.isBlocked(p.x,p.z,r),
+        isDrivable:(p,r)=>Math.abs(p.x)+r<=5.75 && p.z>=-34 && p.z<=9,
+        getResidents:()=>town.cast.citizens,emit:event=>town.director.vehicleEvent(event)});
+    }
+    town.root.visible=true;
+    const p=town.car.position;
+    const safe=findSafeGroundNear(p.x-1.65,p.z+2.3);
+    setWalkPose({...safe,yaw:-.12,pitch:-.045});
+    town.car.tick(0,{playerPosition:walkPose});
+    const weather=atmosphere.state.weatherLevel;
+    town.weather=weather>.7?'snow':weather>.25?'rain':'sun';
+  }
+  function townStep(dt, input) {
+    town.car.tick(dt,{...input,playerPosition:walkPose});
+    const pedestrians=town.cast.citizens.map(c=>c.position);
+    if (!town.car.driving) pedestrians.push(walkPose);
+    town.traffic.step(dt,town.car.dynamicEntity(),pedestrians);
+    town.director.tick(dt,town.traffic.stats().blocked);
+    town.cast.tick(dt);
+    if (town.car.driving) followCar();
+  }
+  function getPlayState() {
+    const car=town.car, active=playing();
+    const traffic=town.traffic?.stats();
+    const story=town.director?.state();
+    return {active,driving:!!car?.driving,speed:car?.speed||0,lights:!!car?.lights,
+      position:car?.position.clone(),yaw:car?.yaw,player:{...walkPose},blocked:active?traffic.blocked:0,
+      traffic:active?traffic.cars:[],citizens:(town.cast?.citizens||[]).map(c=>({...c,position:c.position.clone()})),
+      history:story?.history.slice()||[],challenges:story?.challenges.slice()||[],rumorReach:story?.rumorReach||0,
+      hornReactions:story?.hornReactions||0,selected:town.selected,weather:town.weather,
+      beaconVisible:active && car.group.getObjectByName('Player vehicle interactive indicator').visible};
+  }
+  function driveStep({dt=1/60,...input}={}) {
+    if (playing() && Number.isFinite(dt)) {
+      const duration=Math.min(60,Math.max(0,dt));
+      const steps=Math.ceil(duration*30);
+      for(let i=0;i<steps;i++) townStep(duration/steps,input);
+      syncTown();
+    }
+    return getPlayState();
+  }
   function syncAllUI() {
+    syncTown();
     syncDockVisibility();
     syncWalkUI();
     syncAutoNavUI();
@@ -5220,7 +5363,7 @@ async function main() {
   }
 
   function syncDockVisibility() {
-    if (appMode === 'inspector') {
+    if (appMode === 'inspector' || appMode === 'play') {
       if (walkWorkbench) walkWorkbench.hidden = true;
       if (autoNavWorkbench) autoNavWorkbench.hidden = true;
       slotsWorkbench.hidden = true;
@@ -5275,16 +5418,27 @@ async function main() {
     }
   }
 
-  async function setMode(nextMode, { startEmpty = false } = {}) {
+  let modeQueue = Promise.resolve();
+  function setMode(mode, options) {
+    const change = modeQueue.then(() => activateMode(mode, options));
+    modeQueue = change.catch(() => {});
+    return change;
+  }
+  async function activateMode(nextMode, { startEmpty = false } = {}) {
     const prevMode = appMode;
-    appMode =
-      nextMode === 'inspector'
-        ? 'inspector'
-        : nextMode === 'slots'
-          ? 'slots'
-          : nextMode === 'lighting'
-            ? 'lighting'
-            : 'walk';
+    if (playing() && nextMode !== 'play') {
+      town.car.forceExit();
+      town.director.stop();
+      town.root.visible = false;
+      town.selected = null;
+      town.cast.layoutBubbles(camera,currentLang);
+      if (town.workbenchPose) Object.assign(walkPose,town.workbenchPose);
+    }
+    if (nextMode === 'play' && prevMode !== 'play') town.workbenchPose = {...walkPose};
+    keys.clear();
+    walkClickOrigin = null;
+    walkPointerDragging = false;
+    appMode = ['inspector','slots','lighting','autonav','walk','play'].includes(nextMode) ? nextMode : 'play';
     document.body.dataset.mode = appMode;
     hideLightReticle();
     if (dropOverlay) dropOverlay.hidden = true;
@@ -5311,7 +5465,25 @@ async function main() {
     turntable = false;
     document.getElementById('turntable-btn').setAttribute('aria-pressed', 'false');
 
-    if (appMode === 'walk') {
+    if (appMode === 'play') {
+      playDayCycle = false;
+      cubeShowcaseActive = false;
+      worldPivotGroup.rotation.y = 0;
+      setDioramaMode(false);
+      dismissCubeOrbit({instant:true});
+      inspectorGroup.visible = false;
+      inspectorToolbar.hidden = true;
+      autoNavGroup.visible = false;
+      slotLoader.rootGroup.visible = true;
+      syncDockVisibility();
+      syncXrayDimState();
+      await initSlotsWorld({startEmpty});
+      await ensureWalkCollider();
+      manualCamera = false;
+      cameraTween = null;
+      controls.enabled = false;
+      await enterTown();
+    } else if (appMode === 'walk') {
       playDayCycle = false;
       cubeShowcaseActive = false;
       worldPivotGroup.rotation.y = 0;
@@ -5758,7 +5930,7 @@ async function main() {
 
   canvas.addEventListener('pointerdown', e => {
     cameraTween = null;
-    if (appMode === 'walk') {
+    if ((appMode === 'walk' || (playing() && !town.car.driving))) {
       if (e.button === 0) {
         walkClickOrigin = { x: e.clientX, y: e.clientY };
       } else {
@@ -5798,7 +5970,7 @@ async function main() {
     canvas.setPointerCapture?.(e.pointerId);
   });
   canvas.addEventListener('pointermove', e => {
-    if (appMode === 'walk') {
+    if ((appMode === 'walk' || (playing() && !town.car.driving))) {
       if (!ghostController.enabled && walkPointerDragging) {
         const dx = e.clientX - walkLastPointer.x;
         const dy = e.clientY - walkLastPointer.y;
@@ -5841,10 +6013,16 @@ async function main() {
     if (draggingLight) {
       hideLightReticle();
     }
-    if (walkClickOrigin && e && e.type === 'pointerup' && appMode === 'walk') {
+    if (walkClickOrigin && e && e.type === 'pointerup' && (appMode === 'walk' || (playing() && !town.car.driving))) {
       const moved = Math.hypot(e.clientX - walkClickOrigin.x, e.clientY - walkClickOrigin.y);
       if (moved < 6) {
-        handleWalkCanvasClick(e);
+        if (playing()) {
+          const rect=canvas.getBoundingClientRect();
+          const ray=new Raycaster();
+          ray.setFromCamera({x:(e.clientX-rect.left)/rect.width*2-1,y:1-(e.clientY-rect.top)/rect.height*2},camera);
+          const c=town.cast.pick(ray);
+          if (c) selectCitizen(c.id);
+        } else handleWalkCanvasClick(e);
       }
     }
     walkClickOrigin = null;
@@ -5864,12 +6042,24 @@ async function main() {
     const tag = e.target?.tagName || '';
     if (e.target?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tag)) return;
     keys.add(e.code);
+    if (playing() && !e.repeat) {
+      if (['KeyE','KeyF'].includes(e.code)) boardOrExitCar();
+      if (e.code==='KeyH') town.car.honk();
+      if (e.code==='KeyL') town.car.toggleLights();
+      if (e.code==='Space' && town.car.driving) e.preventDefault();
+    }
     if (
       appMode === 'walk' &&
       !ghostController.enabled &&
       ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)
     ) {
       stopWalkDemo();
+    }
+  });
+  document.addEventListener('focusin', e => {
+    if (e.target.matches?.('input,textarea,select,[contenteditable=true]')) {
+      keys.clear();
+      ghostController.clearInput();
     }
   });
   window.addEventListener('keyup', e => keys.delete(e.code));
@@ -5943,7 +6133,7 @@ async function main() {
     atmosphere.update(dt, camera);
 
     // 0. Update A* scan sweep animation, natural human NPC pathfinding, click ripples & goal beacon pulse.
-    if (appMode === 'walk' && autoNavReady) {
+    if ((appMode === 'walk' || appMode === 'autonav') && autoNavReady) {
       if (autoNavScanAnimActive) {
         const nextReveal = Math.min(1, autoNavScanReveal + dt / Math.max(0.2, autoNavScanAnimDuration));
         setAutoNavScanReveal(nextReveal);
@@ -6059,7 +6249,13 @@ async function main() {
     }
 
     // 2. Camera controls / smooth slot focus tween / Day 5 Walk & Ghost / free roam.
-    if (appMode === 'walk' && !manualCamera) {
+    if (playing()) {
+      const axis = (pos,neg) => Number(keys.has(pos))-Number(keys.has(neg));
+      const throttle=axis('KeyW','KeyS'), steer=axis('KeyA','KeyD');
+      if (!town.car.driving && !manualCamera) stepWalkPhysics({moveF:throttle,moveR:-steer,dt});
+      townStep(dt,{throttle,steer,brake:keys.has('Space')});
+      syncTown();
+    } else if (appMode === 'walk' && !manualCamera) {
       if (walkDemoState) {
         tickWalkDemo(dt);
       } else if (ghostController.enabled) {
@@ -6132,8 +6328,8 @@ async function main() {
 
   // Backwards-compatible Day 1 debug handle.
   window.__freeblock = {
-    version: '0.3.5',
-    stage: 'day05',
+    version: '0.4.0',
+    stage: 'god-town',
     ready: true,
     backend,
     selectModule: async modId => {
@@ -6174,6 +6370,7 @@ async function main() {
     },
     dispose() {
       renderer.setAnimationLoop(null);
+      town.cast?.dispose(); town.car?.dispose(); town.traffic?.dispose(); town.root.removeFromParent();
       controls.dispose();
       for (const ex of activeExitAnims) {
         ex.holder.parent?.remove(ex.holder);
@@ -6265,12 +6462,16 @@ async function main() {
 
   // Day 2–5 structured debug & automation handle.
   window.__freeblockDebug = {
-    version: '0.3.5',
+    version: '0.4.0',
     backend,
     loader: slotLoader,
     atmosphere: window.__freeblockAtmosphere,
     colliderProxy,
+    getPlayState, boardOrExitCar, driveStep, selectCitizen, issueGodCommand, setCitizenTemper,
+    honkCar:()=>playing() && town.car.honk(), toggleCarLights:()=>playing() && town.car.toggleLights(),
+    setRivals:(a,b)=>setTownRelation(a,b,'rivals'), setBesties:(a,b)=>setTownRelation(a,b,'besties'),
     setGhostMode(enabled) {
+      if (appMode !== 'walk') return getWalkTelemetry();
       stopWalkDemo();
       ghostController.setEnabled(Boolean(enabled));
       return getWalkTelemetry();

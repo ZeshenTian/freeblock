@@ -3,17 +3,11 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>FreeBlock — Walk &amp; Ghost Physics, Auto-Nav, Real-Time Lighting, Street Slots &amp; 3D Inspector</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    rel="stylesheet"
-    href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap"
-  />
-  <script defer src="https://unpkg.com/reicon/cdn/reicon.js"></script>
+  <title>FreeBlock — Play Town</title>
+  <link rel="icon" href="data:," />
   <link rel="stylesheet" href="./style.css" />
 </head>
-<body data-mode="walk">
+<body data-mode="play">
   <canvas id="viewport" aria-label="FreeBlock 3D Viewport"></canvas>
   <div id="ghost-fx-aura" class="ghost-fx-aura" aria-hidden="true"></div>
   <div id="light-drag-reticle" class="light-drag-reticle" hidden aria-hidden="true"></div>
@@ -31,8 +25,12 @@
       <strong class="brand-name">FreeBlock</strong>
 
       <div class="mode-switcher" role="tablist" aria-label="Workspace Mode">
-        <button id="mode-walk-btn" type="button" role="tab" data-mode-btn="walk" aria-selected="true" data-i18n="mode_walk">
+        <button type="button" role="tab" data-mode-btn="play" aria-selected="true">Play Town</button>
+        <button id="mode-walk-btn" type="button" role="tab" data-mode-btn="walk" aria-selected="false" data-i18n="mode_walk">
           Walk &amp; Ghost
+        </button>
+        <button id="mode-autonav-btn" type="button" role="tab" data-mode-btn="autonav" aria-selected="false" data-i18n="mode_autonav">
+          Auto-Nav
         </button>
         <button id="mode-lighting-btn" type="button" role="tab" data-mode-btn="lighting" aria-selected="false" data-i18n="mode_lighting">
           Lighting
@@ -45,11 +43,23 @@
         </button>
       </div>
 
+      <button id="town-bench" type="button" class="ghost-btn">Workbench</button>
+
       <button id="lang-btn" type="button" class="ghost-btn" aria-label="Switch language">
         <span class="icon-box" aria-hidden="true">
           <re-icon icon="globe" weight="outline" size="18" stroke-width="1.5" decorative></re-icon>
         </span>
         <span id="lang-label">中文</span>
+      </button>
+    </div>
+
+    <div id="town-top-actions" class="town-top-actions">
+      <button id="town-weather" type="button" class="town-pill" aria-label="Change weather">
+        <span class="icon-box" aria-hidden="true"><re-icon icon="sun"></re-icon></span>
+        <span id="town-weather-label">Sunny</span>
+      </button>
+      <button id="town-hand" type="button" class="town-pill" aria-controls="town-hand-panel" aria-expanded="false" disabled>
+        God Hand
       </button>
     </div>
 
@@ -62,6 +72,55 @@
     </button>
   </header>
 
+  <section id="town-hud" data-hud aria-label="Town controls">
+    <div class="town-checklist">
+      <button id="town-challenges" type="button" class="town-checklist-toggle" aria-controls="town-challenge-list" aria-expanded="true">
+        <span id="town-challenges-label">Challenges</span>
+        <span id="town-challenges-progress">0/3</span>
+        <span class="icon-box" aria-hidden="true"><re-icon icon="chevron-down"></re-icon></span>
+      </button>
+      <ul id="town-challenge-list">
+        <li data-town-challenge><span class="town-check" aria-hidden="true"></span><span>Start a street argument</span></li>
+        <li data-town-challenge><span class="town-check" aria-hidden="true"></span><span>Tell a rumor to three people</span></li>
+        <li data-town-challenge><span class="town-check" aria-hidden="true"></span><span>Block traffic and honk</span></li>
+      </ul>
+    </div>
+
+    <ul id="town-news" class="town-news" aria-live="polite" aria-label="Street news" hidden>
+      <li hidden></li>
+      <li hidden></li>
+    </ul>
+
+    <aside id="town-hand-panel" class="town-hand-panel" aria-labelledby="town-hand-title" hidden>
+      <div class="town-hand-head">
+        <h1 id="town-hand-title">God Hand</h1>
+        <button id="town-close" type="button" class="town-close" aria-label="Close God Hand">×</button>
+      </div>
+      <select id="town-citizen" aria-label="Citizen"></select>
+      <p id="town-citizen-detail" class="town-citizen-detail"></p>
+      <div class="town-command-grid">
+        <button type="button" data-command="steal_coffee">Snatch a coffee</button>
+        <button type="button" data-command="start_fight">Pick a fight</button>
+        <button type="button" data-command="confess_love">Confess a crush</button>
+        <button type="button" data-command="plant_rumor">Spread a rumor</button>
+        <button type="button" data-command="yell_fire">Raise the alarm</button>
+      </div>
+      <label class="town-temper-label" for="town-temper">
+        <span id="town-temper-label">Temper</span><output id="town-temper-value" for="town-temper"></output>
+      </label>
+      <input id="town-temper" type="range" min="0" max="100" step="1" value="0" />
+      <div class="town-relation">
+        <p id="town-relation-target"></p>
+        <button id="town-rivals" type="button" aria-pressed="false">Make rivals</button>
+        <button id="town-besties" type="button" aria-pressed="false">Make besties</button>
+      </div>
+    </aside>
+
+    <p id="town-hint" class="town-hint">
+      <span><kbd>WASD</kbd> Walk</span><span>Click a citizen</span><span><kbd>E</kbd> Board the car</span>
+    </p>
+  </section>
+
   <div id="loading-panel" class="loading-panel" data-hud>
     <div class="loading-row">
       <label id="loading-label" for="asset-progress">Loading 3D module…</label>
@@ -71,7 +130,7 @@
   </div>
 
   <!-- Day 5: Minimal Right Curb-Tolerant Rapier3D Walking & Ghost Mode Workbench -->
-  <aside id="walk-workbench" class="slots-dock walk-dock" aria-label="Walk & Ghost Physics Workbench" data-hud>
+  <aside id="walk-workbench" class="slots-dock walk-dock" aria-label="Walk & Ghost Physics Workbench" data-hud hidden>
     <div class="dock-header">
       <div class="dock-title-group">
         <h1 class="dock-heading" data-i18n="walk_title">Walk &amp; Ghost</h1>
