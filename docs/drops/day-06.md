@@ -45,7 +45,8 @@ Branch: [`day6`](https://github.com/ZeshenTian/freeblock/tree/day6) · Live Demo
 - **Declarative Fixture Registry (`client/world/mercer/actions.js`)**: `registerWorldFixture(manifest, fixture)` validates unique node/action IDs and registers world-space approach coordinates, bilingual labels, and custom Web Audio cues without mutating built-in fixtures.
 - **Approach Rings & Custom Prop (`client/world/fixture-markers.js`)**: Generates pulsing mint ground rings directly from the manifest and builds the procedural `Mercer Daily` newsstand prop as a live runtime registration example.
 - **Deduplicated Event Receipts (`client/director/room-interactions.js`)**: `observeRoomInteractions()` wraps synchronous room actions to emit structured `{ type, position, sourceChannel }` receipts and cleanly unsubscribes via `AbortSignal`.
-- **Full Street Mocap & Facial Expressions (`client/npc/locomotion-mixer.js`)**: Unlocks all 28 motion-capture clips in `street-mocap.glb` plus ARKit 52 facial expression presets and natural blinking for expressive NPC interaction demos.
+- **Markerless 3D Affordance & Seat Detector (`client/world/affordance-detector.js` & `client/npc/actions/seat-solver.js`)**: Pure-math 3D geometry solver that infers sittable pads, seating facing, body-cleared stand-up positions, approach points, and pluggable custom affordances (worktops, leanable rails) for unlabeled scenes (see [`docs/affordance-detector.md`](../affordance-detector.md)).
+- **Full Street Mocap & Facial Expressions (`client/npc/locomotion-mixer.js`)**: Unlocks all street motion-capture clips plus ARKit facial expression presets and natural blinking for expressive NPC interaction demos.
 
 ## Quick Start
 

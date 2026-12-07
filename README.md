@@ -97,23 +97,24 @@ Optional URL params: `?mode=walk` (Day 6 Walk & Interact default), `?demo=intera
 
 ## What's New
 
-### Day 6 (`v0.3.6` · M3 Start) — Declarative Street Interactions, 14 Interactive Props, Event Receipts & Reusable AI Skill
+### Day 6 (`v0.3.6` · M3 Start) — NPC & Player World Interactions, Custom Fixture Registry, Markerless Affordance Detector & AI Skill
 
-Branch: [`day6`](https://github.com/ZeshenTian/freeblock/tree/day6) · Details: [Day 6](docs/drops/day-06.md) · Tech Spec: [`docs/INTERACTIONS.md`](docs/INTERACTIONS.md) · AI Skill: [`skills/interactive-world-fixtures`](skills/interactive-world-fixtures/SKILL.md) · **100% MIT Code & World · Zero API Keys Needed**
+Branch: [`day6`](https://github.com/ZeshenTian/freeblock/tree/day6) · Details: [Day 6](docs/drops/day-06.md) · Tech Specs: [`docs/INTERACTIONS.md`](docs/INTERACTIONS.md) · [`docs/affordance-detector.md`](docs/affordance-detector.md) · AI Skill: [`skills/interactive-world-fixtures`](skills/interactive-world-fixtures/SKILL.md) · **100% MIT Code & World · Zero API Keys Needed**
 
 <p align="center">
-  <img src="docs/media/day6-cover-16x9.jpg" alt="FreeBlock Day 6 — Interactive Street Fixtures, Bank Alarm Strobe, Neon Jukebox & Custom Newsstand" width="100%" />
+  <img src="docs/media/day6-cover-16x9.jpg" alt="FreeBlock Day 6 — NPC & Player World Interactions, Bank Alarm Strobe, Neon Jukebox & Custom Newsstand" width="100%" />
 </p>
 
-1. **14 Live Proximity-Triggered Interactions Across the Block (Starts Milestone 3)**
-   - **Step Up & Press `F`**: Glowing mint approach rings mark every interactive spot within `2.2 m` across First Reserve Bank (trigger/reset pulsing red security alarm, teller service, rob bank, ATM), Afterglow Neon Bar (ignite the retro Wurlitzer jukebox with pulsing neon & Web Audio jazz chords, order a drink, sit in a booth), 24/7 Store (buy espresso, grab a cold drink, checkout), and Mercer Street (inspect USPS mailbox, search trash, and read the runtime-registered `Mercer Daily` corner newsstand).
-   - **Unified Action Entry, Stateful Toggles & Receipts**: Press `F`, click the floating prompt, pick from the workbench dropdown, or launch the built-in 3-stop **Interact Tour**—every trigger fires stateful lights/audio and emits deduplicated structured receipts through [`observeRoomInteractions()`](client/director/room-interactions.js).
+1. **NPCs & Players Can Truly Interact With the World (Starts Milestone 3)**
+   - **Step Up & Interact (`F`)**: Glowing mint approach rings mark interactive props across First Reserve Bank (pulsing crimson security alarm & reset, teller counter, ATM), Afterglow Neon Bar (retro Wurlitzer jukebox with pulsing neon & Web Audio jazz chords, bar counter, velvet booths), 24/7 Convenience Store (espresso bar, cold drink chiller, checkout), and Mercer Street (USPS mailbox, trash bin, and the runtime-registered `Mercer Daily` corner newsstand).
+   - **Unified Action Entry, Stateful Toggles & Receipts**: Press `F`, click the floating prompt, pick from the workbench dropdown, or launch the built-in **Interact Tour**—every trigger fires stateful lights/audio and emits deduplicated structured receipts through [`observeRoomInteractions()`](client/director/room-interactions.js).
 
-2. **10-Line Custom Fixture Registration & Reusable AI Skill**
-   Register your own interactive 3D fixtures at runtime using [`client/world/mercer/actions.js`](client/world/mercer/actions.js) and [`client/director/room-interactions.js`](client/director/room-interactions.js), or hand [`skills/interactive-world-fixtures/SKILL.md`](skills/interactive-world-fixtures/SKILL.md) to your coding agent (full guide in [`docs/INTERACTIONS.md`](docs/INTERACTIONS.md)):
+2. **Declarative Custom Fixture Registry + Markerless 3D Seat & Affordance Detector**
+   Register custom interactive fixtures at runtime with [`client/world/mercer/actions.js`](client/world/mercer/actions.js), detect unlabeled seats and body-cleared approach anchors in any Three.js scene with [`client/world/affordance-detector.js`](client/world/affordance-detector.js) & [`client/npc/actions/seat-solver.js`](client/npc/actions/seat-solver.js), or hand [`skills/interactive-world-fixtures/SKILL.md`](skills/interactive-world-fixtures/SKILL.md) to your coding agent:
 
    ```js
    import { registerWorldFixture, createActions } from './client/world/mercer/actions.js';
+   import { createAffordanceDetector } from './client/world/affordance-detector.js';
 
    registerWorldFixture(manifest, {
      node: 'paper_box', action: 'read_paper',
@@ -121,9 +122,8 @@ Branch: [`day6`](https://github.com/ZeshenTian/freeblock/tree/day6) · Details: 
      approachPoints: [{ x: 6.4, y: 0, z: -5.5 }],
      tone: [620, 0.14, 0.18, 'sine'],
    });
+   const detector = createAffordanceDetector({ includeWorktop: true, includeLeanable: true });
    const actions = createActions({ manifest, modules });
-   const near = actions.nearest(playerPos, 2.2);
-   if (near) actions.triggerAction(near.action);
    ```
 
 > Looking for earlier drops ([Day 5](docs/drops/day-05.md) Rapier3D Walking & Ghost Mode, [Day 4](docs/drops/day-04.md) Auto-Nav & Guide NPC, [Day 3](docs/drops/day-03.md) 4-Axis Weather/Lighting, [Day 2](docs/drops/day-02.md) Lego Street Slots, or [Day 1](docs/drops/day-01.md) MIT `.glb` assets)? Browse every drop in the [30-Day Open-Source Roadmap](#30-day-open-source-roadmap) below.
@@ -152,9 +152,9 @@ Every drop lands on its own branch (`day1`, `day2`, ...) with a dedicated page, 
 | **Day 3** | ✅ Live | 4-axis real-time weather (rain→snow) & lighting workbench, standalone `atmosphere-controller.js`, JSON recipes & `webgpu-atmosphere-weather` AI Skill | [Day 3](docs/drops/day-03.md) | [`day3`](https://github.com/ZeshenTian/freeblock/tree/day3) |
 | **Day 4** | ✅ Live | Zero-bake 3D floor/obstacle scanner, A* walk grid, natural guide NPC (`npc-navigator.js`), click-anywhere workbench & `auto-nav-npc-pathfinding` AI Skill | [Day 4](docs/drops/day-04.md) | [`day4`](https://github.com/ZeshenTian/freeblock/tree/day4) |
 | **Day 5** | ✅ Live | Curb-tolerant Rapier3D physics walking (`walking.js`), `three-mesh-bvh` collider proxy, one-key Ghost Mode free-fly (`ghost-mode.js`) & `physics-walk-ghost-mode` AI Skill | [Day 5](docs/drops/day-05.md) | [`day5`](https://github.com/ZeshenTian/freeblock/tree/day5) |
-| **Day 6** | ✅ Live | Declarative custom fixture registry (`registerWorldFixture`), 14 interactive street/shop props, reactive lights/audio, event receipts (`room-interactions.js`) & `interactive-world-fixtures` AI Skill | [Day 6](docs/drops/day-06.md) | [`day6`](https://github.com/ZeshenTian/freeblock/tree/day6) |
-| **Day 7** | 🔜 Coming Soon | Markerless 3D affordance detector (seats & 8-direction approach anchors) | — | — |
-| **Day 8** | 🔜 Coming Soon | Drivable player vehicle, multi-lane street traffic AI, headlights & horn | — | — |
+| **Day 6** | ✅ Live | NPC & player world interactions (`actions.js`, `room-interactions.js`), markerless 3D affordance & seat detector (`affordance-detector.js`, `seat-solver.js`) & `interactive-world-fixtures` AI Skill | [Day 6](docs/drops/day-06.md) | [`day6`](https://github.com/ZeshenTian/freeblock/tree/day6) |
+| **Day 7** | 🔜 Coming Soon | Drivable player vehicle, two-way street traffic AI, headlights & horn | — | — |
+| **Day 8** | 🔜 Coming Soon | Coming Soon *(flexible community slot)* | — | — |
 | **Day 9** | 🔜 Coming Soon | Coming Soon *(flexible community slot)* | — | — |
 | **Day 10** | 🔜 Coming Soon | Complete walk/fly/drive/interact world foundation + first autonomous NPC | — | — |
 
@@ -190,4 +190,4 @@ Every drop lands on its own branch (`day1`, `day2`, ...) with a dedicated page, 
 
 ## License
 
-All original code, documentation, skills, and world `.glb` assets in Day 1 – Day 6 (`v0.3.6`) are released under the [MIT License](LICENSE); open-licensed NPC & motion-capture assets (CC0 / CC BY / CMU) are credited in [ASSETS.md](ASSETS.md). See [docs/SLOTS.md](docs/SLOTS.md), [docs/ATMOSPHERE.md](docs/ATMOSPHERE.md), [docs/AUTO-NAV.md](docs/AUTO-NAV.md), [docs/MOVEMENT.md](docs/MOVEMENT.md), and [docs/INTERACTIONS.md](docs/INTERACTIONS.md) for full specifications.
+All original code, documentation, skills, and world `.glb` assets in Day 1 – Day 6 (`v0.3.6`) are released under the [MIT License](LICENSE); open-licensed NPC & motion-capture assets (CC0 / CC BY / CMU) are credited in [ASSETS.md](ASSETS.md). See [docs/SLOTS.md](docs/SLOTS.md), [docs/ATMOSPHERE.md](docs/ATMOSPHERE.md), [docs/AUTO-NAV.md](docs/AUTO-NAV.md), [docs/MOVEMENT.md](docs/MOVEMENT.md), [docs/INTERACTIONS.md](docs/INTERACTIONS.md), and [docs/affordance-detector.md](docs/affordance-detector.md) for full specifications.

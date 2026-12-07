@@ -45,7 +45,8 @@
 - **声明式物件注册表（`client/world/mercer/actions.js`）**：`registerWorldFixture(manifest, fixture)` 自动校验节点与动作唯一性，统一挂载世界坐标接近点、双语标签与自定义 Web Audio 音色，不改动内置清单。
 - **发光接近环与自定义示例物件（`client/world/fixture-markers.js`）**：直接读取同一份清单生成地面呼吸环，并在启动时程序化构建 `Mercer Daily` 街角报摊作为零门槛接入范例。
 - **不重复结构化事件回执（`client/director/room-interactions.js`）**：`observeRoomInteractions()` 包装房间交互入口，成功后补发 `{ type, position, sourceChannel }` 回执并支持 `AbortSignal` 干净退订。
-- **完整街头动捕与面部表情（`client/npc/locomotion-mixer.js`）**：开放 `street-mocap.glb` 全部 28 套动捕动作，叠加 ARKit 52 维面部表情与自然眨眼，支撑真人感街区互动演示。
+- **无标记 3D 座椅与靠近锚点检测器（`client/world/affordance-detector.js` & `client/npc/actions/seat-solver.js`）**：纯几何数学求解器，可在无任何标注的 3D 场景中自动识别可坐平面、朝向、起身站位、无碰撞靠近锚点及可扩展的台面/倚靠规则（详见 [`docs/affordance-detector.md`](../affordance-detector.md)）。
+- **完整街头动捕与面部表情（`client/npc/locomotion-mixer.js`）**：开放街头动捕动作库并叠加面部表情与自然眨眼，支撑真人感街区互动演示。
 
 ## 快速体验 Day 6 工作台
 

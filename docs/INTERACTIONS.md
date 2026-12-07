@@ -46,3 +46,9 @@ Call the trigger in a user gesture to enable sound, update(seconds) each frame f
 `observeRoomInteractions({ rooms, world, submit, signal })` watches synchronous room actions. A successful interaction without its own event publishes e.g. `{ type: 'buy_coffee', position: { x, y, z }, sourceChannel: 'action' }`. Abort the signal to unsubscribe.
 
 观察器包住 rooms.interact，成功后补发回执。若动作已经发布同类事件，会跳过重复发布。调用 abort 即可恢复原方法。
+
+## Markerless Seat & Affordance Detection · 无标记座椅与交互点检测
+
+For unlabeled scenes without hand-authored approach points, use [`client/world/affordance-detector.js`](../client/world/affordance-detector.js) (`createAffordanceDetector`, `solveSeatAnchor`, `solveApproachPoints`) and [`client/npc/actions/seat-solver.js`](../client/npc/actions/seat-solver.js). Full guide: [`docs/affordance-detector.md`](affordance-detector.md).
+
+对于没有手动标注接近点的通用 3D 场景，可直接使用 [`client/world/affordance-detector.js`](../client/world/affordance-detector.js) 与 [`client/npc/actions/seat-solver.js`](../client/npc/actions/seat-solver.js) 自动求解座椅平面、朝向与靠近锚点，详见 [`docs/affordance-detector.md`](affordance-detector.md)。
