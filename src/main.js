@@ -5752,6 +5752,7 @@ async function main() {
     walkPointerDragging = false;
     appMode = ['inspector','slots','lighting','autonav','walk','play'].includes(nextMode) ? nextMode : 'play';
     document.body.dataset.mode = appMode;
+    syncTown();
     hideLightReticle();
     if (dropOverlay) dropOverlay.hidden = true;
     if (toastEl) toastEl.hidden = true;

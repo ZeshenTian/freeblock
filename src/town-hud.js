@@ -166,6 +166,7 @@ export function createTownHud({
   const hint = byId('town-hint');
 
   const tabloidBackdrop = byId('town-tabloid');
+  const toastEl = byId('toast');
   const tabloidKicker = byId('town-tabloid-kicker');
   const tabloidGrade = byId('town-tabloid-grade');
   const tabloidHeadline = byId('town-tabloid-headline');
@@ -310,6 +311,7 @@ export function createTownHud({
     const showTabloid = Boolean(inTown && tabloid);
     tabloidBackdrop.hidden = !showTabloid;
     if (showTabloid) {
+      if (toastEl) toastEl.hidden = true;
       write(tabloidKicker, copy.kicker);
       write(tabloidGrade, tabloid.grade || 'C');
       write(tabloidHeadline, tabloid.headline?.[lang] || tabloid.headline?.en || '');

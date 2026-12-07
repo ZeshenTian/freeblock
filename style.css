@@ -46,6 +46,8 @@ body[data-clean="1"] [data-hud] {
 
 .sr-only {
   position: absolute;
+  top: 0;
+  left: 0;
   width: 1px;
   height: 1px;
   overflow: hidden;
@@ -106,7 +108,7 @@ input:focus-visible {
   align-items: center;
   gap: 16px;
   pointer-events: none;
-  z-index: 12;
+  z-index: 25;
 }
 
 .topbar {
