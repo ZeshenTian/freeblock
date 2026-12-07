@@ -1447,12 +1447,27 @@ body[data-mode="play"] .toast {
     display: none;
   }
 
+  body[data-mode="play"] .topbar {
+    padding-inline: 4px;
+  }
+
+  body[data-mode="play"] .mode-switcher [data-mode-btn="play"] {
+    padding-inline: 8px;
+    font-size: 12px;
+  }
+
+  body[data-mode="play"] .topbar .ghost-btn {
+    padding-inline: 4px;
+    font-size: 12px;
+  }
+
   .town-top-actions {
     gap: 4px;
   }
 
   .town-pill {
     padding: 4px 8px;
+    font-size: 12px;
   }
 
   #town-weather .icon-box {
@@ -1487,6 +1502,14 @@ body[data-mode="play"] .toast {
   .town-hint {
     bottom: 8px;
     gap: 0 8px;
+  }
+}
+
+@media (max-width: 340px) {
+  .town-checklist,
+  .town-hand-panel,
+  .town-news {
+    top: 104px;
   }
 }
 

@@ -2596,7 +2596,7 @@ async function main() {
       sun.intensity = 0.42;
       atmosphere.setInteriorBlend({ envScale: 0.18, hemiScale: 0.22, exposureOffset: -0.46 });
     } else {
-      atmosphere.setParams({});
+      atmosphere.setParams({preset: atmosphere.state.preset});
       updateInteriorExposure();
     }
   }
@@ -5111,7 +5111,7 @@ async function main() {
   // =========================================================================
   const town = {
     root: new Group(), cast: null, car: null, traffic: null, director: null,
-    folded: false, selected: null, weather: 'sun', workbenchPose: null,
+    folded: false, selected: null, workbenchPose: null,
   };
   town.root.name = 'Play town';
   town.root.visible = false;
@@ -5127,16 +5127,21 @@ async function main() {
     onTemper: value => setCitizenTemper(town.selected, value),
     onRelation: (other, value) => setTownRelation(town.selected, other, value),
     onWeather: () => {
-      town.weather = ({sun:'rain',rain:'snow',snow:'sun'})[town.weather];
-      if (town.weather === 'rain') {
-        atmosphere.setParams({focusMode:'night_lights',daylightLevel:.16,nightlightLevel:.44,nightLightsLevel:.88,weatherLevel:.58});
-      } else atmosphere.applyPreset(town.weather === 'snow' ? 'winter_snow' : 'sunny_day');
+      const next = ({sun:'rain',rain:'snow',snow:'sun'})[townWeather()];
+      if (next === 'rain') {
+        atmosphere.setParams({focusMode:'weather',daylightLevel:.16,nightlightLevel:.44,nightLightsLevel:.88,weatherLevel:.58});
+      } else atmosphere.applyPreset(next === 'snow' ? 'winter_snow' : 'sunny_day');
       syncAllUI();
     },
   });
+  function townWeather() {
+    const state = atmosphere.state;
+    if (state.focusMode !== 'weather') return 'sun';
+    return state.weatherLevel > .7 ? 'snow' : state.weatherLevel > .25 ? 'rain' : 'sun';
+  }
   function syncTown() {
     const story = town.director?.state();
-    hud({mode:appMode,lang:currentLang,weather:town.weather,selected:town.selected,
+    hud({mode:appMode,lang:currentLang,weather:townWeather(),selected:town.selected,
       folded:town.folded,driving:town.car?.driving || false,citizens:town.cast?.citizens || [],
       history:story?.history || [],challenges:story?.challenges || [false,false,false],clock:story?.clock || 0});
     if (playing()) town.cast?.layoutBubbles(camera,currentLang);
@@ -5204,8 +5209,6 @@ async function main() {
     const safe=findSafeGroundNear(p.x-1.65,p.z+2.3);
     setWalkPose({...safe,yaw:-.12,pitch:-.045});
     town.car.tick(0,{playerPosition:walkPose});
-    const weather=atmosphere.state.weatherLevel;
-    town.weather=weather>.7?'snow':weather>.25?'rain':'sun';
   }
   function townStep(dt, input) {
     town.car.tick(dt,{...input,playerPosition:walkPose});
@@ -5224,7 +5227,7 @@ async function main() {
       position:car?.position.clone(),yaw:car?.yaw,player:{...walkPose},blocked:active?traffic.blocked:0,
       traffic:active?traffic.cars:[],citizens:(town.cast?.citizens||[]).map(c=>({...c,position:c.position.clone()})),
       history:story?.history.slice()||[],challenges:story?.challenges.slice()||[],rumorReach:story?.rumorReach||0,
-      hornReactions:story?.hornReactions||0,selected:town.selected,weather:town.weather,
+      hornReactions:story?.hornReactions||0,selected:town.selected,weather:townWeather(),
       beaconVisible:active && car.group.getObjectByName('Player vehicle interactive indicator').visible};
   }
   function driveStep({dt=1/60,...input}={}) {

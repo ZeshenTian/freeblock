@@ -1,10 +1,12 @@
 import {
-  Box3, CanvasTexture, Group, MathUtils, Sprite, SpriteMaterial, SRGBColorSpace, Vector3,
+  Box3, CanvasTexture, Group, MathUtils, Mesh, MeshBasicMaterial, PlaneGeometry, Sprite,
+  SpriteMaterial, SRGBColorSpace, Vector3,
 } from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { LocomotionMixer, loadStreetMocap } from '../npc/locomotion-mixer.js';
 import { STREET_MOTIONS } from '../npc/core-motions.js';
 import { disposeModelAssets } from '../world/dispose-assets.js';
+import { createWalkGrid } from '../world/walk-grid.js';
 
 const PROFILES = [
   { id: 'riley', name: { en: 'Riley', zh: '莱利' }, role: { en: 'Short-tempered coffee regular', zh: '暴躁咖啡客' },
@@ -42,7 +44,9 @@ function makeBubble() {
   const context = canvas.getContext('2d');
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
-  const material = new SpriteMaterial({ map: texture, depthWrite: false, toneMapped: false });
+  const material = new SpriteMaterial({
+    map: texture, depthTest: false, depthWrite: false, toneMapped: false,
+  });
   const sprite = new Sprite(material);
   sprite.name = 'Town dialogue';
   sprite.scale.set(2.8, .7, 1);
@@ -65,7 +69,7 @@ function makeBubble() {
       context.strokeStyle = '#efcc8a';
       context.lineWidth = 3;
       context.stroke();
-      let fontSize = 32;
+      let fontSize = 36;
       let lines = [];
       do {
         context.font = `600 ${fontSize}px system-ui, sans-serif`;
@@ -108,6 +112,26 @@ function tintClothes(model, color) {
 }
 
 const travelClips = new Set(['walk', 'walk_brisk', 'jog', 'flee_run']);
+const WALK_BOUNDS = { minX: -10, maxX: 10, minZ: -20, maxZ: 4 };
+const sidesteps = [Math.PI / 4, -Math.PI / 4, Math.PI / 2, -Math.PI / 2];
+const horizontal = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+
+function buildWalkGrid(floorAt, blocked) {
+  const { minX, maxX, minZ, maxZ } = WALK_BOUNDS;
+  const footprint = new Mesh(new PlaneGeometry(maxX - minX, maxZ - minZ), new MeshBasicMaterial());
+  footprint.rotation.x = -Math.PI / 2;
+  footprint.position.set((minX + maxX) / 2, 0, (minZ + maxZ) / 2);
+  footprint.updateMatrixWorld(true);
+  try {
+    return createWalkGrid([footprint], {
+      raycastGround: (x, z) => floorAt(x, z),
+      hasBodyClearance: (point, radius) => !blocked(point, radius),
+    }, { gridCellSize: .3, npcRadius: .31, walkBounds: WALK_BOUNDS });
+  } finally {
+    footprint.geometry.dispose();
+    footprint.material.dispose();
+  }
+}
 
 export async function createTownCast({
   scene, loader, modelUrl, mocapUrl, floorAt = () => 0, blocked = () => false,
@@ -167,6 +191,62 @@ export async function createTownCast({
   }
 
   const citizens = cast.map(actor => actor.citizen);
+  let walkGrid;
+
+  function openPoint(position, x, z) {
+    const y = floorAt(x, z);
+    if (!Number.isFinite(y)) return null;
+    const point = { x, y, z };
+    if (blocked(point, .28)) return null;
+    return citizens.some(other => other.position !== position &&
+      horizontal(other.position, point) < .64 &&
+      horizontal(other.position, point) < horizontal(other.position, position)) ? null : point;
+  }
+
+  function routeTo(position, goal) {
+    walkGrid ??= buildWalkGrid(floorAt, blocked);
+    const nearby = [{ x: goal.x, z: goal.z }];
+    for (const distance of [.45, .82, 1.22]) {
+      for (let step = 0; step < 8; step++) {
+        const angle = step * Math.PI / 4;
+        nearby.push({ x: goal.x + distance * Math.cos(angle), z: goal.z + distance * Math.sin(angle) });
+      }
+    }
+    nearby.sort((a, b) => horizontal(a, goal) + .12 * horizontal(a, position) -
+      horizontal(b, goal) - .12 * horizontal(b, position));
+    for (const { x, z } of nearby) {
+      const point = openPoint(position, x, z);
+      if (!point) continue;
+      const route = walkGrid.route(position, point, { maxVisited: 2200 });
+      if (route.points?.length) return route.points;
+    }
+    return [];
+  }
+
+  function moveToward(position, target, step) {
+    const dx = target.x - position.x;
+    const dz = target.z - position.z;
+    const distance = Math.hypot(dx, dz);
+    const stride = Math.min(distance, step);
+    if (stride <= 0) return null;
+    const scale = stride / distance;
+    const stepX = position.x + dx * scale;
+    const stepZ = position.z + dz * scale;
+    const direct = openPoint(position, stepX, stepZ);
+    if (direct && Math.abs(direct.y - position.y) <= .24) return direct;
+
+    const heading = Math.atan2(dz, dx);
+    for (const turn of sidesteps) {
+      const axisX = Math.cos(heading + turn);
+      const axisZ = Math.sin(heading + turn);
+      const adjacent = openPoint(position, position.x + axisX * .3, position.z + axisZ * .3);
+      if (!adjacent || Math.abs(adjacent.y - position.y) > .24) continue;
+      const next = openPoint(position, position.x + axisX * stride, position.z + axisZ * stride);
+      if (next && Math.abs(next.y - position.y) <= .24) return next;
+    }
+    return null;
+  }
+
   function tick(dt) {
     if (disposed || !root.visible || !Number.isFinite(dt) || dt < 0) return;
     dt = Math.min(dt, .1);
@@ -186,28 +266,27 @@ export async function createTownCast({
       let dx = 0;
       let dz = 0;
       if (goal) {
-        dx = goal.x - position.x;
-        dz = goal.z - position.z;
-        const distance = Math.hypot(dx, dz);
-        if (distance > .11) {
-          const delta = Math.min(distance, dt * stride) / distance;
-          const x = position.x + dx * delta;
-          const z = position.z + dz * delta;
-          const y = floorAt(x, z);
-          const space = Number.isFinite(y) && Math.abs(y - position.y) <= .24 && !blocked({ x, y, z }, .28);
-          const occupied = citizens.some(other => other !== citizen &&
-            Math.hypot(other.position.x - x, other.position.z - z) < .65 &&
-            Math.hypot(other.position.x - x, other.position.z - z) <
-            Math.hypot(other.position.x - position.x, other.position.z - position.z));
-          if (space && !occupied) {
-            position.set(x, y, z);
-            moving = true;
-          }
+        if (busy && (actor.goal !== goal || elapsed >= actor.retryRoute)) {
+          actor.goal = goal;
+          actor.route = routeTo(position, goal);
+          actor.retryRoute = elapsed + (actor.route.length ? 3 : .75);
         }
-        if ((!moving || distance <= .11) && actor.wander === goal) {
+        const route = busy ? actor.route : null;
+        while (route?.length && horizontal(route[0], position) <= .09) route.shift();
+        const target = busy ? route?.[0] : goal;
+        const next = target && horizontal(target, position) > .09 && moveToward(position, target, dt * stride);
+        if (next) {
+          dx = next.x - position.x;
+          dz = next.z - position.z;
+          position.copy(next);
+          moving = true;
+        }
+        if (!moving && actor.wander === goal) {
           actor.wander = null;
           actor.nextWalk = elapsed + 2.2 + actor.index * .27;
         }
+      } else {
+        actor.goal = null;
       }
       if (!moving && facing) {
         dx = facing.x - position.x;
@@ -255,6 +334,13 @@ export async function createTownCast({
   function layoutBubbles(camera, lang) {
     if (disposed) return;
     const positions = [];
+    const viewWidth = globalThis.innerWidth || 1440;
+    const viewHeight = globalThis.innerHeight || 900;
+    const mobile = viewWidth <= 560;
+    const upper = 1 - 2 * (mobile ? 56 : 80) / viewHeight;
+    const lower = -1 + 2 * (mobile ? 44 : 52) / viewHeight;
+    const minWidth = Math.min(mobile ? .62 : .22, 176 / viewWidth);
+    const maxWidth = mobile ? .62 : .22;
     camera.updateWorldMatrix(true, false);
     for (const actor of cast) {
       const { anchor, citizen } = actor;
@@ -271,26 +357,35 @@ export async function createTownCast({
       world.y += 2.23;
       cameraPoint.copy(world).applyMatrix4(camera.matrixWorldInverse);
       screen.copy(world).project(camera);
-      if (cameraPoint.z >= -.85 || screen.z > 1 || Math.abs(screen.x) > 1.2 || Math.abs(screen.y) > 1.1) continue;
+      if (cameraPoint.z >= -.85 || screen.z > 1 || Math.abs(screen.x) > 1.04 || Math.abs(screen.y) > 1.1) continue;
       const depth = camera.isPerspectiveCamera ? -cameraPoint.z : 1;
-      const halfWidth = dialogue.sprite.scale.x * camera.projectionMatrix.elements[0] / (2 * depth);
-      const halfHeight = dialogue.sprite.scale.y * camera.projectionMatrix.elements[5] / (2 * depth);
-      positions.push({ dialogue, x: screen.x, y: screen.y, z: screen.z, halfWidth, halfHeight });
+      const projectionX = camera.projectionMatrix.elements[0];
+      const projectionY = camera.projectionMatrix.elements[5];
+      const halfWidth = MathUtils.clamp(1.4 * projectionX / depth, minWidth, maxWidth);
+      const width = halfWidth * 2 * depth / projectionX;
+      const halfHeight = width * projectionY / (8 * depth);
+      dialogue.sprite.scale.set(width, width / 4, 1);
+      const x = MathUtils.clamp(screen.x, -.96 + halfWidth, .96 - halfWidth);
+      const y = MathUtils.clamp(screen.y, lower + halfHeight, upper - halfHeight);
+      positions.push({ dialogue, x, y, z: screen.z, halfWidth, halfHeight });
     }
-    positions.sort((a, b) => a.y - b.y);
+    positions.sort((a, b) => a.z - b.z);
     const laidOut = [];
     for (const item of positions) {
       const { x, z, halfWidth, halfHeight, dialogue } = item;
-      let { y } = item;
+      const candidates = [item.y];
+      const sharesColumns = other => Math.abs(x - other.x) < halfWidth + other.halfWidth;
       for (const other of laidOut) {
+        if (!sharesColumns(other)) continue;
         const gap = halfHeight + other.halfHeight + .018;
-        if (Math.abs(x - other.x) < halfWidth + other.halfWidth && Math.abs(y - other.y) < gap) {
-          y = other.y + gap;
-        }
+        candidates.push(other.y + gap, other.y - gap);
       }
-      if (y + halfHeight > 1.03) continue;
+      candidates.sort((a, b) => Math.abs(a - item.y) - Math.abs(b - item.y));
+      const y = candidates.find(candidate => candidate + halfHeight <= upper + 1e-6 &&
+        candidate - halfHeight >= lower - 1e-6 && laidOut.every(other => !sharesColumns(other) ||
+          Math.abs(candidate - other.y) >= halfHeight + other.halfHeight + .017));
+      if (y === undefined) continue;
       laidOut.push({ ...item, y });
-      laidOut.sort((a, b) => a.y - b.y);
       world.set(x, y, z).unproject(camera);
       dialogue.sprite.position.copy(root.worldToLocal(world));
       dialogue.sprite.visible = true;

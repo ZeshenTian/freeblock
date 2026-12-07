@@ -16,9 +16,19 @@ export function createStreetTraffic(street) {
     model.group.rotation.y = sign > 0 ? 0 : Math.PI;
     return { model, sign, pos: model.group.position, speed: 3, jam: false };
   });
+  const lamps = new Set();
+  street.traverse(node => {
+    for (const material of [].concat(node.material || [])) {
+      if (/^emissive_traffic_(red|green)$/.test(material.name)) lamps.add(material);
+    }
+  });
   let clock = 0;
   function step(dt, player, pedestrians = []) {
     clock += dt;
+    const red = clock % 18 > 13;
+    for (const lamp of lamps) {
+      lamp.emissiveIntensity = (lamp.name === 'emissive_traffic_red') === red ? 2.4 : 0;
+    }
     for (const car of cars) {
       const {pos, sign} = car;
       let gap = Infinity;
@@ -40,8 +50,12 @@ export function createStreetTraffic(street) {
       for (const other of cars) {
         if (other !== car && other.sign === sign) obstacle(ahead(pos.z, other.pos.z, sign) - 3.8, other.jam);
       }
-      const crossing = (-21 + (sign > 0 ? -1.4 : 1.4) - pos.z) * sign;
-      if (clock % 18 > 13 && crossing > 0) obstacle(crossing - 2);
+      if (red) {
+        for (const center of [-21, 5]) {
+          const crossing = (center - 1.4 * sign - pos.z) * sign;
+          if (crossing > 0) obstacle(crossing - 2);
+        }
+      }
       const target = Math.max(0, Math.min(4.2, (gap - 1) * 1.8));
       const braking = target < car.speed || target < .2;
       car.speed += Math.sign(target - car.speed) * Math.min(Math.abs(target - car.speed), dt * (braking ? 8 : 2.5));

@@ -144,6 +144,7 @@ export function createTownHud({
     newsRows.forEach((row, index) => {
       const item = visibleNews[index];
       row.hidden = !item;
+      row.style.opacity = item ? String(Math.min(1, 8 - (clock - item.time))) : '';
       write(row, item ? item[lang] || item.en : '');
     });
 
