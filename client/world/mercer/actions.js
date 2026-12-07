@@ -9,6 +9,9 @@ const ACTION_TONES = {
   bank_service: [783.99, 0.15, 0.20, 'sine'],
   rob_bank: [185, 0.28, 0.36, 'sawtooth'],
   use_atm: [1046.5, 0.10, 0.18, 'square'],
+  trigger_bank_alarm: [196, 0.22, 0.25, 'triangle'],
+  reset_bank_alarm: [392, 0.15, 0.18, 'sine'],
+  toggle_jukebox: [493.88, 0.15, 0.18, 'sine'],
   order_drink: [440, 0.16, 0.20, 'sine'],
   sit_booth: [329.63, 0.14, 0.16, 'sine'],
 };

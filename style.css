@@ -1106,3 +1106,4 @@ body[data-mode="autonav"] #viewport {
 }
 #fixture-prompt { bottom: 24px; cursor: pointer; }
 #fixture-receipt { top: 72px; pointer-events: none; }
+body:has(#fixture-prompt:not([hidden])) .toast { bottom: 72px; }

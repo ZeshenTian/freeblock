@@ -1540,7 +1540,7 @@ async function main() {
   registerWorldFixture(manifest, {
     node: 'prop_street_newsstand', action: 'check_newsstand',
     label: '街角报摊（自定义）', labelEn: 'Corner Newsstand (Custom)',
-    approachPoints: [{ x: 6.4, y: 0, z: -5.5, yaw: -Math.PI / 2 }],
+    approachPoints: [{ x: 6.4, y: 0, z: 3.25, yaw: -Math.PI / 2 }],
     tone: [620, 0.14, 0.18, 'sine'],
   });
   const fixtures = manifest.interactions.map(item => ({
@@ -1643,6 +1643,7 @@ async function main() {
     const modules = [];
     if (slotLoader.baseStreetRoot) {
       modules.push({ id: 'mod_base_street', root: slotLoader.baseStreetRoot });
+      modules.push({ id: 'prop_street_newsstand', root: newsstand });
     }
     for (const st of slotLoader.getSlots()) {
       if (st.mounted && st.object) {
@@ -1708,8 +1709,10 @@ async function main() {
     }
     clearWalkNavSurface();
     const modules = collectWalkingModules();
+    const previousState = fixtureActions?.state;
     fixtureActions?.dispose();
     fixtureActions = createActions({ manifest, modules });
+    if (previousState) Object.assign(fixtureActions.state, previousState);
     walkCollider = await createWalking({ root: slotLoader.rootGroup, modules });
     walkColliderDirty = false;
     if (walkNavSurfaceVisible) {
@@ -2054,7 +2057,7 @@ async function main() {
       const action = tourStops[phase];
       const point = fixtures.find(f => f.action === action).point;
       // Start each visit at the doorway, then approach the fixture on foot.
-      const entry = [[-9.9, -12], [9.9, -2.75], [6.4, -7.5]][phase];
+      const entry = [[-9.9, -12], [9.9, -2.75], [6.4, 5.25]][phase];
       if (phaseTime < 1.5) {
         const k = phaseTime / 1.5;
         setWalkPose({ x: entry[0] + k * (point.x - entry[0]), z: entry[1] + k * (point.z - entry[1]),
@@ -6085,6 +6088,7 @@ async function main() {
     }
     atmosphere.update(dt, camera);
     if (fixtureActive()) fixtureActions.update(simTime);
+    if (walkDemoState || manualCamera) syncFixtureUI();
 
     // 0. Update A* scan sweep animation, natural human NPC pathfinding, click ripples & goal beacon pulse.
     if (appMode === 'walk' && autoNavReady) {
@@ -6321,6 +6325,7 @@ async function main() {
       renderer.setAnimationLoop(null);
       receiptAbort.abort();
       fixtureActions?.dispose();
+      fixtureActions = null;
       fixtureMarkers.dispose();
       newsstand.removeFromParent();
       disposeModelAssets(newsstand);

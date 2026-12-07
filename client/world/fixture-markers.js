@@ -54,7 +54,7 @@ export function createNewsstand() {
   texture.colorSpace = SRGBColorSpace;
   const box = new Mesh(new BoxGeometry(0.52, 1.16, 0.70),
     new MeshStandardMaterial({ color: 0x39605b, roughness: 0.62 }));
-  box.position.set(7.65, 0.58, -5.5);
+  box.position.set(7.65, 0.58, 3.25);
   const page = new Mesh(new PlaneGeometry(0.54, 0.64), new MeshBasicMaterial({ map: texture }));
   page.rotation.y = -Math.PI / 2;
   page.position.set(-0.261, 0.14, 0);
