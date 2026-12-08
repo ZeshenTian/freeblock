@@ -12,7 +12,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Three.js WebGPU](https://img.shields.io/badge/Three.js-WebGPU%20%2F%20WebGL2-black.svg)](#quick-start)
-[![Current Drop](https://img.shields.io/badge/Release-Day%206%20%C2%B7%20v0.3.6--interactions-brightgreen.svg)](#whats-new)
+[![Current Drop](https://img.shields.io/badge/Release-Day%207%20%C2%B7%20v0.3.7--driving-brightgreen.svg)](#whats-new)
 [![Live Workbench](https://img.shields.io/badge/%E2%9C%A8%20Play%20Live%20Workbench-GitHub%20Pages-0071e3.svg)](https://zeshentian.github.io/freeblock/)
 [![Watch Teaser](https://img.shields.io/badge/%E2%96%B6%20Watch%2020s%20Teaser-MP4-ff2e63.svg)](https://github.com/ZeshenTian/freeblock/releases/download/v0.1/freeblock-teaser-en.mp4)
 
@@ -23,7 +23,7 @@
 ## Quick Start
 
 > 🌐 **Try the Interactive Workbench right in your browser (no install needed):** **[https://zeshentian.github.io/freeblock/](https://zeshentian.github.io/freeblock/)**
-> Explore Day 6 proximity-triggered street interactions (14 interactive props across the bank, neon bar, 24/7 store & custom corner newsstand with reactive lights, Web Audio & event receipts), Day 5 curb-tolerant Rapier3D physics walking & one-key Ghost Mode free-fly (plus live street guide NPC & A* pathfinding), Day 3 live rain-to-snow weather & neon, Day 2 Lego street slots, and Day 1 3D asset inspector—deployed directly from `main` via GitHub Pages.
+> Explore Day 7 drivable crimson coupe (`E` board/exit, `WASD`, `Space` brake, `L` SpotLight headlights, `H` dual-tone Web Audio horn) & 6-car yielding two-way street traffic AI, Day 6 proximity-triggered street interactions (14 props & markerless Affordance Detector), Day 5 curb-tolerant Rapier3D physics walking & Ghost Mode free-fly (plus Day 4 live guide NPC & A* pathfinding), Day 3 live rain-to-snow weather & neon, Day 2 Lego street slots, and Day 1 3D asset inspector—deployed directly from `main` via GitHub Pages.
 
 ```bash
 git clone https://github.com/ZeshenTian/freeblock.git
@@ -33,7 +33,7 @@ npm run dev
 ```
 
 Then open the local URL printed in your terminal (default `localhost:4173`).
-Optional URL params: `?mode=walk` (Day 6 Walk & Interact default), `?demo=interact_tour` / `curb_walk` / `ghost_fly`, `?fixture=trigger_bank_alarm` / `toggle_jukebox` / `check_newsstand`, `?ghost=1` (boot directly in Ghost Mode), `?mode=lighting` (Day 3 weather & lighting), `?preset=winter_snow` / `neon_blaze` / `full_moon` / `sunny_day` / `overcast_day`, `?mode=slots` (Day 2 Lego slots), `?mode=inspector` (Day 1 viewer), `?backend=webgl2` to test WebGL2 fallback, `?lang=zh` for Chinese UI, `?hud=0` for clean recording view.
+Optional URL params: `?mode=walk` (Day 7 Walk, Drive & Interact default), `?drive=1` (boot straight in the driver's seat), `?drive=1&preset=neon_blaze&headlights=1` (neon night drive with headlights), `?demo=interact_tour` / `curb_walk` / `ghost_fly`, `?fixture=trigger_bank_alarm` / `toggle_jukebox` / `check_newsstand`, `?ghost=1` (boot directly in Ghost Mode), `?mode=lighting` (Day 3 weather & lighting), `?preset=winter_snow` / `neon_blaze` / `full_moon` / `sunny_day` / `overcast_day`, `?mode=slots` (Day 2 Lego slots), `?mode=inspector` (Day 1 viewer), `?backend=webgl2` to test WebGL2 fallback, `?lang=zh` for Chinese UI, `?hud=0` for clean recording view.
 
 ---
 
@@ -97,36 +97,36 @@ Optional URL params: `?mode=walk` (Day 6 Walk & Interact default), `?demo=intera
 
 ## What's New
 
-### Day 6 (`v0.3.6` · M3 Start) — NPC & Player World Interactions, Custom Fixture Registry, Markerless Affordance Detector & AI Skill
+### Day 7 (`v0.3.7` · M3) — Drivable Coupe, Yielding Two-Way Street Traffic AI, Headlights, Horn & AI Skill
 
-Branch: [`day6`](https://github.com/ZeshenTian/freeblock/tree/day6) · Details: [Day 6](docs/drops/day-06.md) · Tech Specs: [`docs/INTERACTIONS.md`](docs/INTERACTIONS.md) · [`docs/affordance-detector.md`](docs/affordance-detector.md) · AI Skill: [`skills/interactive-world-fixtures`](skills/interactive-world-fixtures/SKILL.md) · **100% MIT Code & World · Zero API Keys Needed**
+Branch: [`day7`](https://github.com/ZeshenTian/freeblock/tree/day7) · Details: [Day 7](docs/drops/day-07.md) · Tech Spec: [`docs/DRIVING.md`](docs/DRIVING.md) · AI Skill: [`skills/drivable-street-traffic`](skills/drivable-street-traffic/SKILL.md) · **100% MIT Code & World · Zero API Keys Needed**
 
 <p align="center">
-  <img src="docs/media/day6-cover-16x9.jpg" alt="FreeBlock Day 6 — NPC & Player World Interactions, Bank Alarm Strobe, Neon Jukebox & Custom Newsstand" width="100%" />
+  <img src="docs/media/day7-cover-16x9.jpg" alt="FreeBlock Day 7 — Drivable Crimson Coupe cruising wet neon Mercer Street alongside yielding two-way street traffic" width="100%" />
 </p>
 
-1. **NPCs & Players Can Truly Interact With the World (Starts Milestone 3)**
-   - **Step Up & Interact (`F`)**: Glowing mint approach rings mark interactive props across First Reserve Bank (pulsing crimson security alarm & reset, teller counter, ATM), Afterglow Neon Bar (retro Wurlitzer jukebox with pulsing neon & Web Audio jazz chords, bar counter, velvet booths), 24/7 Convenience Store (espresso bar, cold drink chiller, checkout), and Mercer Street (USPS mailbox, trash bin, and the runtime-registered `Mercer Daily` corner newsstand).
-   - **Unified Action Entry, Stateful Toggles & Receipts**: Press `F`, click the floating prompt, pick from the workbench dropdown, or launch the built-in **Interact Tour**—every trigger fires stateful lights/audio and emits deduplicated structured receipts through [`observeRoomInteractions()`](client/director/room-interactions.js).
+1. **Drive Mercer Street Yourself + 6-Car Yielding Two-Way Traffic AI**
+   - **Board & Drive (`E` / `WASD` / `Space` / `L` / `H`)**: Step up to the glowing crimson coupe and press `E` (or click **Drive Coupe (E)** / `?drive=1`) to cruise in third-person chase cam. High-speed exits (`> 1.6 m/s`) are locked until you brake, and 12 door-clearance candidates keep you from ever clipping into walls. Toggle real-time `SpotLight` headlights (`L`) and honk a procedural Web Audio dual-tone horn (`H`).
+   - **Yielding Traffic with Brake-Dive Physics**: 6 taxis, sedans, and coupes circulate both lanes, synced to live overhead red/green traffic lights (`18 s` cycle), automatically yielding to your car and pedestrians with forward nose-dive pitch (`rotation.x`) and bright brake taillights.
 
-2. **Declarative Custom Fixture Registry + Markerless 3D Seat & Affordance Detector**
-   Register custom interactive fixtures at runtime with [`client/world/mercer/actions.js`](client/world/mercer/actions.js), detect unlabeled seats and body-cleared approach anchors in any Three.js scene with [`client/world/affordance-detector.js`](client/world/affordance-detector.js) & [`client/npc/actions/seat-solver.js`](client/npc/actions/seat-solver.js), or hand [`skills/interactive-world-fixtures/SKILL.md`](skills/interactive-world-fixtures/SKILL.md) to your coding agent:
+2. **Zero-UI-Coupling Vehicle & Traffic Modules + AI Skill**
+   Drop [`client/world/mercer-vehicle.js`](client/world/mercer-vehicle.js), [`client/world/player-vehicle.js`](client/world/player-vehicle.js), and [`client/world/street-traffic.js`](client/world/street-traffic.js) into any Three.js scene, or hand [`skills/drivable-street-traffic/SKILL.md`](skills/drivable-street-traffic/SKILL.md) to your coding agent:
 
    ```js
-   import { registerWorldFixture, createActions } from './client/world/mercer/actions.js';
-   import { createAffordanceDetector } from './client/world/affordance-detector.js';
+   import { mercerVehicle } from './client/world/mercer-vehicle.js';
+   import { createPlayerVehicle } from './client/world/player-vehicle.js';
+   import { createStreetTraffic } from './client/world/street-traffic.js';
 
-   registerWorldFixture(manifest, {
-     node: 'paper_box', action: 'read_paper',
-     label: '翻阅晨报', labelEn: 'Read Morning Paper',
-     approachPoints: [{ x: 6.4, y: 0, z: -5.5 }],
-     tone: [620, 0.14, 0.18, 'sine'],
+   const traffic = createStreetTraffic(street, { onEvent: e => console.log(e.type) });
+   scene.add(traffic.root);
+   const car = createPlayerVehicle({
+     scene, model: mercerVehicle(street), start: { x: -3.6, y: -0.16, z: -1, yaw: Math.PI },
+     floorAt: (x, z) => walking.floorAt(x, z),
+     blocked: (p, r) => walking.blocks(p, r, 1.3) || traffic.isBlocked(p.x, p.z, r),
    });
-   const detector = createAffordanceDetector({ includeWorktop: true, includeLeanable: true });
-   const actions = createActions({ manifest, modules });
    ```
 
-> Looking for earlier drops ([Day 5](docs/drops/day-05.md) Rapier3D Walking & Ghost Mode, [Day 4](docs/drops/day-04.md) Auto-Nav & Guide NPC, [Day 3](docs/drops/day-03.md) 4-Axis Weather/Lighting, [Day 2](docs/drops/day-02.md) Lego Street Slots, or [Day 1](docs/drops/day-01.md) MIT `.glb` assets)? Browse every drop in the [30-Day Open-Source Roadmap](#30-day-open-source-roadmap) below.
+> Looking for earlier drops ([Day 6](docs/drops/day-06.md) Street Interactions & Affordance Detector, [Day 5](docs/drops/day-05.md) Rapier3D Walking & Ghost Mode, [Day 4](docs/drops/day-04.md) Auto-Nav & Guide NPC, [Day 3](docs/drops/day-03.md) 4-Axis Weather/Lighting, [Day 2](docs/drops/day-02.md) Lego Street Slots, or [Day 1](docs/drops/day-01.md) MIT `.glb` assets)? Browse every drop in the [30-Day Open-Source Roadmap](#30-day-open-source-roadmap) below.
 
 ---
 
@@ -153,7 +153,7 @@ Every drop lands on its own branch (`day1`, `day2`, ...) with a dedicated page, 
 | **Day 4** | ✅ Live | Zero-bake 3D floor/obstacle scanner, A* walk grid, natural guide NPC (`npc-navigator.js`), click-anywhere workbench & `auto-nav-npc-pathfinding` AI Skill | [Day 4](docs/drops/day-04.md) | [`day4`](https://github.com/ZeshenTian/freeblock/tree/day4) |
 | **Day 5** | ✅ Live | Curb-tolerant Rapier3D physics walking (`walking.js`), `three-mesh-bvh` collider proxy, one-key Ghost Mode free-fly (`ghost-mode.js`) & `physics-walk-ghost-mode` AI Skill | [Day 5](docs/drops/day-05.md) | [`day5`](https://github.com/ZeshenTian/freeblock/tree/day5) |
 | **Day 6** | ✅ Live | NPC & player world interactions (`actions.js`, `room-interactions.js`), markerless 3D affordance & seat detector (`affordance-detector.js`, `seat-solver.js`) & `interactive-world-fixtures` AI Skill | [Day 6](docs/drops/day-06.md) | [`day6`](https://github.com/ZeshenTian/freeblock/tree/day6) |
-| **Day 7** | 🔜 Coming Soon | Drivable player vehicle, two-way street traffic AI, headlights & horn | — | — |
+| **Day 7** | ✅ Live | Drivable coupe (`player-vehicle.js`, `mercer-vehicle.js`), yielding 6-car two-way street traffic AI (`street-traffic.js`), headlights, dual-tone horn & `drivable-street-traffic` AI Skill | [Day 7](docs/drops/day-07.md) | [`day7`](https://github.com/ZeshenTian/freeblock/tree/day7) |
 | **Day 8** | 🔜 Coming Soon | Coming Soon *(flexible community slot)* | — | — |
 | **Day 9** | 🔜 Coming Soon | Coming Soon *(flexible community slot)* | — | — |
 | **Day 10** | 🔜 Coming Soon | Complete walk/fly/drive/interact world foundation + first autonomous NPC | — | — |
@@ -190,4 +190,4 @@ Every drop lands on its own branch (`day1`, `day2`, ...) with a dedicated page, 
 
 ## License
 
-All original code, documentation, skills, and world `.glb` assets in Day 1 – Day 6 (`v0.3.6`) are released under the [MIT License](LICENSE); open-licensed NPC & motion-capture assets (CC0 / CC BY / CMU) are credited in [ASSETS.md](ASSETS.md). See [docs/SLOTS.md](docs/SLOTS.md), [docs/ATMOSPHERE.md](docs/ATMOSPHERE.md), [docs/AUTO-NAV.md](docs/AUTO-NAV.md), [docs/MOVEMENT.md](docs/MOVEMENT.md), [docs/INTERACTIONS.md](docs/INTERACTIONS.md), and [docs/affordance-detector.md](docs/affordance-detector.md) for full specifications.
+All original code, documentation, skills, and world `.glb` assets in Day 1 – Day 7 (`v0.3.7`) are released under the [MIT License](LICENSE); open-licensed NPC & motion-capture assets (CC0 / CC BY / CMU) are credited in [ASSETS.md](ASSETS.md). See [docs/SLOTS.md](docs/SLOTS.md), [docs/ATMOSPHERE.md](docs/ATMOSPHERE.md), [docs/AUTO-NAV.md](docs/AUTO-NAV.md), [docs/MOVEMENT.md](docs/MOVEMENT.md), [docs/INTERACTIONS.md](docs/INTERACTIONS.md), [docs/affordance-detector.md](docs/affordance-detector.md), and [docs/DRIVING.md](docs/DRIVING.md) for full specifications.

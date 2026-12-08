@@ -1,5 +1,5 @@
-// FreeBlock Day 6 (v0.3.6) — Curb-Tolerant Rapier3D Walking, Mesh BVH & Ghost Mode, Auto-Nav, 4-Axis Lighting, Street Slots & Inspector.
-// Reuses standalone zero-UI-coupling modules: walking, open-doors, collider-bvh, ghost-mode, world-scanner, walk-grid, AtmosphereController & StreetSlotLoader.
+// FreeBlock Day 7 (v0.3.7) — Drivable Coupe & Two-Way Street Traffic AI, Street Interactions, Curb-Tolerant Rapier3D Walking & Ghost Mode, Auto-Nav, 4-Axis Lighting, Street Slots & Inspector.
+// Reuses standalone zero-UI-coupling modules: mercer-vehicle, player-vehicle, street-traffic, actions, walking, open-doors, collider-bvh, ghost-mode, world-scanner, walk-grid, AtmosphereController & StreetSlotLoader.
 import {
   AgXToneMapping,
   AdditiveBlending,
@@ -67,6 +67,9 @@ import mercerManifest from '../client/world/mercer/ciw.world.json' with { type: 
 import { createActions, registerWorldFixture } from '../client/world/mercer/actions.js';
 import { createFixtureMarkers, createNewsstand } from '../client/world/fixture-markers.js';
 import { observeRoomInteractions } from '../client/director/room-interactions.js';
+import { mercerVehicle } from '../client/world/mercer-vehicle.js';
+import { createPlayerVehicle } from '../client/world/player-vehicle.js';
+import { createStreetTraffic } from '../client/world/street-traffic.js';
 import slotsManifest from '../client/world/mercer/assets/street-slots.json' with { type: 'json' };
 
 const MODULE_CATALOG = {
@@ -216,7 +219,22 @@ const I18N = {
     walk_metric_collision: 'Collision',
     walk_metric_speed: 'Speed',
     walk_sub_walk: 'Walk',
+    walk_sub_drive: 'Drive',
     walk_sub_ghost: 'Ghost',
+    drive_enter: 'Drive Coupe (E)',
+    drive_exit: 'Exit Coupe (E)',
+    drive_lights: 'Headlights (L)',
+    drive_lights_on: 'Lights On (L)',
+    drive_horn: 'Horn (H)',
+    drive_prompt_board: '[E] Drive Crimson Coupe',
+    drive_prompt_controls: 'WASD Drive · Space Brake · L Lights · H Horn · E Exit',
+    toast_drive_enter: 'Driving Crimson Coupe — WASD · Space brake · L lights · H horn · E exit',
+    toast_drive_exit: 'Exited coupe — back on foot',
+    toast_drive_speed: 'Brake before getting out',
+    toast_drive_door: 'No room by the doors',
+    toast_drive_lights_on: 'Headlights ON',
+    toast_drive_lights_off: 'Headlights OFF',
+    toast_drive_horn: 'Honk! Dual-tone horn sounded',
     walk_col_clear: 'Clear',
     walk_col_blocked: 'Wall Blocked',
     walk_col_noclip: 'No-Clip',
@@ -363,7 +381,22 @@ const I18N = {
     walk_metric_collision: '碰撞状态',
     walk_metric_speed: '当前速度',
     walk_sub_walk: '物理行走',
+    walk_sub_drive: '驾驶跑车',
     walk_sub_ghost: '幽灵穿墙',
+    drive_enter: '上车驾驶 (E)',
+    drive_exit: '下车步行 (E)',
+    drive_lights: '车灯 (L)',
+    drive_lights_on: '大灯已开 (L)',
+    drive_horn: '鸣笛 (H)',
+    drive_prompt_board: '[E] 驾驶红跑车',
+    drive_prompt_controls: 'WASD 驾驶 · Space 刹车 · L 大灯 · H 鸣笛 · E 下车',
+    toast_drive_enter: '已上车 — WASD 驾驶 · Space 刹车 · L 车灯 · H 鸣笛 · E 下车',
+    toast_drive_exit: '已下车，切回物理步行',
+    toast_drive_speed: '请先踩刹车再下车',
+    toast_drive_door: '车门旁没有安全空位',
+    toast_drive_lights_on: '已开启跑车大灯',
+    toast_drive_lights_off: '已关闭跑车大灯',
+    toast_drive_horn: '滴滴！双音喇叭已鸣响',
     walk_col_clear: '畅通',
     walk_col_blocked: '墙体拦截',
     walk_col_noclip: '穿墙自由飞',
@@ -808,6 +841,11 @@ async function main() {
   const walkStatFloor = document.getElementById('walk-stat-floor');
   const walkStatCollision = document.getElementById('walk-stat-collision');
   const walkStatSpeed = document.getElementById('walk-stat-speed');
+  const btnToggleDrive = document.getElementById('btn-toggle-drive');
+  const walkDriveActionsEl = document.getElementById('walk-drive-actions');
+  const btnCarLights = document.getElementById('btn-car-lights');
+  const btnCarHorn = document.getElementById('btn-car-horn');
+  const carPrompt = document.getElementById('car-prompt');
   const btnToggleGhost = document.getElementById('btn-toggle-ghost');
   const walkGhostTiersEl = document.getElementById('walk-ghost-tiers');
   const toggleWalkNavSurfaceBtn = document.getElementById('toggle-walk-nav-surface');
@@ -849,13 +887,15 @@ async function main() {
 
   let currentLang = params.get('lang') === 'zh' ? 'zh' : 'en';
   const requestedMode = params.get('mode');
+  const requestedDrive = params.get('drive') === '1';
+  const requestedHeadlights = params.get('headlights') === '1';
   const hasLightingParam =
     params.has('preset') || params.has('axis') || params.has('weather') || params.has('lights');
   let appMode = requestedMode === 'inspector' || (!requestedMode && params.has('module'))
     ? 'inspector'
     : requestedMode === 'slots'
       ? 'slots'
-      : requestedMode === 'lighting' || (!requestedMode && hasLightingParam)
+      : requestedMode === 'lighting' || (!requestedMode && !requestedDrive && hasLightingParam)
         ? 'lighting'
         : 'walk';
   const requestedRoute = params.get('route');
@@ -1561,7 +1601,128 @@ async function main() {
   let receiptUntil = 0;
   let fixtureActions;
   let selectLanguage;
-  const fixtureActive = () => appMode === 'walk' && !!fixtureActions && !ghostController.enabled;
+  const VEHICLE_DEFAULT_POSE = { x: -3.6, y: -0.16, z: -1.0, yaw: Math.PI };
+  const vehicleGroup = new Group();
+  vehicleGroup.name = 'day7_vehicles_and_traffic';
+  vehicleGroup.visible = false;
+  vehicleGroup.userData.__ignoreStats = true;
+  vehicleGroup.userData.ciwNavigationExcluded = true;
+  scene.add(vehicleGroup);
+  let playerVehicle = null;
+  let streetTraffic = null;
+  const vehicleEvents = [];
+
+  function pushVehicleEvent(event) {
+    if (!event) return;
+    vehicleEvents.push({ ...event, time: Number(simTime.toFixed(2)) });
+    if (vehicleEvents.length > 40) vehicleEvents.shift();
+  }
+
+  function getVehicleResidents() {
+    if (autoNavReady && autoNavBot?.root?.visible) {
+      return [{ id: 'alex', position: autoNavBot.root.position, radius: 0.34 }];
+    }
+    return [];
+  }
+
+  function ensureVehiclesAndTraffic() {
+    if (playerVehicle && streetTraffic) return;
+    const street = slotLoader.baseStreetRoot;
+    if (!street || !walkCollider) return;
+    streetTraffic = createStreetTraffic(street, { onEvent: pushVehicleEvent });
+    vehicleGroup.add(streetTraffic.root);
+    playerVehicle = createPlayerVehicle({
+      scene: vehicleGroup,
+      model: mercerVehicle(street),
+      start: VEHICLE_DEFAULT_POSE,
+      floorAt: (x, z) => walkCollider.floorAt(x, z),
+      blocked: (p, r) => walkCollider.blocks(p, r, 1.3) || streetTraffic.isBlocked(p.x, p.z, r),
+      isDrivable: (p, r) => Math.abs(p.x) + r <= 5.75 && p.z >= -34 && p.z <= 9,
+      getResidents: getVehicleResidents,
+      emit: pushVehicleEvent,
+    });
+  }
+
+  function followCar() {
+    if (!playerVehicle) return;
+    if (Math.abs(camera.fov - 48) > 0.05) {
+      camera.fov = 48;
+      camera.updateProjectionMatrix();
+    }
+    const { position: p, yaw } = playerVehicle;
+    const dx = Math.sin(yaw);
+    const dz = Math.cos(yaw);
+    camera.position.set(p.x - dx * 4.5, p.y + 2.45, p.z - dz * 4.5);
+    camera.lookAt(p.x + dx * 3, p.y + 0.85, p.z + dz * 3);
+  }
+
+  function boardOrExitCar({ forceBoard = false, showFeedback = true } = {}) {
+    if (appMode !== 'walk' || !playerVehicle) return { handled: false };
+    stopWalkDemo();
+    if (ghostController.enabled) {
+      ghostController.setEnabled(false, { syncFromCamera: false });
+    }
+    if (!playerVehicle.driving && forceBoard && !playerVehicle.canBoard(walkPose)) {
+      walkPose.x = playerVehicle.position.x;
+      walkPose.y = playerVehicle.position.y;
+      walkPose.z = playerVehicle.position.z;
+    }
+    const result = playerVehicle.toggle(walkPose);
+    if (!result.handled) return result;
+    if (playerVehicle.driving) {
+      manualCamera = false;
+      walkPointerDragging = false;
+      followCar();
+      if (showFeedback) showToast(t('toast_drive_enter'));
+    } else if (result.position) {
+      setWalkPose({ ...result.position, yaw: playerVehicle.yaw + Math.PI, pitch: 0 });
+      if (showFeedback) showToast(t('toast_drive_exit'));
+    } else if (result.blockedReason && showFeedback) {
+      showToast(t(result.blockedReason === 'speed' ? 'toast_drive_speed' : 'toast_drive_door'));
+    }
+    syncWalkUI();
+    return result;
+  }
+
+  function toggleCarHeadlights({ showFeedback = true } = {}) {
+    if (appMode !== 'walk' || !playerVehicle?.driving) return false;
+    const on = playerVehicle.toggleLights();
+    syncWalkUI();
+    if (showFeedback) showToast(t(on ? 'toast_drive_lights_on' : 'toast_drive_lights_off'));
+    return on;
+  }
+
+  function honkCarHorn({ showFeedback = true } = {}) {
+    if (appMode !== 'walk' || !playerVehicle?.driving) return false;
+    const ok = playerVehicle.honk();
+    if (ok && showFeedback) showToast(t('toast_drive_horn'));
+    return ok;
+  }
+
+  function getVehicleState() {
+    const traffic = streetTraffic?.stats();
+    return {
+      ready: Boolean(playerVehicle && streetTraffic),
+      driving: Boolean(playerVehicle?.driving),
+      canBoard: Boolean(playerVehicle?.canBoard(walkPose)),
+      speed: Number((playerVehicle?.speed || 0).toFixed(3)),
+      lights: Boolean(playerVehicle?.lights),
+      yaw: playerVehicle ? Number(playerVehicle.yaw.toFixed(3)) : 0,
+      position: playerVehicle
+        ? {
+            x: Number(playerVehicle.position.x.toFixed(3)),
+            y: Number(playerVehicle.position.y.toFixed(3)),
+            z: Number(playerVehicle.position.z.toFixed(3)),
+          }
+        : null,
+      trafficCount: traffic?.cars?.length || 0,
+      trafficBlocked: traffic?.blocked || 0,
+      traffic: traffic?.cars || [],
+      events: vehicleEvents.slice(),
+    };
+  }
+
+  const fixtureActive = () => appMode === 'walk' && !!fixtureActions && !ghostController.enabled && !playerVehicle?.driving;
   const rooms = {
     interact(position, action) {
       if (!fixtureActive()) return false;
@@ -1732,6 +1893,7 @@ async function main() {
     const y = walkCollider.floorAt(x, z);
     if (!Number.isFinite(y)) return null;
     if (walkCollider.blocks({ x, y, z }, WALK_RADIUS, WALK_HEIGHT)) return null;
+    if (appMode === 'walk' && streetTraffic?.isBlocked(x, z, WALK_RADIUS)) return null;
     return { x, y, z };
   }
 
@@ -1797,6 +1959,11 @@ async function main() {
 
   function resetWalkSpawn({ showFeedback = false } = {}) {
     stopWalkDemo();
+    if (playerVehicle) {
+      playerVehicle.forceExit();
+      playerVehicle.setPose(VEHICLE_DEFAULT_POSE, VEHICLE_DEFAULT_POSE.yaw);
+    }
+    streetTraffic?.reset();
     if (ghostController.enabled) {
       ghostController.setEnabled(false, { syncFromCamera: false });
     }
@@ -1838,7 +2005,15 @@ async function main() {
       stopWalkDemo();
     },
     onToggle(enabled) {
-      if (enabled) fixtureActions?.setActive(false);
+      if (enabled) {
+        fixtureActions?.setActive(false);
+        if (playerVehicle?.driving) {
+          playerVehicle.forceExit();
+          camera.position.set(playerVehicle.position.x, playerVehicle.position.y + WALK_EYE_HEIGHT, playerVehicle.position.z);
+          walkPose.yaw = playerVehicle.yaw + Math.PI;
+          walkPose.pitch = 0;
+        }
+      }
       if (enabled) {
         ghostController.setPose(camera.position, walkPose.yaw, walkPose.pitch);
         walkTelemetry.blocked = false;
@@ -2001,6 +2176,9 @@ async function main() {
   }
 
   function startWalkDemo(kind, { showFeedback = false } = {}) {
+    if (playerVehicle?.driving) {
+      playerVehicle.forceExit();
+    }
     if (kind === 'interact_tour' && appMode === 'walk') {
       manualCamera = false;
       ghostController.setEnabled(false);
@@ -2182,11 +2360,33 @@ async function main() {
     syncFixtureUI();
     const isWalk = appMode === 'walk';
     const isGhost = ghostController.enabled;
+    const isDriving = Boolean(isWalk && playerVehicle?.driving);
+    const canBoardCar = Boolean(isWalk && !isGhost && !isDriving && playerVehicle?.canBoard(walkPose));
+    const lightsOn = Boolean(playerVehicle?.lights);
     const gs = ghostController.getState();
 
     walkOverlayGroup.visible = isWalk && walkNavSurfaceVisible;
     if (walkModeBadge) {
-      walkModeBadge.textContent = isGhost ? t('walk_sub_ghost') : t('walk_sub_walk');
+      walkModeBadge.textContent = isDriving ? t('walk_sub_drive') : isGhost ? t('walk_sub_ghost') : t('walk_sub_walk');
+    }
+    if (btnToggleDrive) {
+      btnToggleDrive.setAttribute('aria-pressed', String(isDriving));
+      btnToggleDrive.textContent = isDriving ? t('drive_exit') : t('drive_enter');
+    }
+    if (walkDriveActionsEl) {
+      walkDriveActionsEl.hidden = !isDriving;
+    }
+    if (btnCarLights) {
+      btnCarLights.setAttribute('aria-pressed', String(lightsOn));
+      btnCarLights.textContent = lightsOn ? t('drive_lights_on') : t('drive_lights');
+    }
+    if (carPrompt) {
+      const showPrompt = isWalk && !isGhost && (isDriving || (canBoardCar && !nearestFixture()));
+      carPrompt.hidden = !showPrompt;
+      carPrompt.dataset.driving = isDriving ? '1' : '0';
+      if (showPrompt) {
+        carPrompt.textContent = isDriving ? t('drive_prompt_controls') : t('drive_prompt_board');
+      }
     }
     if (btnToggleGhost) {
       btnToggleGhost.setAttribute('aria-pressed', String(isGhost));
@@ -2194,7 +2394,7 @@ async function main() {
       if (lbl) lbl.textContent = isGhost ? t('walk_exit_ghost') : t('walk_enter_ghost');
     }
     if (walkStatMode) {
-      walkStatMode.textContent = isGhost ? t('walk_sub_ghost') : t('walk_sub_walk');
+      walkStatMode.textContent = isDriving ? t('walk_sub_drive') : isGhost ? t('walk_sub_ghost') : t('walk_sub_walk');
     }
     if (walkStatFloor) {
       const cleanFloor = Math.abs(walkTelemetry.floorY) < 0.005 ? 0 : walkTelemetry.floorY;
@@ -2724,7 +2924,7 @@ async function main() {
       sun.intensity = 0.42;
       atmosphere.setInteriorBlend({ envScale: 0.18, hemiScale: 0.22, exposureOffset: -0.46 });
     } else {
-      atmosphere.setParams({});
+      atmosphere.setParams({ preset: atmosphere.state.preset });
       updateInteriorExposure();
     }
   }
@@ -3064,7 +3264,7 @@ async function main() {
   }
 
   function handleWalkCanvasClick(e) {
-    if (appMode !== 'walk' || !autoNavBot?.loaded || !navBotGroup.visible) return false;
+    if (appMode !== 'walk' || playerVehicle?.driving || !autoNavBot?.loaded || !navBotGroup.visible) return false;
     const rect = canvas.getBoundingClientRect();
     const ndc = new Vector2(
       ((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1,
@@ -5508,12 +5708,14 @@ async function main() {
     if (toastEl) toastEl.hidden = true;
     document.activeElement?.blur?.();
 
-    // Cleanly exit Walk & Ghost state when leaving Walk mode so keys, ghost flight & overlays never leak.
+    // Cleanly exit Walk, Driving & Ghost state when leaving Walk mode so keys, car, ghost flight & overlays never leak.
     if (prevMode === 'walk' && appMode !== 'walk') {
       fixtureActions?.setActive(false);
       walkExitingMode = true;
       stopWalkDemo();
       hideNpcPrompt();
+      playerVehicle?.forceExit();
+      vehicleGroup.visible = false;
       ghostController.setEnabled(false, { syncFromCamera: false });
       ghostController.clearInput();
       walkPointerDragging = false;
@@ -5542,6 +5744,8 @@ async function main() {
       slotLoader.rootGroup.visible = true;
       await initSlotsWorld({ startEmpty });
       await ensureWalkCollider();
+      ensureVehiclesAndTraffic();
+      vehicleGroup.visible = true;
       // Silently build A* walk grid & place Alex on the sunlit sidewalk so clicking him guides you immediately.
       if (!autoNavReady || autoNavDirty) {
         await scanAndBuildAutoNav({ animateScan: false, showFeedback: false, silent: true });
@@ -5656,6 +5860,20 @@ async function main() {
   });
   document.getElementById('walk-reset-btn')?.addEventListener('click', () => {
     resetWalkSpawn({ showFeedback: true });
+  });
+  btnToggleDrive?.addEventListener('click', () => {
+    if (appMode !== 'walk') return;
+    boardOrExitCar({ forceBoard: true, showFeedback: true });
+  });
+  btnCarLights?.addEventListener('click', () => {
+    toggleCarHeadlights({ showFeedback: true });
+  });
+  btnCarHorn?.addEventListener('click', () => {
+    honkCarHorn({ showFeedback: true });
+  });
+  carPrompt?.addEventListener('click', () => {
+    if (appMode !== 'walk' || playerVehicle?.driving) return;
+    boardOrExitCar({ forceBoard: false, showFeedback: true });
   });
   btnToggleGhost?.addEventListener('click', () => {
     if (appMode !== 'walk') return;
@@ -5982,7 +6200,7 @@ async function main() {
       } else {
         walkClickOrigin = null;
       }
-      if (!ghostController.enabled && e.button === 0) {
+      if (!ghostController.enabled && !playerVehicle?.driving && e.button === 0) {
         stopWalkDemo();
         walkPointerDragging = true;
         walkLastPointer = { x: e.clientX, y: e.clientY };
@@ -6082,6 +6300,14 @@ async function main() {
     const tag = e.target?.tagName || '';
     if (e.target?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tag)) return;
     if (e.code === 'KeyF' && !e.repeat && fixtureActive()) triggerFixture(nearestFixture()?.action);
+    if (appMode === 'walk' && !ghostController.enabled && !e.repeat) {
+      if (e.code === 'KeyE') boardOrExitCar({ forceBoard: false, showFeedback: true });
+      if (e.code === 'KeyL' && playerVehicle?.driving) toggleCarHeadlights({ showFeedback: true });
+      if (e.code === 'KeyH' && playerVehicle?.driving) honkCarHorn({ showFeedback: true });
+    }
+    if (appMode === 'walk' && playerVehicle?.driving && e.code === 'Space') {
+      e.preventDefault();
+    }
     keys.add(e.code);
     if (
       appMode === 'walk' &&
@@ -6279,10 +6505,39 @@ async function main() {
       }
     }
 
-    // 2. Camera controls / smooth slot focus tween / Day 5 Walk & Ghost / free roam.
+    // 2. Camera controls / smooth slot focus tween / Day 5–7 Walk, Drive & Ghost / free roam.
+    if (appMode === 'walk' && playerVehicle && streetTraffic) {
+      const driveActive = playerVehicle.driving && !manualCamera && !walkDemoState;
+      const throttle = driveActive
+        ? ((keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0))
+        : 0;
+      const steer = driveActive
+        ? -((keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0))
+        : 0;
+      const brake = driveActive && keys.has('Space');
+      playerVehicle.tick(dt, {
+        throttle,
+        steer,
+        brake,
+        locked: !playerVehicle.driving || Boolean(walkDemoState),
+        playerPosition: walkPose,
+      });
+      const pedestrians = [];
+      if (!playerVehicle.driving && !ghostController.enabled) pedestrians.push(walkPose);
+      if (autoNavReady && autoNavBot?.root?.visible) pedestrians.push(autoNavBot.root.position);
+      streetTraffic.step(dt, playerVehicle.dynamicEntity(), pedestrians);
+    }
+
     if (appMode === 'walk' && !manualCamera) {
       if (walkDemoState) {
         tickWalkDemo(dt);
+      } else if (playerVehicle?.driving) {
+        followCar();
+        walkTelemetry.speed = Math.abs(playerVehicle.speed);
+        walkTelemetry.floorY = playerVehicle.position.y;
+        walkTelemetry.blocked = false;
+        walkTelemetry.status = 'clear';
+        syncWalkUI();
       } else if (ghostController.enabled) {
         const moved = ghostController.step(dt);
         const gs = ghostController.getState();
@@ -6347,6 +6602,9 @@ async function main() {
     if (params.has('fixture')) teleportToFixture(params.get('fixture'));
     if (requestedWalkDemo === 'interact_tour' || requestedWalkDemo === 'curb_walk' || requestedWalkDemo === 'ghost_fly') {
       startWalkDemo(requestedWalkDemo, { showFeedback: false });
+    } else if (requestedDrive) {
+      boardOrExitCar({ forceBoard: true, showFeedback: false });
+      if (requestedHeadlights) toggleCarHeadlights({ showFeedback: false });
     } else if (requestedGhost) {
       ghostController.setEnabled(true);
     }
@@ -6354,8 +6612,8 @@ async function main() {
 
   // Backwards-compatible Day 1 debug handle.
   window.__freeblock = {
-    version: '0.3.6',
-    stage: 'day06',
+    version: '0.3.7',
+    stage: 'day07',
     ready: true,
     backend,
     selectModule: async modId => {
@@ -6399,6 +6657,11 @@ async function main() {
       receiptAbort.abort();
       fixtureActions?.dispose();
       fixtureActions = null;
+      playerVehicle?.dispose();
+      playerVehicle = null;
+      streetTraffic?.dispose();
+      streetTraffic = null;
+      vehicleGroup.removeFromParent();
       fixtureMarkers.dispose();
       newsstand.removeFromParent();
       disposeModelAssets(newsstand);
@@ -6491,12 +6754,45 @@ async function main() {
     getShareUrl: () => buildShareableLookUrl(),
   };
 
-  // Day 2–5 structured debug & automation handle.
+  // Day 2–7 structured debug & automation handle.
   window.__freeblockDebug = {
-    version: '0.3.6',
+    version: '0.3.7',
     backend,
     loader: slotLoader,
     atmosphere: window.__freeblockAtmosphere,
+    vehicle: {
+      getState: getVehicleState,
+      board: () => boardOrExitCar({ forceBoard: true, showFeedback: false }),
+      exit: () => (playerVehicle?.driving ? boardOrExitCar({ forceBoard: false, showFeedback: false }) : { handled: false }),
+      toggle: () => boardOrExitCar({ forceBoard: false, showFeedback: false }),
+      toggleLights: () => toggleCarHeadlights({ showFeedback: false }),
+      honk: () => honkCarHorn({ showFeedback: false }),
+      stepDrive({ dt = 1 / 30, throttle = 0, steer = 0, brake = false } = {}) {
+        if (appMode !== 'walk' || !playerVehicle || !streetTraffic) return getVehicleState();
+        const duration = Math.min(30, Math.max(0, Number(dt) || 0));
+        const steps = Math.max(1, Math.ceil(duration * 30));
+        const stepDt = duration / steps;
+        for (let i = 0; i < steps; i++) {
+          playerVehicle.tick(stepDt, { throttle, steer, brake, locked: !playerVehicle.driving, playerPosition: walkPose });
+          const pedestrians = [];
+          if (!playerVehicle.driving && !ghostController.enabled) pedestrians.push(walkPose);
+          if (autoNavReady && autoNavBot?.root?.visible) pedestrians.push(autoNavBot.root.position);
+          streetTraffic.step(stepDt, playerVehicle.dynamicEntity(), pedestrians);
+        }
+        if (playerVehicle.driving && !manualCamera) followCar();
+        syncWalkUI();
+        return getVehicleState();
+      },
+      reset() {
+        if (playerVehicle) {
+          playerVehicle.forceExit();
+          playerVehicle.setPose(VEHICLE_DEFAULT_POSE, VEHICLE_DEFAULT_POSE.yaw);
+        }
+        streetTraffic?.reset();
+        syncWalkUI();
+        return getVehicleState();
+      },
+    },
     listFixtures: () => structuredClone(fixtures),
     teleportToFixture, triggerFixture, getNearestFixture: nearestFixture,
     getInteractionReceipts: () => structuredClone(receiptHistory),
@@ -6746,4 +7042,4 @@ async function main() {
   });
 }
 
-main().catch(err => console.error('[FreeBlock Day 6] Init failed:', err));
+main().catch(err => console.error('[FreeBlock Day 7] Init failed:', err));
