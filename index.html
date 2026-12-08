@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>FreeBlock — Walk &amp; Play Physics, Auto-Nav, Real-Time Lighting, Street Slots &amp; 3D Inspector</title>
+  <title>FreeBlock — Drivable Coupe &amp; Live Traffic, Walk &amp; Play Physics, Real-Time Lighting, Street Slots &amp; 3D Inspector</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
@@ -100,6 +100,12 @@
       <span id="walk-stat-mode" class="sr-only">Walk</span>
     </div>
 
+    <button id="btn-toggle-drive" type="button" class="primary-btn" aria-pressed="false" data-i18n="drive_enter">Drive Coupe (E)</button>
+    <div id="walk-drive-actions" class="walk-tour-row" role="group" aria-label="Vehicle Controls" hidden>
+      <button id="btn-car-lights" type="button" class="soft-btn" aria-pressed="false" data-i18n="drive_lights">Headlights (L)</button>
+      <button id="btn-car-horn" type="button" class="soft-btn" data-i18n="drive_horn">Horn (H)</button>
+    </div>
+
     <label for="fixture-select" data-i18n="fixtures">Street interactions (14)</label>
     <select id="fixture-select"></select>
     <button id="fixture-go" type="button" class="primary-btn" data-i18n="fixture_go">Visit &amp; interact</button>
@@ -123,6 +129,7 @@
     <button class="soft-btn" data-walk-demo="interact_tour" data-i18n="interact_tour">Interact Tour</button>
   </aside>
   <button id="fixture-prompt" class="fixture-pill" data-hud hidden></button>
+  <button id="car-prompt" class="fixture-pill" data-hud hidden></button>
   <output id="fixture-receipt" class="fixture-pill" data-hud hidden></output>
 
   <!-- Day 4: Minimal Right Auto-Nav Scanner & A* Pathfinding Workbench -->

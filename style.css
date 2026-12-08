@@ -328,6 +328,12 @@ progress::-webkit-progress-value {
   background: var(--accent-hover);
 }
 
+.primary-btn:disabled,
+#fixture-select:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .quick-actions-row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1041,8 +1047,20 @@ body[data-mode="autonav"] #viewport {
   display: none;
 }
 
-#walk-ghost-tiers[hidden] {
+#walk-ghost-tiers[hidden],
+#walk-drive-actions[hidden] {
   display: none;
+}
+
+#btn-toggle-drive[aria-pressed="true"],
+#btn-car-lights[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+#btn-toggle-drive[aria-pressed="true"]:hover,
+#btn-car-lights[aria-pressed="true"]:hover {
+  background: var(--accent-hover);
 }
 
 #walk-stat-collision[data-state="blocked"] {
@@ -1104,6 +1122,9 @@ body[data-mode="autonav"] #viewport {
   color: var(--ink);
   background: var(--surface-solid);
 }
-#fixture-prompt { bottom: 24px; cursor: pointer; }
+#fixture-prompt,
+#car-prompt { bottom: 24px; cursor: pointer; }
+#car-prompt[data-driving="1"] { cursor: default; }
 #fixture-receipt { top: 72px; pointer-events: none; }
-body:has(#fixture-prompt:not([hidden])) .toast { bottom: 72px; }
+body:has(#fixture-prompt:not([hidden])) .toast,
+body:has(#car-prompt:not([hidden])) .toast { bottom: 72px; }
