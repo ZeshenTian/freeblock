@@ -1,7 +1,7 @@
 {
   "name": "freeblock",
-  "version": "0.3.7",
-  "description": "FreeBlock v0.3.7 — Drivable Coupe & Two-Way Street Traffic AI, Interactive Street Fixtures, Curb-Tolerant Rapier3D Walking & Ghost Mode, Auto-Nav A* Scanner, 4-Axis Weather & Modular Street Slots",
+  "version": "0.3.8",
+  "description": "FreeBlock v0.3.8 — Street Coffee Heist Chaos, 45-Deg God View & Tabloid Recap, Drivable Coupe & Traffic AI, Interactive Fixtures, Rapier3D Walking & 4-Axis Weather",
   "type": "module",
   "license": "MIT",
   "engines": {
