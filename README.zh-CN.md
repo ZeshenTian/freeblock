@@ -12,7 +12,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Three.js WebGPU](https://img.shields.io/badge/Three.js-WebGPU%20%2F%20WebGL2-black.svg)](#快速运行)
-[![当前进度](https://img.shields.io/badge/Release-Day%207%20%C2%B7%20v0.3.7--driving-brightgreen.svg)](#最新更新)
+[![当前进度](https://img.shields.io/badge/Release-Day%208%20%C2%B7%20v0.3.8--coffee--heist-brightgreen.svg)](#最新更新)
 [![在线试玩工作台](https://img.shields.io/badge/%E2%9C%A8%20%E5%9C%A8%E7%BA%BF%E8%AF%95%E7%8E%A9%E5%B7%A5%E4%BD%9C%E5%8F%B0-GitHub%20Pages-0071e3.svg)](https://zeshentian.github.io/freeblock/)
 [![观看 20 秒预告片](https://img.shields.io/badge/%E2%96%B6%20%E8%A7%82%E7%9C%8B%2020%E7%A7%92%E9%A2%84%E5%91%8A%E7%89%87-MP4-ff2e63.svg)](https://github.com/ZeshenTian/freeblock/releases/download/v0.1/freeblock-teaser-zh.mp4)
 
@@ -23,7 +23,7 @@
 ## 快速运行
 
 > 🌐 **免安装直接在线试玩工作台**：**[https://zeshentian.github.io/freeblock/](https://zeshentian.github.io/freeblock/)**
-> 打开浏览器就能直接体验 Day 7 可驾驶深红跑车（`E` 安全上下车、`WASD`、`Space` 刹车、`L` SpotLight 大灯、`H` Web Audio 双音喇叭）与 6 车双向实时让行车流 AI、Day 6 街区 14 处靠近互动物件与无标记座椅检测器、Day 5 防卡脚物理行走与一键幽灵自由飞（含 Day 4 写实向导 NPC 与 A* 寻路）、Day 3 雨转雪光影、Day 2 乐高槽位与 Day 1 3D 资产检视（由 GitHub Pages 自动部署，默认英文，可随时一键切中文）。
+> 打开浏览器就能直接体验 Day 8 抢咖啡街头大乱斗（`1` 抢/截胡、`2` 推搡拱火、`3` 惊吓乱窜、`V` 45° 上帝视角、10 位市民群演、30 秒冲榜、街头头条小报与零素材 Web Audio 音效）、Day 7 可驾驶深红跑车与 6 车双向实时让行车流 AI、Day 6 街区 14 处靠近互动物件与无标记座椅检测器、Day 5 防卡脚物理行走与一键幽灵自由飞（含 Day 4 写实向导 NPC 与 A* 寻路）、Day 3 雨转雪光影、Day 2 乐高槽位与 Day 1 3D 资产检视（由 GitHub Pages 自动部署，默认英文，可随时一键切中文）。
 
 ```bash
 git clone https://github.com/ZeshenTian/freeblock.git
@@ -33,7 +33,7 @@ npm run dev
 ```
 
 启动后打开终端里显示的本地地址即可体验（默认端口 `4173`）。
-可选 URL 参数：`?mode=walk`（Day 7 默认步行、驾驶与互动工作台）、`?drive=1`（直接坐进驾驶座开局）、`?drive=1&preset=neon_blaze&headlights=1`（霓虹夜景开大灯驾驶）、`?demo=interact_tour` / `curb_walk` / `ghost_fly`、`?fixture=trigger_bank_alarm` / `toggle_jukebox` / `check_newsstand`、`?ghost=1`（直接幽灵模式开局）、`?mode=lighting`（Day 3 雨雪光影）、`?preset=winter_snow` / `neon_blaze` / `full_moon` / `sunny_day` / `overcast_day`、`?mode=slots`（Day 2 乐高槽位）、`?mode=inspector`（Day 1 资产检视）、`?backend=webgl2` 强制体验 WebGL2 回退、`?lang=zh` 切换中文界面、`?hud=0` 隐藏界面用于录屏。
+可选 URL 参数：`?mode=play`（Day 8 默认抢咖啡大乱斗与 45° 上帝视角）、`?mode=walk`（Day 7 步行、驾驶与互动工作台）、`?drive=1`（直接坐进驾驶座开局）、`?drive=1&preset=neon_blaze&headlights=1`（霓虹夜景开大灯驾驶）、`?demo=interact_tour` / `curb_walk` / `ghost_fly`、`?fixture=trigger_bank_alarm` / `toggle_jukebox` / `check_newsstand`、`?ghost=1`（直接幽灵模式开局）、`?mode=lighting`（Day 3 雨雪光影）、`?preset=winter_snow` / `neon_blaze` / `full_moon` / `sunny_day` / `overcast_day`、`?mode=slots`（Day 2 乐高槽位）、`?mode=inspector`（Day 1 资产检视）、`?backend=webgl2` 强制体验 WebGL2 回退、`?lang=zh` 切换中文界面、`?hud=0` 隐藏界面用于录屏。
 
 ---
 
@@ -97,36 +97,36 @@ npm run dev
 
 ## 最新更新
 
-### Day 7（`v0.3.7` · M3）— 可驾驶跑车、双向实时让行车流 AI、动态车灯、双音鸣笛与 AI Skill
+### Day 8（`v0.3.8` · M3）— 抢咖啡街头大乱斗、45° 上帝视角、头条小报结算与 AI Skill
 
-对应分支：[`day7`](https://github.com/ZeshenTian/freeblock/tree/day7) · 详情：[Day 7](docs/drops/day-07.zh-CN.md) · 技术规范：[`docs/DRIVING.md`](docs/DRIVING.md) · AI Skill：[`skills/drivable-street-traffic`](skills/drivable-street-traffic/SKILL.md) · **100% MIT 代码与街区 · 无需任何 API Key**
+对应分支：[`day8`](https://github.com/ZeshenTian/freeblock/tree/day8) · 详情：[Day 8](docs/drops/day-08.zh-CN.md) · 技术规范：[`docs/COFFEE-HEIST.md`](docs/COFFEE-HEIST.md) · AI Skill：[`skills/street-chaos-director`](skills/street-chaos-director/SKILL.md) · **100% MIT 代码与街区 · 无需任何 API Key**
 
 <p align="center">
-  <img src="docs/media/day7-cover-16x9.jpg" alt="FreeBlock Day 7 — 驾驶深红跑车在霓虹湿街与双向实时让行车流并行" width="100%" />
+  <img src="docs/media/day8-cover-16x9.jpg" alt="FreeBlock Day 8 — Mercer 街头抢咖啡接力追逐、出租车急刹与市民实时吐槽气泡" width="100%" />
 </p>
 
-1. **在 Mercer 主街亲手开车 + 6 车双向实时让行车流 AI**
-   - **安全上下车与真实驾驶反馈（`E` / `WASD` / `Space` / `L` / `H`）**：走近发光深红跑车按 `E`（或点侧栏 **上车驾驶 (E)** / `?drive=1`）即可第三人称追尾驾驶；高速状态（`> 1.6 m/s`）禁跳车、停车下车自动按 12 方向安全防卡墙选点；按 `L` 开实时 `SpotLight` 大灯，按 `H` 触发纯 Web Audio 合成双音喇叭。
-   - **会看红绿灯、懂礼让的双向车流**：6 辆出租车/轿车/跑车沿双向车道循环，与主街红绿灯周期实时联动；遇到玩家车辆、步行玩家或向导 NPC 挡道会自动急刹、车身前倾点头（`rotation.x`）并点亮高亮刹车尾灯。
+1. **逗猫棒式三招点选搞事 + 45° 上帝视角与街头头条小报**
+   - **直接点市民引发连锁大乱斗（`1 抢/截胡` · `2 推搡拱火` · `3 惊吓乱窜`）**：选招直接点击街上任意一位市民，瞬间触发 10 位市民连环抢夺热拿铁的街头追逐、推搡吵架或抱头鼠窜，冲上斑马线逼停双向出租车急刹点头，全程配纯代码 Web Audio 音效。
+   - **一键 45° 上帝视角（`V`）与双语头条小报**：按 `V` 拉高至 45° 上帝视角俯瞰整条街（`WASD` 平移），随时可切回地面按 `E` 上车参与混乱，或开启 **30 秒冲榜** 生成中英双语《Mercer 街区头条画报》。
 
-2. **零 UI 耦合独立驾驶与车流模块 + AI Skill**
-   直接复用 [`client/world/mercer-vehicle.js`](client/world/mercer-vehicle.js)、[`client/world/player-vehicle.js`](client/world/player-vehicle.js) 与 [`client/world/street-traffic.js`](client/world/street-traffic.js)，或直接把 [`skills/drivable-street-traffic/SKILL.md`](skills/drivable-street-traffic/SKILL.md) 交给 AI 编程助手：
+2. **零 UI 耦合独立街头导演模块 + AI Skill**
+   直接复用 [`client/director/god-director.js`](client/director/god-director.js)、[`client/director/town-cast.js`](client/director/town-cast.js)、[`client/world/coffee-props.js`](client/world/coffee-props.js) 与 [`client/audio/town-sfx.js`](client/audio/town-sfx.js)，或直接把 [`skills/street-chaos-director/SKILL.md`](skills/street-chaos-director/SKILL.md) 交给 AI 编程助手：
 
    ```js
-   import { mercerVehicle } from './client/world/mercer-vehicle.js';
-   import { createPlayerVehicle } from './client/world/player-vehicle.js';
-   import { createStreetTraffic } from './client/world/street-traffic.js';
+   import { createTownCast } from './client/director/town-cast.js';
+   import { createGodDirector } from './client/director/god-director.js';
+   import { createTownSfx } from './client/audio/town-sfx.js';
 
-   const traffic = createStreetTraffic(street, { onEvent: e => console.log(e.type) });
-   scene.add(traffic.root);
-   const car = createPlayerVehicle({
-     scene, model: mercerVehicle(street), start: { x: -3.6, y: -0.16, z: -1, yaw: Math.PI },
-     floorAt: (x, z) => walking.floorAt(x, z),
-     blocked: (p, r) => walking.blocks(p, r, 1.3) || traffic.isBlocked(p.x, p.z, r),
+   const sfx = createTownSfx();
+   const cast = await createTownCast({ scene, grid, floorAt, isBlocked });
+   const director = createGodDirector(cast.citizens, {
+     onSpeech: (c, text) => cast.say(c.id, text),
+     onSfx: type => sfx.play(type),
+     onCoffeeChange: (holderId, spillPos) => cast.syncCoffee(holderId, spillPos),
    });
    ```
 
-> 想看往期每日内容（[Day 6](docs/drops/day-06.zh-CN.md) 街区互动与无标记座椅检测器、[Day 5](docs/drops/day-05.zh-CN.md) 物理行走与幽灵自由飞、[Day 4](docs/drops/day-04.zh-CN.md) 零烘焙自动寻路与向导 NPC、[Day 3](docs/drops/day-03.zh-CN.md) 4 轴实时雨雪光影、[Day 2](docs/drops/day-02.zh-CN.md) 乐高街区槽位，或 [Day 1](docs/drops/day-01.zh-CN.md) 4 套原创 `.glb` 资产）？直接在下方 [30 天逐日开源路线图](#30-天逐日开源路线图) 里点开对应日期即可。
+> 想看往期每日内容（[Day 7](docs/drops/day-07.zh-CN.md) 可驾驶跑车与双向让行车流、[Day 6](docs/drops/day-06.zh-CN.md) 街区互动与无标记座椅检测器、[Day 5](docs/drops/day-05.zh-CN.md) 物理行走与幽灵自由飞、[Day 4](docs/drops/day-04.zh-CN.md) 零烘焙自动寻路与向导 NPC、[Day 3](docs/drops/day-03.zh-CN.md) 4 轴实时雨雪光影、[Day 2](docs/drops/day-02.zh-CN.md) 乐高街区槽位，或 [Day 1](docs/drops/day-01.zh-CN.md) 4 套原创 `.glb` 资产）？直接在下方 [30 天逐日开源路线图](#30-天逐日开源路线图) 里点开对应日期即可。
 
 ---
 
@@ -154,7 +154,7 @@ npm run dev
 | **Day 5** | ✅ 已开源 | 越马路牙子 Rapier3D 物理步行（`walking.js`）、`three-mesh-bvh` 碰撞代理、一键幽灵自由飞（`ghost-mode.js`）与 `physics-walk-ghost-mode` AI Skill | [Day 5](docs/drops/day-05.zh-CN.md) | [`day5`](https://github.com/ZeshenTian/freeblock/tree/day5) |
 | **Day 6** | ✅ 已开源 | 角色与世界互动注册表（`actions.js`、`room-interactions.js`）、无标记 3D 座椅与靠近锚点检测器（`affordance-detector.js`、`seat-solver.js`）及 `interactive-world-fixtures` AI Skill | [Day 6](docs/drops/day-06.zh-CN.md) | [`day6`](https://github.com/ZeshenTian/freeblock/tree/day6) |
 | **Day 7** | ✅ 已开源 | 可驾驶玩家跑车（`player-vehicle.js`、`mercer-vehicle.js`）、6 车双向实时让行车流 AI（`street-traffic.js`）、大灯与双音鸣笛及 `drivable-street-traffic` AI Skill | [Day 7](docs/drops/day-07.zh-CN.md) | [`day7`](https://github.com/ZeshenTian/freeblock/tree/day7) |
-| **Day 8** | 🔜 即将开源 | 敬请期待 *（社区弹性槽位）* | — | — |
+| **Day 8** | ✅ 已开源 | 抢咖啡街头大乱斗导演（`god-director.js`）、10 人市民群演（`town-cast.js`）、3D 咖啡道具（`coffee-props.js`）、45° 上帝视角、头条小报、零素材音效（`town-sfx.js`）及 `street-chaos-director` AI Skill | [Day 8](docs/drops/day-08.zh-CN.md) | [`day8`](https://github.com/ZeshenTian/freeblock/tree/day8) |
 | **Day 9** | 🔜 即将开源 | 敬请期待 *（社区弹性槽位）* | — | — |
 | **Day 10** | 🔜 即将开源 | 完整步行/飞行/驾驶/交互世界底座 + 首个自主寻路互动 NPC | — | — |
 
@@ -190,4 +190,4 @@ npm run dev
 
 ## 开源协议
 
-Day 1 – Day 7（`v0.3.7`）全部原创代码、文档、Skill 与街区 `.glb` 资产均采用 [MIT License](LICENSE) 开源；开源许可向导 NPC 与动捕动作库（CC0 / CC BY / CMU）完整署名见 [ASSETS.md](ASSETS.md)。槽位、氛围、自动寻路、物理行走、街区互动、无标记交互点检测与驾驶车流规范见 [docs/SLOTS.md](docs/SLOTS.md)、[docs/ATMOSPHERE.md](docs/ATMOSPHERE.md#中文技术规范与接入说明)、[docs/AUTO-NAV.md](docs/AUTO-NAV.md#中文技术规范与接入说明)、[docs/MOVEMENT.md](docs/MOVEMENT.md#中文技术规范与接入说明)、[docs/INTERACTIONS.md](docs/INTERACTIONS.md)、[docs/affordance-detector.md](docs/affordance-detector.md) 与 [docs/DRIVING.md](docs/DRIVING.md)。
+Day 1 – Day 8（`v0.3.8`）全部原创代码、文档、Skill 与街区 `.glb` 资产均采用 [MIT License](LICENSE) 开源；开源许可向导 NPC 与动捕动作库（CC0 / CC BY / CMU）完整署名见 [ASSETS.md](ASSETS.md)。槽位、氛围、自动寻路、物理行走、街区互动、无标记交互点检测、驾驶车流与抢咖啡大乱斗规范见 [docs/SLOTS.md](docs/SLOTS.md)、[docs/ATMOSPHERE.md](docs/ATMOSPHERE.md#中文技术规范与接入说明)、[docs/AUTO-NAV.md](docs/AUTO-NAV.md#中文技术规范与接入说明)、[docs/MOVEMENT.md](docs/MOVEMENT.md#中文技术规范与接入说明)、[docs/INTERACTIONS.md](docs/INTERACTIONS.md)、[docs/affordance-detector.md](docs/affordance-detector.md)、[docs/DRIVING.md](docs/DRIVING.md) 与 [docs/COFFEE-HEIST.md](docs/COFFEE-HEIST.md)。

@@ -3,17 +3,11 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>FreeBlock — Drivable Coupe &amp; Live Traffic, Walk &amp; Play Physics, Real-Time Lighting, Street Slots &amp; 3D Inspector</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    rel="stylesheet"
-    href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap"
-  />
-  <script defer src="https://unpkg.com/reicon/cdn/reicon.js"></script>
+  <title>FreeBlock — Play Town &amp; 3D Street Workbench</title>
+  <link rel="icon" href="data:," />
   <link rel="stylesheet" href="./style.css" />
 </head>
-<body data-mode="walk">
+<body data-mode="play">
   <canvas id="viewport" aria-label="FreeBlock 3D Viewport"></canvas>
   <div id="ghost-fx-aura" class="ghost-fx-aura" aria-hidden="true"></div>
   <div id="light-drag-reticle" class="light-drag-reticle" hidden aria-hidden="true"></div>
@@ -31,8 +25,12 @@
       <strong class="brand-name">FreeBlock</strong>
 
       <div class="mode-switcher" role="tablist" aria-label="Workspace Mode">
-        <button id="mode-walk-btn" type="button" role="tab" data-mode-btn="walk" aria-selected="true" data-i18n="mode_walk">
+        <button type="button" role="tab" data-mode-btn="play" aria-selected="true">Play Town</button>
+        <button id="mode-walk-btn" type="button" role="tab" data-mode-btn="walk" aria-selected="false" data-i18n="mode_walk">
           Walk &amp; Play
+        </button>
+        <button id="mode-autonav-btn" type="button" role="tab" data-mode-btn="autonav" aria-selected="false" data-i18n="mode_autonav">
+          Auto-Nav
         </button>
         <button id="mode-lighting-btn" type="button" role="tab" data-mode-btn="lighting" aria-selected="false" data-i18n="mode_lighting">
           Lighting
@@ -45,11 +43,38 @@
         </button>
       </div>
 
+      <button id="town-bench" type="button" class="ghost-btn">Workbench</button>
+
       <button id="lang-btn" type="button" class="ghost-btn" aria-label="Switch language">
         <span class="icon-box" aria-hidden="true">
           <re-icon icon="globe" weight="outline" size="18" stroke-width="1.5" decorative></re-icon>
         </span>
         <span id="lang-label">中文</span>
+      </button>
+    </div>
+
+    <div id="town-top-actions" class="town-top-actions">
+      <button id="town-weather" type="button" class="town-pill" aria-label="Change weather">
+        <span class="icon-box" aria-hidden="true"><re-icon icon="sun"></re-icon></span>
+        <span id="town-weather-label">Sunny</span>
+      </button>
+      <button id="town-view" type="button" class="town-pill" aria-pressed="false">
+        <span class="icon-box" aria-hidden="true"><re-icon icon="eye"></re-icon></span>
+        <span id="town-view-label">God View</span>
+      </button>
+      <button id="town-rush" type="button" class="town-pill" aria-pressed="false">
+        <span class="icon-box" aria-hidden="true"><re-icon icon="timer"></re-icon></span>
+        <span id="town-rush-label">30s Rush</span>
+      </button>
+      <button id="town-report" type="button" class="town-pill">
+        <span class="icon-box" aria-hidden="true"><re-icon icon="newspaper"></re-icon></span>
+        <span id="town-report-label">Tabloid</span>
+      </button>
+      <button id="town-reset" type="button" class="town-pill town-icon-pill" aria-label="Reset street" title="Reset street">
+        <span class="icon-box" aria-hidden="true"><re-icon icon="refresh"></re-icon></span>
+      </button>
+      <button id="town-sfx" type="button" class="town-pill town-icon-pill" aria-pressed="true" aria-label="Sound effects" title="Sound effects">
+        <span class="icon-box" aria-hidden="true"><re-icon icon="volume"></re-icon></span>
       </button>
     </div>
 
@@ -62,6 +87,77 @@
     </button>
   </header>
 
+  <section id="town-hud" data-hud aria-label="Town controls">
+    <div class="town-checklist">
+      <button id="town-challenges" type="button" class="town-checklist-toggle" aria-controls="town-challenge-list" aria-expanded="true">
+        <span id="town-score-line" class="town-score-line">Snatch 0 · Cars 0 · Crowd 0/10</span>
+        <span class="town-checklist-meta">
+          <span id="town-challenges-progress">0/3</span>
+          <span class="icon-box" aria-hidden="true"><re-icon icon="chevron-down"></re-icon></span>
+        </span>
+      </button>
+      <ul id="town-challenge-list">
+        <li data-town-challenge><span class="town-check" aria-hidden="true"></span><span>Chain 2+ coffee snatch relays</span></li>
+        <li data-town-challenge><span class="town-check" aria-hidden="true"></span><span>Scare or block traffic into braking</span></li>
+        <li data-town-challenge><span class="town-check" aria-hidden="true"></span><span>Pull 6+ locals into street chaos</span></li>
+      </ul>
+    </div>
+
+    <ul id="town-news" class="town-news" aria-live="polite" aria-label="Street news" hidden>
+      <li hidden></li>
+      <li hidden></li>
+    </ul>
+
+    <div id="town-bottom-dock" class="town-bottom-dock">
+      <div id="town-skillbar" class="town-skillbar" role="toolbar" focusgroup="toolbar wrap" aria-label="Chaos skills" aria-controls="viewport">
+        <button type="button" class="town-skill-btn" data-town-skill="snatch_coffee" aria-pressed="true">
+          <span class="icon-box" aria-hidden="true"><re-icon icon="coffee"></re-icon></span>
+          <span data-skill-label>1 Snatch</span>
+        </button>
+        <button type="button" class="town-skill-btn" data-town-skill="shove_chaos" aria-pressed="false">
+          <span class="icon-box" aria-hidden="true"><re-icon icon="bolt"></re-icon></span>
+          <span data-skill-label>2 Shove</span>
+        </button>
+        <button type="button" class="town-skill-btn" data-town-skill="scare_crowd" aria-pressed="false">
+          <span class="icon-box" aria-hidden="true"><re-icon icon="alert"></re-icon></span>
+          <span data-skill-label>3 Scare</span>
+        </button>
+      </div>
+      <p id="town-hint" class="town-hint">
+        <span><kbd>1-3</kbd> Pick skill &amp; click citizen</span><span><kbd>V</kbd> God View</span><span><kbd>E</kbd> Board car</span>
+      </p>
+    </div>
+
+    <div id="town-tabloid" class="town-tabloid-backdrop" role="dialog" aria-modal="true" aria-labelledby="town-tabloid-headline" hidden>
+      <article class="town-tabloid-card">
+        <div class="town-tabloid-head">
+          <span id="town-tabloid-kicker" class="town-tabloid-kicker">Mercer Street Tabloid</span>
+          <span id="town-tabloid-grade" class="town-tabloid-grade">S</span>
+        </div>
+        <h2 id="town-tabloid-headline" class="town-tabloid-headline">EXTRA! ONE OAT LATTE SPARKS STAMPEDE</h2>
+        <p id="town-tabloid-summary" class="town-tabloid-summary"></p>
+        <dl class="town-tabloid-stats">
+          <div>
+            <dt id="town-stat-snatch-label">Snatches</dt>
+            <dd id="town-stat-snatch">0</dd>
+          </div>
+          <div>
+            <dt id="town-stat-cars-label">Cars Halted</dt>
+            <dd id="town-stat-cars">0</dd>
+          </div>
+          <div>
+            <dt id="town-stat-crowd-label">Locals Pulled</dt>
+            <dd id="town-stat-crowd">0/10</dd>
+          </div>
+        </dl>
+        <div class="town-tabloid-actions">
+          <button id="town-replay-btn" type="button" class="primary-btn">Play Again</button>
+          <button id="town-continue-btn" type="button" class="soft-btn">Keep Playing</button>
+        </div>
+      </article>
+    </div>
+  </section>
+
   <div id="loading-panel" class="loading-panel" data-hud>
     <div class="loading-row">
       <label id="loading-label" for="asset-progress">Loading 3D module…</label>
@@ -71,7 +167,7 @@
   </div>
 
   <!-- Day 5: Minimal Right Curb-Tolerant Rapier3D Walking & Ghost Mode Workbench -->
-  <aside id="walk-workbench" class="slots-dock walk-dock" aria-label="Walk & Play" data-hud>
+  <aside id="walk-workbench" class="slots-dock walk-dock" aria-label="Walk & Play" data-hud hidden>
     <div class="dock-header">
       <div class="dock-title-group">
         <h1 class="dock-heading" data-i18n="walk_title">Walk &amp; Play</h1>

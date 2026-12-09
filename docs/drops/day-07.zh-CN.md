@@ -1,4 +1,4 @@
-[← 返回首页](../../README.zh-CN.md) · [English](day-07.md) · **简体中文** · [← 上一天：Day 6](day-06.zh-CN.md)
+[← 返回首页](../../README.zh-CN.md) · [English](day-07.md) · **简体中文** · [← 上一天：Day 6](day-06.zh-CN.md) · [下一天：Day 8 →](day-08.zh-CN.md)
 
 ---
 
