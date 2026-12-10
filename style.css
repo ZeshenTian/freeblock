@@ -1684,11 +1684,23 @@ body[data-mode="studio"] { background: #697887; }
 @media (max-height: 620px) {
   .studio-dock { gap: 4px; padding: 8px 12px; }
 }
-@media (max-height: 440px) and (min-width: 600px) {
+@media (max-height: 440px) and (min-width: 480px) {
   .studio-topbar { max-width: calc(100vw - 320px); flex-wrap: wrap; }
   .studio-dock, #studio-reopen-btn { top: 4px; right: 4px; }
   #studio .studio-dock :is(button, select) { padding: 0 8px; min-height: 24px; }
   #studio-rooms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #studio-rooms select { width: 100%; }
   #studio-rooms button { grid-column: span 2; }
+}
+@media (max-height: 352px) and (min-width: 480px) {
+  .studio-dock { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .studio-dock > * { grid-column: span 2; }
+  .studio-dock > div:has(.studio-scale) { display: flex; align-items: center; gap: 8px; }
+  .studio-scale { flex: 1; margin: 0; }
+  #studio-rooms { display: contents; }
+  #studio-rooms button, #studio-rooms:not([hidden]) ~ [data-id="export"] { grid-column: span 1; }
+}
+@media (max-width: 360px) {
+  .studio-topbar { gap: 4px; padding: 4px; }
+  .studio-topbar strong { margin: 0; }
 }
