@@ -268,3 +268,21 @@ test('reject a malformed replacement without tearing down the playable room', as
     assert.equal(fallback.visible, true);
   }
 });
+
+test('steering eases in and returns to center with either keyboard layout', async () => {
+  const { driveAxis, createPlayerVehicle } = await import('../client/world/player-vehicle.js');
+  const { Scene } = await import('three');
+  const axis = keys => driveAxis(new Set(keys), 'KeyA', 'ArrowLeft', 'KeyD', 'ArrowRight');
+  assert.equal(axis(['KeyA', 'ArrowLeft']), 1);
+  assert.equal(axis(['ArrowLeft', 'KeyD']), 0);
+  assert.equal(axis(['ArrowRight']), -1);
+  const car = createPlayerVehicle({ scene: new Scene(), start: { x: 0, z: 0 }, floorAt: () => 0, blocked: () => false });
+  try {
+    car.toggle(car.position);
+    car.tick(.05, { steer: 1, throttle: 1 });
+    const first = car.steerCurrent;
+    assert.ok(first > 0 && first < 1 && car.yaw > 0);
+    car.tick(.05, { steer: 0 });
+    assert.ok(car.steerCurrent > 0 && car.steerCurrent < first);
+  } finally { car.dispose(); }
+});

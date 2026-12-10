@@ -5,6 +5,10 @@ const forward = (yaw, amount = 1) => ({ x: Math.sin(yaw) * amount, z: Math.cos(y
 const near = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const approach = (value, target, delta) => value + Math.sign(target - value) * Math.min(Math.abs(target - value), delta);
 
+export function driveAxis(keys, positive, positiveArrow, negative, negativeArrow) {
+  return Number(keys.has(positive) || keys.has(positiveArrow)) - Number(keys.has(negative) || keys.has(negativeArrow));
+}
+
 const BOARD_DISTANCE = 3.75;
 const BOARD_HEIGHT_TOLERANCE = 0.85;
 const HIGHLIGHT_VISIBLE_DISTANCE = 14;
@@ -132,6 +136,7 @@ export function createPlayerVehicle({
   const position = group.position.set(initial.x, initial.y || 0, initial.z);
   let yaw = Number.isFinite(start.yaw) ? start.yaw : 0;
   let speed = 0;
+  let steerCurrent = 0;
   let driving = false;
   let lights = false;
   let signalTime = 0;
@@ -210,6 +215,8 @@ export function createPlayerVehicle({
     }
     throttle = T.MathUtils.clamp(Number(throttle) || 0, -1, 1);
     steer = T.MathUtils.clamp(Number(steer) || 0, -1, 1);
+    steerCurrent += (steer - steerCurrent) * -Math.expm1(-10 * dt);
+    group.rotation.z = -.028 * steerCurrent * Math.min(1, Math.abs(speed) / 5);
     const desired = brake ? 0 : throttle * (throttle >= 0 ? 9.1 : 3.45);
     const braking = brake || (throttle !== 0 && speed * throttle < 0);
     const rate = brake ? 14.5 : braking ? 8.5 : throttle ? 5.3 : 2.15;
@@ -221,19 +228,28 @@ export function createPlayerVehicle({
     for (let index = 0; index < steps; index++) {
       speed = approach(speed, desired, rate * segment);
       if (speed === 0) continue;
-      const turn = steer * Math.sign(speed) * Math.min(1.55, Math.abs(speed) * .47);
+      const turn = steerCurrent * Math.sign(speed) * Math.min(1.55, Math.abs(speed) * .55) / (1 + Math.abs(speed) * .045);
       const nextYaw = yaw + turn * segment;
       const offset = forward(nextYaw, speed * segment);
       if (Math.abs(speed) > 1.85) announceNearMiss(residents, nextYaw);
-      const x = position.x + offset.x, z = position.z + offset.z;
-      const next = openSpace(x, z, position.y, .61);
-      if (!next || !carClear(next, nextYaw, residents) || (permitMove && !permitMove(next, nextYaw))) {
-        speed = 0;
-        tailMat.emissiveIntensity = 2.4;
-        break;
+      const candidate = (dx, dz, heading) => {
+        const point = openSpace(position.x + dx, position.z + dz, position.y, .61);
+        return point && carClear(point, heading, residents) && (!permitMove || permitMove(point, heading)) ? point : null;
+      };
+      let next = candidate(offset.x, offset.z, nextYaw);
+      if (next) yaw = nextYaw;
+      else {
+        // Follow the dominant road axis only for a glancing contact.
+        const alongX = Math.abs(offset.x) > Math.abs(offset.z);
+        next = alongX ? candidate(offset.x, 0, yaw) : candidate(0, offset.z, yaw);
+        if (!next) {
+          speed = 0;
+          tailMat.emissiveIntensity = 2.4;
+          break;
+        }
+        speed *= Math.exp(-4 * segment);
       }
-      position.set(x, next.y, z);
-      yaw = nextYaw;
+      position.copy(next);
       group.rotation.y = yaw;
       for (const wheel of wheels) wheel.rotateX(speed * segment / .282);
     }
@@ -260,12 +276,16 @@ export function createPlayerVehicle({
       if (!point || residents.some(({ position: other, radius = .3 }) => other &&
         Math.abs(other.y - point.y) < 1.4 && near(point, other) < radius + .3)) continue;
       driving = false;
+      group.rotation.z = 0;
+      steerCurrent = 0;
       speed = 0;
       tailMat.emissiveIntensity = lights ? .65 : .26;
       return { handled: true, position: point, yaw };
     }
     if (force) {
       driving = false;
+      group.rotation.z = 0;
+      steerCurrent = 0;
       speed = 0;
       tailMat.emissiveIntensity = lights ? .65 : .26;
     }
@@ -275,6 +295,8 @@ export function createPlayerVehicle({
   function toggle(playerPosition) {
     if (driving) return exit(false);
     if (!canBoard(playerPosition)) return { handled: false };
+    steerCurrent = 0;
+    group.rotation.z = 0;
     driving = true;
     speed = 0;
     highlight.update(signalTime, { driving: true, distance: 0, canBoard: false });
@@ -321,6 +343,7 @@ export function createPlayerVehicle({
     get yaw() { return yaw; },
     get lights() { return lights; },
     get driving() { return driving; },
+    get steerCurrent() { return steerCurrent; },
     get speed() { return speed; },
     setPose(point, heading = yaw) {
       position.set(point.x, point.y, point.z);
@@ -345,6 +368,8 @@ export function createPlayerVehicle({
       if (disposed) return;
       disposed = true;
       driving = false;
+      group.rotation.z = 0;
+      steerCurrent = 0;
       speed = 0;
       seen.clear();
       highlight.dispose();
