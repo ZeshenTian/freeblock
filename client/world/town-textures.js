@@ -66,27 +66,32 @@ function masonry(ctx, width, height, seed, style, roughness) {
 }
 
 function createSigns(theme, language) {
-  const atlas = surface(512, 256, ctx => {
+  const atlas = surface(1024, 512, ctx => {
     theme.signs.forEach((sign, index) => {
-      const x = (index % 2) * 256;
-      const y = Math.floor(index / 2) * 128;
-      const accent = `#${theme.neon[index % theme.neon.length].toString(16).padStart(6, '0')}`;
+      const x = (index % 2) * 512;
+      const y = Math.floor(index / 2) * 256;
+      const palette = theme.signColors ?? theme.neon;
+      const accent = `#${palette[index % palette.length].toString(16).padStart(6, '0')}`;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(2, 2);
       ctx.fillStyle = '#211d2a';
-      ctx.fillRect(x, y, 256, 128);
+      ctx.fillRect(0, 0, 256, 128);
       ctx.strokeStyle = accent;
       ctx.lineWidth = 3;
-      ctx.strokeRect(x + 8, y + 8, 240, 112);
+      ctx.strokeRect(8, 8, 240, 112);
       ctx.fillStyle = accent;
-      ctx.fillRect(x + 12, y + 13, 4, 102);
+      ctx.fillRect(12, 13, 4, 102);
       const zhFirst = language === 'zh';
       ctx.fillStyle = '#fff7dd';
       ctx.textBaseline = 'middle';
       ctx.textAlign = 'center';
       ctx.font = 'bold 35px sans-serif';
-      ctx.fillText(zhFirst ? sign.zh : sign.en, x + 128, y + 51, 214);
+      ctx.fillText(zhFirst ? sign.zh : sign.en, 128, 51, 214);
       ctx.fillStyle = accent;
       ctx.font = 'bold 15px sans-serif';
-      ctx.fillText(zhFirst ? sign.en : sign.zh, x + 128, y + 90, 195);
+      ctx.fillText(zhFirst ? sign.en : sign.zh, 128, 90, 195);
+      ctx.restore();
     });
   });
   if (!atlas) return [];
@@ -163,7 +168,47 @@ export function createTownTextures(theme, seed, language = 'en') {
   const shutters = surface(128, 144, (ctx, w, h) => masonry(ctx, w, h, seed, 'shutters', false), periodic);
   const shutterRoughness = surface(128, 144, (ctx, w, h) => masonry(ctx, w, h, seed, 'shutters', true), data);
   const asphalt = surface(256, 256, (ctx, w, h) => grain(ctx, w, h, seed ^ 11, 211, 44), periodic);
-  const asphaltRoughness = surface(256, 256, (ctx, w, h) => grain(ctx, w, h, seed ^ 11, 202, 62), data);
+  const asphaltRoughness = surface(256, 256, (ctx, w, h) => grain(ctx, w, h, seed ^ 11, 236, 30), data);
+  const wetAsphaltRoughness = surface(256, 256, (ctx, w, h) => {
+    grain(ctx, w, h, seed ^ 11, 192, 67);
+    const random = townRandom(seed ^ 6029);
+    for (let index = 0; index < 32; index++) {
+      const x = random() * w;
+      const y = random() * h;
+      const size = 9 + random() * 38;
+      const puddle = ctx.createRadialGradient(x, y, 1, x, y, size);
+      puddle.addColorStop(0, '#222222c4');
+      puddle.addColorStop(0.58, '#3333338a');
+      puddle.addColorStop(1, '#33333300');
+      ctx.fillStyle = puddle;
+      ctx.fillRect(x - size, y - size, size * 2, size * 2);
+    }
+  }, data);
+  const deck = surface(512, 256, (ctx, w, h) => {
+    grain(ctx, w, h, seed ^ 937, 193, 28);
+    const random = townRandom(seed ^ 295);
+    for (let y = 0; y < h; y += 16) {
+      ctx.fillStyle = `rgba(53,34,22,${0.05 + random() * 0.24})`;
+      ctx.fillRect(0, y, w, 16);
+      ctx.fillStyle = '#584331';
+      ctx.fillRect(0, y, w, 1.4);
+      ctx.fillStyle = '#e0c7a3';
+      ctx.fillRect(0, y + 1.5, w, 0.9);
+      for (let index = 0; index < 13; index++) {
+        const x = random() * w;
+        const lineY = y + 3 + random() * 11;
+        ctx.strokeStyle = index % 2 ? '#54391b28' : '#fff0c634';
+        ctx.beginPath();
+        ctx.moveTo(x, lineY);
+        ctx.quadraticCurveTo(x + 30, lineY + 2, x + 60 + random() * 115, lineY - 0.7);
+        ctx.stroke();
+      }
+      for (const x of [5, 118, 252, 374, 501]) {
+        ctx.fillStyle = '#4f514c';
+        ctx.fillRect(x, y + 6, 2, 2);
+      }
+    }
+  }, periodic);
   const crossing = surface(256, 40, (ctx, w, h) => {
     const random = townRandom(seed ^ 92);
     ctx.fillStyle = '#e2ded5';
@@ -194,20 +239,120 @@ export function createTownTextures(theme, seed, language = 'en') {
   });
   const signs = createSigns(theme, language);
   const roomAtlas = createRoomAtlas();
-  const all = [facade, facadeRoughness, concrete, concreteRoughness, shutters, shutterRoughness, asphalt, asphaltRoughness, crossing, contact, lampPool, ...signs, roomAtlas].filter(Boolean);
-  return { facade, facadeRoughness, concrete, concreteRoughness, shutters, shutterRoughness, asphalt, asphaltRoughness, crossing, contact, lampPool, signs, roomAtlas, dispose: () => all.forEach(item => item.dispose()) };
+  const landmarkScreen = theme.landmark === 'scramble_jumbo' ? createJumboScreen() : null;
+  const knifeSign = ['scramble_jumbo', 'chinatown_arch'].includes(theme.landmark) ? createKnifeSign(theme.landmark) : null;
+  const arch = theme.landmark === 'chinatown_arch' ? createArch() : null;
+  const lantern = theme.landmark === 'chinatown_arch' ? createLantern() : null;
+  const all = [facade, facadeRoughness, concrete, concreteRoughness, shutters, shutterRoughness, asphalt,
+    asphaltRoughness, wetAsphaltRoughness, deck, crossing, contact, lampPool, ...signs, roomAtlas,
+    landmarkScreen, knifeSign, arch, lantern].filter(Boolean);
+  return { facade, facadeRoughness, concrete, concreteRoughness, shutters, shutterRoughness, asphalt,
+    asphaltRoughness, wetAsphaltRoughness, deck, crossing, contact, lampPool, signs, roomAtlas,
+    landmarkScreen, knifeSign, arch, lantern, dispose: () => all.forEach(item => item.dispose()) };
 }
 
+function createJumboScreen() {
+  return surface(1024, 512, (ctx, w, h) => {
+    ctx.fillStyle = '#14213b';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#8fe9dd';
+    ctx.beginPath();
+    ctx.arc(230, 228, 154, 0, Math.PI * 2);
+    ctx.fill();
+    for (let index = 0; index < 7; index++) {
+      ctx.strokeStyle = index % 2 ? '#ff8ba4' : '#d06bb6';
+      ctx.lineWidth = 11;
+      ctx.beginPath();
+      ctx.moveTo(0, 325 + index * 24);
+      ctx.bezierCurveTo(211, 266 + index * 24, 323, 516 + index * 22, 608, 357 + index * 22);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#effdf5';
+    ctx.font = 'bold 113px sans-serif';
+    ctx.fillText('渋谷', 493, 195);
+    ctx.font = 'bold 44px sans-serif';
+    ctx.fillText('SHIBUYA AFTER DARK', 494, 268, 485);
+    ctx.fillStyle = '#8fe9dd';
+    ctx.font = '28px sans-serif';
+    ctx.fillText('TOKYO  •  CROSSING LIVE', 495, 315);
+    ctx.fillStyle = '#10132060';
+    for (let y = 0; y < h; y += 5) ctx.fillRect(0, y, w, 1);
+  });
+}
+
+function createKnifeSign(landmark) {
+  const chinese = landmark === 'chinatown_arch';
+  return surface(144, 384, (ctx, w, h) => {
+    ctx.fillStyle = chinese ? '#612c38' : '#2b2860';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = chinese ? '#f5b555' : '#75e4f8';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(10, 10, w - 20, h - 20);
+    ctx.fillStyle = chinese ? '#ffdb83' : '#f4c3f5';
+    ctx.font = 'bold 70px sans-serif';
+    ctx.textAlign = 'center';
+    [...(chinese ? '翡翠麵家' : '東京夜街')].forEach((character, index) => {
+      ctx.fillText(character, w / 2, 87 + index * 87);
+    });
+  });
+}
+
+function createArch() {
+  return surface(1024, 224, (ctx, w, h) => {
+    ctx.fillStyle = '#702437';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#d7a24d';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(10, 10, w - 20, h - 20);
+    ctx.lineWidth = 3;
+    ctx.strokeRect(24, 24, w - 48, h - 48);
+    for (const x of [114, w - 114]) {
+      for (let index = 0; index < 6; index++) {
+        ctx.beginPath();
+        const y = 61 + index * 19;
+        ctx.moveTo(x - 70, y);
+        ctx.bezierCurveTo(x - 38, y - 40, x + 32, y + 48, x + 70, y);
+        ctx.stroke();
+      }
+    }
+    ctx.fillStyle = '#ffda83';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 105px serif';
+    ctx.fillText('唐 人 街', w / 2, 126);
+    ctx.font = 'bold 27px sans-serif';
+    ctx.fillText('CHINATOWN', w / 2, 175);
+  });
+}
+
+function createLantern() {
+  return surface(128, 64, (ctx, w, h) => {
+    const glow = ctx.createLinearGradient(0, 0, 0, h);
+    glow.addColorStop(0, '#8c1630');
+    glow.addColorStop(0.5, '#ff9b62');
+    glow.addColorStop(1, '#a12639');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#912239';
+    for (let x = 0; x < w; x += 12) ctx.fillRect(x, 0, 1, h);
+  });
+}
 
 export function createWindowMaterial(atlas, windowColor, skyColor, daylight) {
   const material = new MeshBasicMaterial({ color: atlas ? 0xffffff : windowColor });
   if (!atlas) return material;
-  material.customProgramCacheKey = () => 'town-parallax-room-v1';
+  material.customProgramCacheKey = () => 'town-parallax-room-v2';
+  const glassDay = { value: daylight ? 1 : 0 };
+  const roomTint = { value: new Color(windowColor) };
+  material.userData.setDaylight = amount => {
+    glassDay.value = amount;
+    roomTint.value.set(windowColor).multiplyScalar(1.55 - 0.88 * amount);
+  };
+  material.userData.setDaylight(glassDay.value);
   material.onBeforeCompile = shader => {
     shader.uniforms.townRoomAtlas = { value: atlas };
-    shader.uniforms.townRoomTint = { value: new Color(windowColor).multiplyScalar(daylight ? 0.74 : 1.8) };
+    shader.uniforms.townRoomTint = roomTint;
     shader.uniforms.townGlassTint = { value: new Color(skyColor) };
-    shader.uniforms.townGlassDay = { value: daylight ? 1 : 0 };
+    shader.uniforms.townGlassDay = glassDay;
     shader.vertexShader = shader.vertexShader.replace('#include <common>', `
       #include <common>
       varying vec2 townWindowUv;
@@ -255,9 +400,12 @@ export function createWindowMaterial(atlas, windowColor, skyColor, daylight) {
         inside = clamp(inside, 0.025, 0.975);
         vec3 room = texture2D(townRoomAtlas, vec2((inside.x + face) / 4.0, inside.y)).rgb;
         float facing = clamp(-dot(incoming, normal), 0.0, 1.0);
-        float reflection = pow(1.0 - facing, 3.0) * mix(0.30, 0.44, townGlassDay) + mix(0.075, 0.32, townGlassDay);
+        vec3 reflected = reflect(incoming, normal);
+        float horizon = smoothstep(-0.28, 0.28, reflected.y + (st.y - 0.5) * 0.24);
+        vec3 reflectedSky = townGlassTint * mix(0.56, 1.26, horizon);
+        float reflection = pow(1.0 - facing, 3.0) * mix(0.30, 0.46, townGlassDay) + mix(0.08, 0.35, townGlassDay);
         float mullion = min(smoothstep(0.013, 0.025, abs(st.x - 0.5)), smoothstep(0.013, 0.022, abs(st.y - 0.54)));
-        return mix(vec3(0.075, 0.064, 0.078), mix(room * townRoomTint, townGlassTint, reflection), mullion);
+        return mix(vec3(0.075, 0.064, 0.078), mix(room * townRoomTint, reflectedSky, reflection), mullion);
       }
     `).replace('#include <map_fragment>', 'diffuseColor.rgb *= townParallaxRoom();');
   };

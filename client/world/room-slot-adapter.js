@@ -1,10 +1,13 @@
 import { Box3, BufferGeometry, Float32BufferAttribute, Group, Raycaster, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { colliderProxy } from './collider-bvh.js';
 import { createAffordanceDetector } from './affordance-detector.js';
 import { disposeModelAssets } from './dispose-assets.js';
 import { detectFloor } from './floor-detector.js';
+import storefronts from './mercer/assets/street-slots.json' with { type: 'json' };
 import { openModuleDoors } from './mercer/open-doors.js';
+import { createRoomOverview } from './room-overview.js';
 import { scanWorld } from './world-scanner.js';
 
 const GLB_MAX_BYTES = 4_000_000;
@@ -194,25 +197,37 @@ function openBakedEntry(root, width, height) {
 }
 
 function fallbackQueries(meshes, floorMeshes, floorY) {
+  // Affordance queries cast many short rays through the same static furniture.
+  const proxies = new Map(meshes.map(mesh => {
+    if (mesh.isInstancedMesh) return [mesh, mesh];
+    const proxy = colliderProxy(mesh);
+    proxy.matrixWorld.copy(mesh.matrixWorld);
+    proxy.userData.sourceMesh = mesh;
+    return [mesh, proxy];
+  }));
+  const obstacles = [...proxies.values()];
+  const ground = floorMeshes.map(mesh => proxies.get(mesh) ?? mesh);
   const ray = new Raycaster();
   const direction = new Vector3();
   const target = new Vector3();
   function hits(start, end, candidates, ignored) {
+    ray.firstHitOnly = true;
     ray.ray.origin.copy(start);
     direction.copy(end).sub(start);
     ray.far = direction.length();
     if (ray.far < 1e-6) return false;
     ray.ray.direction.copy(direction.normalize());
     return ray.intersectObjects(candidates, false).some(({ object }) => {
-      for (let node = object; node; node = node.parent) if (node === ignored) return false;
+      for (let node = object.userData.sourceMesh ?? object; node; node = node.parent) if (node === ignored) return false;
       return true;
     });
   }
   function raycastGround(x, z, fromY = floorY + 1.8) {
+    ray.firstHitOnly = false;
     ray.ray.origin.set(x, fromY, z);
     ray.ray.direction.set(0, -1, 0);
     ray.far = Math.max(.2, fromY - floorY + .25);
-    const hit = ray.intersectObjects(floorMeshes, false).find(item => Math.abs(item.point.y - floorY) < .25);
+    const hit = ray.intersectObjects(ground, false).find(item => Math.abs(item.point.y - floorY) < .25);
     return hit?.point.y ?? null;
   }
   function isVolumeClear(position, half, ignored) {
@@ -226,7 +241,7 @@ function fallbackQueries(meshes, floorMeshes, floorY) {
           from[axis] -= half[axis];
           const end = from.clone();
           end[axis] += half[axis] * 2;
-          if (hits(from, end, meshes, ignored) || hits(end, from, meshes, ignored)) return false;
+          if (hits(from, end, obstacles, ignored) || hits(end, from, obstacles, ignored)) return false;
         }
       }
     }
@@ -235,7 +250,7 @@ function fallbackQueries(meshes, floorMeshes, floorY) {
   return {
     raycastGround, isVolumeClear,
     checkLineOfSight(from, to, ignored) {
-      return !hits(from, to, meshes, ignored);
+      return !hits(from, to, obstacles, ignored);
     },
     hasBodyClearance(position, radius, height) {
       if (raycastGround(position.x, position.z) == null) return false;
@@ -258,8 +273,15 @@ function prepareRoom(group, model, slot, profile, moduleId) {
   const originalGeometries = new Set();
   if (profile === 'mercer_shop') {
     openModuleDoors(moduleId, model);
-    const size = raw.getSize(new Vector3());
-    if (!slot.native) fitted.scale.setScalar(Math.min(1, width / size.x, depth / Math.max(.01, -raw.min.z)));
+    // The authored envelope ends at the facade plane. Awnings and patios
+    // deliberately project beyond it and must not shrink the storefront.
+    const envelope = storefronts.slots.find(entry => entry.moduleId === moduleId)?.dimensions;
+    if (envelope && (!slot.native || moduleId !== slot.moduleId)) {
+      fitted.scale.set(width / envelope.width, height / envelope.height, depth / envelope.depth);
+    } else if (!slot.native) {
+      const size = raw.getSize(new Vector3());
+      fitted.scale.setScalar(Math.min(1, width / size.x, depth / Math.max(.01, -raw.min.z)));
+    }
     // The convenience store has an off-center authored opening in its storefront.
     if (moduleId === 'mod_convenience_store') entryX = -1.3 * fitted.scale.x;
   } else {
@@ -301,6 +323,7 @@ export function createRoomSlotAdapter({ root, roomSlots, loader, queries, onChan
 
   function release(record) {
     record.root.removeFromParent();
+    if (record.overview) disposeModelAssets(record.overview);
     for (const source of record.scenes) source.removeFromParent();
     const liveGeometries = new Set();
     for (const scene of record.scenes) scene.traverse(node => { if (node.geometry) liveGeometries.add(node.geometry); });
@@ -341,8 +364,9 @@ export function createRoomSlotAdapter({ root, roomSlots, loader, queries, onChan
           release(record);
           return null;
         }
-        const moduleId = slot.moduleId ?? (typeof source === 'string' ? source.match(MERCER_SHOP)?.[1] : undefined);
+        const moduleId = (typeof source === 'string' ? source.match(MERCER_SHOP)?.[1] : undefined) ?? slot.moduleId;
         Object.assign(record, prepareRoom(group, loaded.scene, slot, profile, moduleId));
+        record.model = loaded.scene;
         record.profile = profile;
         record.moduleId = moduleId;
         record.source = source;
@@ -373,6 +397,21 @@ export function createRoomSlotAdapter({ root, roomSlots, loader, queries, onChan
       }
       onChange?.(slotId, record);
       return record;
+    },
+    // Initialize only after collision and affordance scans have consumed the originals.
+    updateDetail(camera) {
+      for (const record of rooms.values()) {
+        if (record.profile !== 'mercer_shop' || !record.moduleId) continue;
+        const far = camera.position.distanceTo(record.root.position) > 18;
+        if (far && !record.overview) {
+          record.overview = createRoomOverview(record.root);
+          if (record.overview) record.root.add(record.overview);
+        }
+        if (record.overview) {
+          record.overview.visible = far;
+          record.model.visible = !far;
+        }
+      }
     },
     detach,
     get: slotId => rooms.get(slotId),

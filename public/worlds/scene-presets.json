@@ -1,0 +1,48 @@
+[
+  {
+    "id": "ny_overpass_dusk",
+    "label": { "en": "New York Overpass at Dusk", "zh": "纽约高架黄昏" },
+    "blueprint": {
+      "schema": "world.blueprint.v1", "meta": { "seed": 42 },
+      "theme": "ny_neon_dusk", "scale": "single_street", "archetype": "boulevard", "weatherPreset": "dusk_wet"
+    },
+    "heroCamera": { "position": [-2.7, 3.7, 9], "target": [0, 4.2, -9] }
+  },
+  {
+    "id": "shibuya_scramble_rain",
+    "label": { "en": "Shibuya Scramble in the Rain", "zh": "涩谷全向雨夜" },
+    "blueprint": {
+      "schema": "world.blueprint.v1", "meta": { "seed": 73 },
+      "theme": "tokyo_shibuya_rain", "scale": "district_2x2", "archetype": "scramble_cross", "weatherPreset": "night_rain"
+    },
+    "heroCamera": { "position": [-2.6, 5.4, 21], "target": [1, 4.1, -2] }
+  },
+  {
+    "id": "coastal_boardwalk_sun",
+    "label": { "en": "Sunny Coastal Boardwalk", "zh": "阳光滨海栈桥" },
+    "blueprint": {
+      "schema": "world.blueprint.v1", "meta": { "seed": 314 },
+      "theme": "sunlit_coastal", "scale": "district_2x2", "archetype": "coastal_strip", "weatherPreset": "day_clear",
+      "grid": { "coastSide": "south" }
+    },
+    "heroCamera": { "position": [30, 12, 64], "target": [-4, 1, 41] }
+  },
+  {
+    "id": "chinatown_arch_neon",
+    "label": { "en": "Chinatown Lantern Gate", "zh": "赛博唐人街牌楼" },
+    "blueprint": {
+      "schema": "world.blueprint.v1", "meta": { "seed": 108 },
+      "theme": "neon_chinatown", "scale": "town_3x3", "archetype": "archway_market", "weatherPreset": "neon_blaze"
+    },
+    "heroCamera": { "position": [2.3, 3.2, -54], "target": [0, 4.5, -39] }
+  },
+  {
+    "id": "mercer_flagship_classic",
+    "label": { "en": "Mercer Flagship Classic", "zh": "Mercer 原版旗舰街区" },
+    "blueprint": {
+      "schema": "world.blueprint.v1", "meta": { "seed": 42 },
+      "baseLayout": "mercer_flagship", "theme": "ny_neon_dusk", "scale": "single_street", "weatherPreset": "dusk_wet"
+    },
+    "heroCamera": { "position": [-3, 4, 9], "target": [0, 3, -19] }
+  }
+]

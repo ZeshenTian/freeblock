@@ -2,11 +2,15 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   WORLD_SCALES,
+  GRID_DIRECTIONS,
+  ROOM_SLOT_IDS,
+  isRoadTile,
   validateAndRepairBlueprint,
   encodeBlueprintToHash,
   decodeBlueprintFromHash,
 } from '../client/world/world-blueprint.js';
-import { TOWN_THEME_IDS } from '../client/world/town-themes.js';
+import { TOWN_THEMES, TOWN_THEME_IDS } from '../client/world/town-themes.js';
+import { loadWorldCatalog } from '../client/world/world-catalog.js';
 import { generateTown } from '../client/world/town-generator.js';
 import { createRoadTrafficGraph } from '../client/world/road-traffic-graph.js';
 
@@ -40,15 +44,169 @@ for (const scale of WORLD_SCALES)
 test('repair oversized and malformed imports, preserve edited hash', () => {
   const { blueprint, warnings } = validateAndRepairBlueprint({
     scale: '99x99',
+    presetId: '../invalid-preset',
     meta: { seed: NaN },
     props: [{ type: 'bench', x: 9999, z: -9999 }],
     roomSlots: [{ id: 'slot_bank_lobby', profile: 'baked_room', url: 'invalid:' }],
   });
   assert.ok(warnings.length >= 2);
   assert.equal(blueprint.scale, 'town_3x3');
+  assert.equal(blueprint.presetId, undefined);
   assert.ok(Math.abs(blueprint.props[0].x) < 100);
   assert.deepEqual(decodeBlueprintFromHash('#bp=' + encodeBlueprintToHash(blueprint)), blueprint);
   assert.equal(decodeBlueprintFromHash('broken'), null);
+});
+test('seeds change the road topology while all streets and shop frontages remain connected', () => {
+  const signatures = new Set();
+  for (const seed of [42, 73, 314]) {
+    const { blueprint, warnings } = validateAndRepairBlueprint({ seed, scale: 'town_3x3' });
+    assert.deepEqual(warnings, []);
+    const roads = blueprint.grid.tiles.filter(tile => isRoadTile(tile.type));
+    signatures.add(roads.map(tile => tile.type).sort().join('|'));
+    const visited = new Set([roads[0]]);
+    for (const tile of visited) {
+      for (const [dx, dz] of GRID_DIRECTIONS) {
+        const neighbor = roads.find(road => road.x === tile.x + dx && road.z === tile.z + dz);
+        if (neighbor) visited.add(neighbor);
+      }
+    }
+    assert.equal(visited.size, roads.length);
+    for (const tile of blueprint.grid.tiles.filter(tile => tile.type === 'lot_shop')) {
+      const [dx, dz] = GRID_DIRECTIONS[tile.rotation];
+      assert.ok(roads.some(road => road.x === tile.x + dx && road.z === tile.z + dz), tile.slotId);
+    }
+  }
+  assert.equal(signatures.size, 3);
+});
+test('loop roads enclose one merged park across 2×1 or 2×2 cells', () => {
+  for (const [seed, count] of [[42, 4], [3, 2]]) {
+    const town = generateTown({ seed, scale: 'district_2x2', archetype: 'loop_park' });
+    try {
+      const park = town.plazaClusters.find(cluster => cluster.cells.length === count);
+      assert.ok(park, `seed ${seed}`);
+      const cells = new Map(town.blueprint.grid.tiles.map(tile => [`${tile.x},${tile.z}`, tile]));
+      for (const { gridX, gridZ } of park.cells) {
+        assert.equal(cells.get(`${gridX},${gridZ}`).type, 'plaza');
+        for (const [dx, dz] of GRID_DIRECTIONS) {
+          const neighbor = cells.get(`${gridX + dx},${gridZ + dz}`);
+          assert.ok(neighbor?.type === 'plaza' || isRoadTile(neighbor?.type));
+        }
+      }
+      assert.equal(town.plazaClusters.length, 1);
+    } finally {
+      town.dispose();
+    }
+  }
+});
+test('the coastal plan turns the boardwalk towards either open shore', () => {
+  for (const coastSide of ['south', 'east']) {
+    const { blueprint } = validateAndRepairBlueprint({
+      scale: 'district_2x2', theme: 'sunlit_coastal', archetype: 'coastal_strip', grid: { coastSide },
+    });
+    assert.equal(blueprint.grid.coastSide, coastSide);
+    const axis = coastSide === 'south' ? 'z' : 'x';
+    const last = blueprint.grid.width - 1;
+    assert.equal(blueprint.grid.tiles.filter(tile => tile[axis] === last && tile.type === 'plaza').length, 5);
+    assert.equal(blueprint.grid.tiles.filter(tile => tile[axis] === last - 1 && isRoadTile(tile.type)).length, 5);
+    assert.deepEqual(decodeBlueprintFromHash(encodeBlueprintToHash(blueprint)), blueprint);
+  }
+});
+test('Mercer room defaults bind the actual three local GLBs and allow a procedural replacement', async () => {
+  const { open } = await import('node:fs/promises');
+  const { rooms } = await loadWorldCatalog();
+  const { blueprint } = validateAndRepairBlueprint({ seed: 42 });
+  assert.equal(blueprint.roomSlots.length, 3);
+  for (const id of ROOM_SLOT_IDS) {
+    const entry = rooms.find(room => room.defaultSlot === id);
+    assert.deepEqual(blueprint.roomSlots.find(slot => slot.id === id), { id, profile: 'mercer_shop', url: entry.url });
+    const file = await open(new URL(entry.url, new URL('../public/', import.meta.url)));
+    try {
+      const { buffer } = await file.read(Buffer.alloc(4), 0, 4, 0);
+      assert.equal(buffer.toString(), 'glTF');
+    } finally {
+      await file.close();
+    }
+  }
+  const result = validateAndRepairBlueprint({
+    ...blueprint,
+    roomSlots: blueprint.roomSlots.slice(0, 2).map(({ id, url }, index) => ({
+      id, profile: 'procedural', url: index ? 'invalid:' : url,
+    })),
+  }).blueprint;
+  for (const { id } of blueprint.roomSlots.slice(0, 2)) {
+    assert.deepEqual(result.roomSlots.find(slot => slot.id === id), { id, profile: 'procedural' });
+  }
+  assert.deepEqual(decodeBlueprintFromHash(encodeBlueprintToHash(result)), result);
+});
+test('compact pre-upgrade share links retain their original tile placements and shop profiles', () => {
+  const hash = '1.16.0.2.0';
+  const old = decodeBlueprintFromHash(hash);
+  assert.deepEqual(old.grid.tiles.filter(tile => tile.type === 'lot_shop'), [
+    { x: 4, z: 0, type: 'lot_shop', rotation: 0, slotId: 'slot_bank_lobby' },
+    { x: 0, z: 2, type: 'lot_shop', rotation: 0, slotId: 'slot_convenience_store' },
+    { x: 4, z: 2, type: 'lot_shop', rotation: 0, slotId: 'slot_afterglow_bar' },
+  ]);
+  assert.ok(old.roomSlots.every(slot => slot.profile === 'procedural' && !slot.url));
+  const delta = { n: '旧版蓝图', r: [{ id: 'slot_bank_lobby', profile: 'baked_room', url: './worlds/handmade.glb' }] };
+  const edited = decodeBlueprintFromHash(`#bp=${hash}.${Buffer.from(JSON.stringify(delta)).toString('base64url')}`);
+  assert.equal(edited.meta.name, '旧版蓝图');
+  assert.deepEqual(edited.roomSlots[0], delta.r[0]);
+  assert.deepEqual(decodeBlueprintFromHash(encodeBlueprintToHash(edited)), edited);
+});
+test('both world catalogs load locally and recover from invalid browser responses', async () => {
+  const { rooms, presets, warnings } = await loadWorldCatalog();
+  assert.deepEqual(warnings, []);
+  assert.deepEqual(presets.map(preset => preset.id), [
+    'ny_overpass_dusk', 'shibuya_scramble_rain', 'coastal_boardwalk_sun', 'chinatown_arch_neon', 'mercer_flagship_classic',
+  ]);
+  for (const preset of presets) {
+    assert.equal(preset.blueprint.presetId, preset.id);
+    assert.equal(preset.heroCamera.position.length, 3);
+    assert.deepEqual(decodeBlueprintFromHash(encodeBlueprintToHash(preset.blueprint)), preset.blueprint);
+  }
+  (await loadWorldCatalog()).rooms[0].label.en = 'Local change';
+  assert.deepEqual((await loadWorldCatalog()).rooms, rooms);
+  const requested = [];
+  const extra = {
+    id: 'author_room', label: { en: 'Author Room', zh: '自制房间' }, profile: 'baked_room',
+    url: './worlds/assets/author/room.glb', defaultSlot: 'slot_convenience_store',
+    footprintHint: { width: 5, depth: 6 }, description: 'A demo entry.',
+  };
+  const fallback = await loadWorldCatalog({
+    fetcher: async url => {
+      requested.push(url);
+      if (url.endsWith('/room-catalog.json')) {
+        return { ok: true, json: async () => [extra, { ...extra, id: 'broken', url: '../private.glb' }] };
+      }
+      return { ok: false, status: 503 };
+    },
+  });
+  assert.deepEqual(requested.sort(), ['./worlds/room-catalog.json', './worlds/scene-presets.json']);
+  assert.deepEqual(fallback.rooms, [...rooms, extra]);
+  assert.deepEqual(fallback.presets, presets);
+  assert.equal(fallback.warnings.length, 2);
+});
+test('preset landmarks preserve two-way lanes and leave pedestrian clearance alongside them', async () => {
+  const { presets } = await loadWorldCatalog();
+  for (const preset of presets.filter(entry => entry.blueprint.baseLayout === 'generated')) {
+    const town = generateTown(preset.blueprint);
+    try {
+      const landmark = town.landmarks.find(entry => entry.id === TOWN_THEMES[preset.blueprint.theme].landmark);
+      assert.ok(landmark, preset.id);
+      const lanes = town.groundSurfaces.filter(surface => surface.surface === 'road');
+      const pedestrianClearance = 1.25;
+      for (const support of landmark.supports) {
+        for (const lane of lanes) {
+          const gapX = Math.max(lane.minX - support.x, support.x - lane.maxX) - support.halfWidth;
+          const gapZ = Math.max(lane.minZ - support.z, support.z - lane.maxZ) - support.halfDepth;
+          assert.ok(Math.max(gapX, gapZ) >= pedestrianClearance - 1e-6, `${preset.id}: road or sidewalk blocked by a landmark support`);
+        }
+      }
+      if (landmark.id === 'overpass') assert.ok(town.dryShelters.length, 'An overpass shelters the street from rain.');
+    } finally {
+      town.dispose();
+    }
+  }
 });
 test('two-way traffic keeps clearing intersections after multiple complete cycles', () => {
   const town = generateTown(validateAndRepairBlueprint({ scale: 'town_3x3', seed: 42 }).blueprint);
