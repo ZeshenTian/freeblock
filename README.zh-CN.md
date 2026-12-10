@@ -12,7 +12,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Three.js WebGPU](https://img.shields.io/badge/Three.js-WebGPU%20%2F%20WebGL2-black.svg)](#快速运行)
-[![当前进度](https://img.shields.io/badge/Release-Day%208%20%C2%B7%20v0.3.8--coffee--heist-brightgreen.svg)](#最新更新)
+[![当前进度](https://img.shields.io/badge/Release-Day%209%20%C2%B7%20v0.3.9--living--town-brightgreen.svg)](#最新更新)
 [![在线试玩工作台](https://img.shields.io/badge/%E2%9C%A8%20%E5%9C%A8%E7%BA%BF%E8%AF%95%E7%8E%A9%E5%B7%A5%E4%BD%9C%E5%8F%B0-GitHub%20Pages-0071e3.svg)](https://zeshentian.github.io/freeblock/)
 [![观看 20 秒预告片](https://img.shields.io/badge/%E2%96%B6%20%E8%A7%82%E7%9C%8B%2020%E7%A7%92%E9%A2%84%E5%91%8A%E7%89%87-MP4-ff2e63.svg)](https://github.com/ZeshenTian/freeblock/releases/download/v0.1/freeblock-teaser-zh.mp4)
 
@@ -26,7 +26,7 @@
 > 打开浏览器就能直接体验 Day 8 抢咖啡街头大乱斗（`1` 抢/截胡、`2` 推搡拱火、`3` 惊吓乱窜、`V` 45° 上帝视角、10 位市民群演、30 秒冲榜、街头头条小报与零素材 Web Audio 音效）、Day 7 可驾驶深红跑车与 6 车双向实时让行车流 AI、Day 6 街区 14 处靠近互动物件与无标记座椅检测器、Day 5 防卡脚物理行走与一键幽灵自由飞（含 Day 4 写实向导 NPC 与 A* 寻路）、Day 3 雨转雪光影、Day 2 乐高槽位与 Day 1 3D 资产检视（由 GitHub Pages 自动部署，默认英文，可随时一键切中文）。
 
 ```bash
-git clone https://github.com/ZeshenTian/freeblock.git
+git clone -b day9 https://github.com/ZeshenTian/freeblock.git
 cd freeblock
 npm ci
 npm run dev
@@ -97,6 +97,15 @@ npm run dev
 
 ## 最新更新
 
+### Day 9（`v0.3.9`）· 从一条街到一座可游玩的小城
+
+在本地启动后打开 [World Studio](http://localhost:4173/?mode=studio&lang=zh)。选「涩谷全向雨夜」，走进原版 Mercer 酒吧，再到路口开上红跑车。换一个种子，街巷、广场和店铺的位置也随之变化。
+
+![纽约高架黄昏街区实机画面](docs/media/day9-cover-16x9.jpg)
+
+把手工房间加入 [房间库](public/worlds/room-catalog.json)，或将整城蓝图与机位加入 [场景预设](public/worlds/scene-presets.json)。当前 Day 9 从分支运行，公共 Pages 展示已发布的 Mercer 工作台。[图文与试玩参数](docs/drops/day-09.zh-CN.md) · [手工接入指南](docs/WORLD-GENERATOR.md)
+
+
 ### Day 8（`v0.3.8` · M3）— 抢咖啡街头大乱斗、45° 上帝视角、头条小报结算与 AI Skill
 
 对应分支：[`day8`](https://github.com/ZeshenTian/freeblock/tree/day8) · 详情：[Day 8](docs/drops/day-08.zh-CN.md) · 技术规范：[`docs/COFFEE-HEIST.md`](docs/COFFEE-HEIST.md) · AI Skill：[`skills/street-chaos-director`](skills/street-chaos-director/SKILL.md) · **100% MIT 代码与街区 · 无需任何 API Key**
@@ -155,7 +164,7 @@ npm run dev
 | **Day 6** | ✅ 已开源 | 角色与世界互动注册表（`actions.js`、`room-interactions.js`）、无标记 3D 座椅与靠近锚点检测器（`affordance-detector.js`、`seat-solver.js`）及 `interactive-world-fixtures` AI Skill | [Day 6](docs/drops/day-06.zh-CN.md) | [`day6`](https://github.com/ZeshenTian/freeblock/tree/day6) |
 | **Day 7** | ✅ 已开源 | 可驾驶玩家跑车（`player-vehicle.js`、`mercer-vehicle.js`）、6 车双向实时让行车流 AI（`street-traffic.js`）、大灯与双音鸣笛及 `drivable-street-traffic` AI Skill | [Day 7](docs/drops/day-07.zh-CN.md) | [`day7`](https://github.com/ZeshenTian/freeblock/tree/day7) |
 | **Day 8** | ✅ 已开源 | 抢咖啡街头大乱斗导演（`god-director.js`）、10 人市民群演（`town-cast.js`）、3D 咖啡道具（`coffee-props.js`）、45° 上帝视角、头条小报、零素材音效（`town-sfx.js`）及 `street-chaos-director` AI Skill | [Day 8](docs/drops/day-08.zh-CN.md) | [`day8`](https://github.com/ZeshenTian/freeblock/tree/day8) |
-| **Day 9** | 🔜 即将开源 | 敬请期待 *（社区弹性槽位）* | — | — |
+| **Day 9** | ✅ 分支可玩 | 有机路网、四套主题地标、真店、驾驶与手工资产库 | [Day 9](docs/drops/day-09.zh-CN.md) | [`day9`](https://github.com/ZeshenTian/freeblock/tree/day9) |
 | **Day 10** | 🔜 即将开源 | 完整步行/飞行/驾驶/交互世界底座 + 首个自主寻路互动 NPC | — | — |
 
 <details>
@@ -190,4 +199,4 @@ npm run dev
 
 ## 开源协议
 
-Day 1 – Day 8（`v0.3.8`）全部原创代码、文档、Skill 与街区 `.glb` 资产均采用 [MIT License](LICENSE) 开源；开源许可向导 NPC 与动捕动作库（CC0 / CC BY / CMU）完整署名见 [ASSETS.md](ASSETS.md)。槽位、氛围、自动寻路、物理行走、街区互动、无标记交互点检测、驾驶车流与抢咖啡大乱斗规范见 [docs/SLOTS.md](docs/SLOTS.md)、[docs/ATMOSPHERE.md](docs/ATMOSPHERE.md#中文技术规范与接入说明)、[docs/AUTO-NAV.md](docs/AUTO-NAV.md#中文技术规范与接入说明)、[docs/MOVEMENT.md](docs/MOVEMENT.md#中文技术规范与接入说明)、[docs/INTERACTIONS.md](docs/INTERACTIONS.md)、[docs/affordance-detector.md](docs/affordance-detector.md)、[docs/DRIVING.md](docs/DRIVING.md) 与 [docs/COFFEE-HEIST.md](docs/COFFEE-HEIST.md)。
+Day 1 – Day 9（`v0.3.9`）全部原创代码、文档、Skill 与街区 `.glb` 资产均采用 [MIT License](LICENSE) 开源；开源许可向导 NPC 与动捕动作库（CC0 / CC BY / CMU）完整署名见 [ASSETS.md](ASSETS.md)。槽位、氛围、自动寻路、物理行走、街区互动、无标记交互点检测、驾驶车流与抢咖啡大乱斗规范见 [docs/SLOTS.md](docs/SLOTS.md)、[docs/ATMOSPHERE.md](docs/ATMOSPHERE.md#中文技术规范与接入说明)、[docs/AUTO-NAV.md](docs/AUTO-NAV.md#中文技术规范与接入说明)、[docs/MOVEMENT.md](docs/MOVEMENT.md#中文技术规范与接入说明)、[docs/INTERACTIONS.md](docs/INTERACTIONS.md)、[docs/affordance-detector.md](docs/affordance-detector.md)、[docs/DRIVING.md](docs/DRIVING.md) 与 [docs/COFFEE-HEIST.md](docs/COFFEE-HEIST.md)。

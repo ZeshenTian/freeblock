@@ -12,7 +12,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Three.js WebGPU](https://img.shields.io/badge/Three.js-WebGPU%20%2F%20WebGL2-black.svg)](#quick-start)
-[![Current Drop](https://img.shields.io/badge/Release-Day%208%20%C2%B7%20v0.3.8--coffee--heist-brightgreen.svg)](#whats-new)
+[![Current Drop](https://img.shields.io/badge/Release-Day%209%20%C2%B7%20v0.3.9--living--town-brightgreen.svg)](#whats-new)
 [![Live Workbench](https://img.shields.io/badge/%E2%9C%A8%20Play%20Live%20Workbench-GitHub%20Pages-0071e3.svg)](https://zeshentian.github.io/freeblock/)
 [![Watch Teaser](https://img.shields.io/badge/%E2%96%B6%20Watch%2020s%20Teaser-MP4-ff2e63.svg)](https://github.com/ZeshenTian/freeblock/releases/download/v0.1/freeblock-teaser-en.mp4)
 
@@ -26,7 +26,7 @@
 > Explore Day 8 Play Town coffee heist chaos (`1` Snatch / `2` Shove / `3` Scare, `V` 45° God View, 10 citizens, 30s Rush, Mercer Tabloid & Web Audio SFX), Day 7 drivable crimson coupe (`E` board/exit, `WASD`, `Space` brake, `L` headlights, `H` horn) & 6-car yielding two-way traffic AI, Day 6 proximity-triggered street interactions (14 props & markerless Affordance Detector), Day 5 curb-tolerant Rapier3D physics walking & Ghost Mode (plus Day 4 live guide NPC & A* pathfinding), Day 3 live rain-to-snow weather & neon, Day 2 Lego street slots, and Day 1 3D asset inspector—deployed directly from `main` via GitHub Pages.
 
 ```bash
-git clone https://github.com/ZeshenTian/freeblock.git
+git clone -b day9 https://github.com/ZeshenTian/freeblock.git
 cd freeblock
 npm ci
 npm run dev
@@ -97,6 +97,15 @@ Optional URL params: `?mode=play` (Day 8 Play Town default: coffee heist chaos &
 
 ## What's New
 
+### Day 9 (`v0.3.9`) · Build and play a living town
+
+After starting the local server, open [World Studio](http://localhost:4173/?mode=studio). Pick Shibuya in the Rain, walk into the original Mercer bar, then drive the red coupe through the crossing. Change the seed to lay out a different set of streets, plazas and storefronts.
+
+![A generated New York neighborhood at dusk](docs/media/day9-cover-16x9.jpg)
+
+Add a handmade shop to the [room catalog](public/worlds/room-catalog.json), or save a complete blueprint and camera in the [scene presets](public/worlds/scene-presets.json). Day 9 runs from its branch. Public Pages hosts the released Mercer workbench. [Screenshots and controls](docs/drops/day-09.md) · [Authoring guide](docs/WORLD-GENERATOR.md)
+
+
 ### Day 8 (`v0.3.8` · M3) — Street Coffee Heist Chaos, 45° God View, Tabloid Recap & AI Skill
 
 Branch: [`day8`](https://github.com/ZeshenTian/freeblock/tree/day8) · Details: [Day 8](docs/drops/day-08.md) · Tech Spec: [`docs/COFFEE-HEIST.md`](docs/COFFEE-HEIST.md) · AI Skill: [`skills/street-chaos-director`](skills/street-chaos-director/SKILL.md) · **100% MIT Code & World · Zero API Keys Needed**
@@ -155,7 +164,7 @@ Every drop lands on its own branch (`day1`, `day2`, ...) with a dedicated page, 
 | **Day 6** | ✅ Live | NPC & player world interactions (`actions.js`, `room-interactions.js`), markerless 3D affordance & seat detector (`affordance-detector.js`, `seat-solver.js`) & `interactive-world-fixtures` AI Skill | [Day 6](docs/drops/day-06.md) | [`day6`](https://github.com/ZeshenTian/freeblock/tree/day6) |
 | **Day 7** | ✅ Live | Drivable coupe (`player-vehicle.js`, `mercer-vehicle.js`), yielding 6-car two-way street traffic AI (`street-traffic.js`), headlights, dual-tone horn & `drivable-street-traffic` AI Skill | [Day 7](docs/drops/day-07.md) | [`day7`](https://github.com/ZeshenTian/freeblock/tree/day7) |
 | **Day 8** | ✅ Live | Street coffee heist chaos director (`god-director.js`), 10-citizen cast (`town-cast.js`), 3D coffee props (`coffee-props.js`), 45° God View, Tabloid recap, offline Web Audio SFX (`town-sfx.js`) & `street-chaos-director` AI Skill | [Day 8](docs/drops/day-08.md) | [`day8`](https://github.com/ZeshenTian/freeblock/tree/day8) |
-| **Day 9** | 🔜 Coming Soon | Coming Soon *(flexible community slot)* | — | — |
+| **Day 9** | ✅ On branch | Seeded street plans, four landmarks, walk-in shops, driving and asset catalogs | [Day 9](docs/drops/day-09.md) | [`day9`](https://github.com/ZeshenTian/freeblock/tree/day9) |
 | **Day 10** | 🔜 Coming Soon | Complete walk/fly/drive/interact world foundation + first autonomous NPC | — | — |
 
 <details>
@@ -190,4 +199,4 @@ Every drop lands on its own branch (`day1`, `day2`, ...) with a dedicated page, 
 
 ## License
 
-All original code, documentation, skills, and world `.glb` assets in Day 1 – Day 8 (`v0.3.8`) are released under the [MIT License](LICENSE); open-licensed NPC & motion-capture assets (CC0 / CC BY / CMU) are credited in [ASSETS.md](ASSETS.md). See [docs/SLOTS.md](docs/SLOTS.md), [docs/ATMOSPHERE.md](docs/ATMOSPHERE.md), [docs/AUTO-NAV.md](docs/AUTO-NAV.md), [docs/MOVEMENT.md](docs/MOVEMENT.md), [docs/INTERACTIONS.md](docs/INTERACTIONS.md), [docs/affordance-detector.md](docs/affordance-detector.md), [docs/DRIVING.md](docs/DRIVING.md), and [docs/COFFEE-HEIST.md](docs/COFFEE-HEIST.md) for full specifications.
+All original code, documentation, skills, and world `.glb` assets in Day 1 – Day 9 (`v0.3.9`) are released under the [MIT License](LICENSE); open-licensed NPC & motion-capture assets (CC0 / CC BY / CMU) are credited in [ASSETS.md](ASSETS.md). See [docs/SLOTS.md](docs/SLOTS.md), [docs/ATMOSPHERE.md](docs/ATMOSPHERE.md), [docs/AUTO-NAV.md](docs/AUTO-NAV.md), [docs/MOVEMENT.md](docs/MOVEMENT.md), [docs/INTERACTIONS.md](docs/INTERACTIONS.md), [docs/affordance-detector.md](docs/affordance-detector.md), [docs/DRIVING.md](docs/DRIVING.md), and [docs/COFFEE-HEIST.md](docs/COFFEE-HEIST.md) for full specifications.
