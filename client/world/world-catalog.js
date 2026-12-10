@@ -2,8 +2,6 @@ import bundledRooms from '../../public/worlds/room-catalog.json' with { type: 'j
 import bundledPresets from '../../public/worlds/scene-presets.json' with { type: 'json' };
 import { WORLD_BLUEPRINT_SCHEMA, isCatalogId, safeModelUrl, validateAndRepairBlueprint } from './world-blueprint.js';
 
-export const WORLD_PRESET_SLOTS_MIN = 9;
-
 const ROOM_PROFILES = ['mercer_shop', 'baked_room', 'procedural'];
 let catalogPromise;
 

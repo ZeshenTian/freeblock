@@ -7,7 +7,7 @@ import {
   validateAndRepairBlueprint,
   decodeBlueprintFromHash,
 } from '../client/world/world-blueprint.js';
-import { loadWorldCatalog, WORLD_PRESET_SLOTS_MIN } from '../client/world/world-catalog.js';
+import { loadWorldCatalog } from '../client/world/world-catalog.js';
 import { compileTown } from './studio-world.js';
 import { createStudioLighting } from './studio-lighting.js';
 
@@ -149,7 +149,6 @@ function sync() {
   el('room-label').textContent = tr('Upload .glb', '上传 .glb');
   el('export-label').textContent = tr('Export', '导出');
   const entries = catalog.presets.map(p => [p.id, p.label[state.lang]]);
-  while (entries.length < WORLD_PRESET_SLOTS_MIN) entries.push(['', String(entries.length + 1)]);
   choices('preset', entries, active?.id);
   el('scale-label').textContent = tr('Scale', '规模');
   const sizes = [tr('1×', '单街'), tr('Cross', '十字'), '2×2', '3×3'];

@@ -4,12 +4,60 @@ import roomCatalog from '../../public/worlds/room-catalog.json' with { type: 'js
 export const WORLD_BLUEPRINT_SCHEMA = 'world.blueprint.v1';
 export const GRID_TILE_SIZE = 16;
 export const WORLD_SCALES = Object.freeze(['single_street', 'crossroads', 'district_2x2', 'town_3x3']);
+export const SCALE_SHOP_COUNTS = Object.freeze({
+  single_street: 3,
+  crossroads: 4,
+  district_2x2: 6,
+  town_3x3: 9,
+});
+export const WORLD_TIMES = Object.freeze(['day', 'dusk', 'night']);
+export const WORLD_WEATHERS_KIND = Object.freeze(['clear', 'overcast', 'rain', 'snow']);
 export const WORLD_ARCHETYPES = Object.freeze(['auto', 'boulevard', 'scramble_cross', 'loop_park', 'coastal_strip', 'archway_market']);
 export const TILE_TYPES = Object.freeze(['road_straight', 'road_cross', 'road_t', 'road_corner', 'plaza', 'lot_shop', 'lot_building']);
 export const GRID_DIRECTIONS = Object.freeze([[0, -1], [1, 0], [0, 1], [-1, 0]]);
 export const ROOM_SLOT_IDS = Object.freeze(['slot_convenience_store', 'slot_bank_lobby', 'slot_afterglow_bar']);
-const WORLD_WEATHERS = ['dusk_wet', 'golden_afternoon', 'day_clear', 'night_rain', 'overcast_day', 'sunny_day', 'full_moon', 'neon_blaze', 'snow_storm', 'snow_blizzard', 'blizzard'];
-const GRID_SIZES = [3, 3, 5, 7];
+
+const WORLD_WEATHERS = [
+  'dusk_wet', 'golden_afternoon', 'day_clear', 'night_rain', 'overcast_day',
+  'sunny_day', 'full_moon', 'neon_blaze', 'snow_storm', 'snow_blizzard', 'winter_snow', 'blizzard',
+  'day_rain', 'dusk_overcast', 'dusk_snow', 'night_overcast', 'night_snow',
+];
+const WEATHER_PRESET_SPLIT = Object.freeze({
+  day_clear: { timeOfDay: 'day', weather: 'clear' },
+  sunny_day: { timeOfDay: 'day', weather: 'clear' },
+  overcast_day: { timeOfDay: 'day', weather: 'overcast' },
+  day_rain: { timeOfDay: 'day', weather: 'rain' },
+  snow_blizzard: { timeOfDay: 'day', weather: 'snow' },
+  snow_storm: { timeOfDay: 'day', weather: 'snow' },
+  winter_snow: { timeOfDay: 'day', weather: 'snow' },
+  blizzard: { timeOfDay: 'day', weather: 'snow' },
+  golden_afternoon: { timeOfDay: 'dusk', weather: 'clear' },
+  dusk_overcast: { timeOfDay: 'dusk', weather: 'overcast' },
+  dusk_wet: { timeOfDay: 'dusk', weather: 'rain' },
+  dusk_snow: { timeOfDay: 'dusk', weather: 'snow' },
+  neon_blaze: { timeOfDay: 'night', weather: 'clear' },
+  full_moon: { timeOfDay: 'night', weather: 'clear' },
+  night_overcast: { timeOfDay: 'night', weather: 'overcast' },
+  night_rain: { timeOfDay: 'night', weather: 'rain' },
+  night_snow: { timeOfDay: 'night', weather: 'snow' },
+});
+const COMPOSED_WEATHER_PRESETS = Object.freeze({
+  'day:clear': 'day_clear',
+  'day:overcast': 'overcast_day',
+  'day:rain': 'day_rain',
+  'day:snow': 'snow_blizzard',
+  'dusk:clear': 'golden_afternoon',
+  'dusk:overcast': 'dusk_overcast',
+  'dusk:rain': 'dusk_wet',
+  'dusk:snow': 'dusk_snow',
+  'night:clear': 'neon_blaze',
+  'night:overcast': 'night_overcast',
+  'night:rain': 'night_rain',
+  'night:snow': 'night_snow',
+});
+
+const GRID_SIZES = [3, 5, 5, 7];
+const LEGACY_GRID_SIZES = [3, 3, 5, 7];
 const COAST_SIDES = ['south', 'east'];
 const MERCER_ROOMS = new Map(ROOM_SLOT_IDS.map(id => [
   id, roomCatalog.find(room => room.defaultSlot === id && room.profile === 'mercer_shop')?.url,
@@ -31,6 +79,24 @@ const key = (x, z) => `${x},${z}`;
 export const isRoadTile = type => typeof type === 'string' && type.startsWith('road_');
 export const isCatalogId = value => typeof value === 'string' && CATALOG_ID.test(value);
 
+export function splitWeatherPreset(weatherPreset) {
+  const entry = WEATHER_PRESET_SPLIT[weatherPreset];
+  return entry ? { ...entry } : { timeOfDay: 'day', weather: 'clear' };
+}
+
+export function composeWeatherPreset(timeOfDay, weather) {
+  const safeTime = WORLD_TIMES.includes(timeOfDay) ? timeOfDay : 'day';
+  const safeWeather = WORLD_WEATHERS_KIND.includes(weather) ? weather : 'clear';
+  return COMPOSED_WEATHER_PRESETS[`${safeTime}:${safeWeather}`] ?? 'day_clear';
+}
+
+export function slotIdsForScale(scale) {
+  const count = SCALE_SHOP_COUNTS[scale] ?? 3;
+  return Array.from({ length: count }, (_, index) =>
+    index < ROOM_SLOT_IDS.length ? ROOM_SLOT_IDS[index] : `slot_shop_${index + 1}`,
+  );
+}
+
 export function townRandom(seed) {
   let state = seed >>> 0;
   return () => {
@@ -39,6 +105,15 @@ export function townRandom(seed) {
     hash ^= hash + Math.imul(hash ^ hash >>> 7, 61 | hash);
     return ((hash ^ hash >>> 14) >>> 0) / 4294967296;
   };
+}
+
+function shuffleWith(items, random) {
+  const copy = [...items];
+  for (let index = copy.length - 1; index > 0; index -= 1) {
+    const swap = Math.floor(random() * (index + 1));
+    [copy[index], copy[swap]] = [copy[swap], copy[index]];
+  }
+  return copy;
 }
 
 function normalizeRoads(tiles) {
@@ -121,7 +196,7 @@ function connectRoads(tiles, defaults, protectedCells, warnings) {
 
 // Version 1 share links without a layout revision are deltas against this exact baseline.
 function legacyGrid(seed, scale) {
-  const size = GRID_SIZES[WORLD_SCALES.indexOf(scale)];
+  const size = LEGACY_GRID_SIZES[WORLD_SCALES.indexOf(scale)];
   const random = townRandom(seed);
   const tiles = Array.from({ length: size * size }, (_, index) => {
     const x = index % size;
@@ -142,8 +217,9 @@ function legacyGrid(seed, scale) {
   return { width: size, height: size, tiles };
 }
 
-export function defaultGrid(seed = DEFAULT_SEED, scale = WORLD_SCALES[0], theme = TOWN_THEME_IDS[0], archetype = 'auto', coastSide) {
-  const size = GRID_SIZES[WORLD_SCALES.indexOf(scale)];
+// Version 2 share links (delta.v === 2) preserve their original 3-shop baseline.
+function legacyV2Grid(seed = DEFAULT_SEED, scale = WORLD_SCALES[0], theme = TOWN_THEME_IDS[0], archetype = 'auto', coastSide) {
+  const size = LEGACY_GRID_SIZES[WORLD_SCALES.indexOf(scale)];
   const last = size - 1;
   const center = last / 2;
   const skin = TOWN_THEMES[theme];
@@ -175,7 +251,6 @@ export function defaultGrid(seed = DEFAULT_SEED, scale = WORLD_SCALES[0], theme 
     if (tile.type === 'lot_building') tile.type = 'plaza';
   }
   function segment(x, z, endX, endZ, main = false) {
-    // Streets join cardinally within the same grid, with a widened arterial where specified.
     const length = Math.abs(endX - x) + Math.abs(endZ - z);
     for (let step = 0; step <= length; step += 1) {
       road(x + Math.sign(endX - x) * step, z + Math.sign(endZ - z) * step, main ? 8.6 : undefined);
@@ -226,7 +301,6 @@ export function defaultGrid(seed = DEFAULT_SEED, scale = WORLD_SCALES[0], theme 
       plaza(center - flip, choose([0, last]));
     }
   }
-
   const shopCells = tiles.flatMap(tile => {
     if (tile.type !== 'lot_building') return [];
     const directions = GRID_DIRECTIONS.flatMap(([dx, dz], index) => {
@@ -241,6 +315,192 @@ export function defaultGrid(seed = DEFAULT_SEED, scale = WORLD_SCALES[0], theme 
   });
   normalizeRoads(tiles);
   return { width: size, height: size, tiles, ...(layout === 'coastal_strip' ? { coastSide: coast } : {}) };
+}
+
+export function defaultGrid(seed = DEFAULT_SEED, scale = WORLD_SCALES[0], theme = TOWN_THEME_IDS[0], archetype = 'auto', coastSide) {
+  const size = GRID_SIZES[WORLD_SCALES.indexOf(scale)];
+  const last = size - 1;
+  const center = last / 2;
+  const skin = TOWN_THEMES[theme];
+  const isCoastal = skin.landmark === 'coastal_pier' || archetype === 'coastal_strip';
+  const random = townRandom(seed ^ Math.imul(TOWN_THEME_IDS.indexOf(theme) + 1, 0x9e3779b9));
+  const choose = values => values[Math.floor(random() * values.length)];
+  const flip = choose([-1, 1]);
+  const quarter = choose([0, 1, 2, 3]);
+  const coast = coastSide ?? choose(COAST_SIDES);
+  const turns = archetype === 'auto'
+    ? (isCoastal ? (coast === 'east' ? 1 : 0) : 0)
+    : (archetype === 'coastal_strip' ? (coast === 'east' ? 1 : 0) : archetype === 'archway_market' ? 0 : quarter);
+
+  const tiles = Array.from({ length: size * size }, (_, index) => ({
+    x: index % size, z: Math.floor(index / size), type: 'lot_building', rotation: 0,
+  }));
+  function tileAt(x, z) {
+    for (let turn = 0; turn < turns; turn += 1) [x, z] = [z, last - x];
+    return tiles[z * size + x];
+  }
+  function road(x, z, width) {
+    const tile = tileAt(x, z);
+    tile.type = 'road_straight';
+    if (width) tile.roadWidth = width;
+  }
+  function plaza(x, z) {
+    const tile = tileAt(x, z);
+    if (tile.type === 'lot_building') tile.type = 'plaza';
+  }
+  function segment(x, z, endX, endZ, main = false) {
+    // Streets join cardinally within the same grid, with a widened arterial where specified.
+    const length = Math.abs(endX - x) + Math.abs(endZ - z);
+    for (let step = 0; step <= length; step += 1) {
+      road(x + Math.sign(endX - x) * step, z + Math.sign(endZ - z) * step, main ? 8.6 : undefined);
+    }
+  }
+
+  if (archetype === 'auto') {
+    if (isCoastal) {
+      if (scale === 'single_street') {
+        // 3x3 coastal single street: 1 straight coastal boulevard + 1 shore plaza + 3 shops.
+        segment(0, 1, 2, 1, true);
+        plaza(1, 2);
+      } else if (scale === 'crossroads') {
+        // 5x5 coastal crossroads: orthogonal + avenues meeting at (2,2) facing beachfront boardwalk.
+        segment(0, 2, 4, 2, true);
+        segment(2, 0, 2, 3, true);
+        for (let x = 0; x < size; x += 1) plaza(x, 4);
+      } else if (scale === 'district_2x2') {
+        // 5x5 coastal loop: closed ring around central park (2,2) + full shore plaza boardwalk.
+        for (let x = 0; x < size; x += 1) plaza(x, 4);
+        segment(0, 3, 4, 3, true);
+        segment(1, 1, 3, 1);
+        segment(1, 1, 1, 3);
+        segment(3, 1, 3, 3);
+        plaza(2, 2);
+        road(choose([1, 2, 3]), 0, 8.6);
+      } else {
+        // 7x7 coastal multi-block grid: 3 vertical avenues x multi-cross coastal grid + shore plazas.
+        for (let x = 0; x < size; x += 1) plaza(x, 6);
+        segment(0, 5, 6, 5, true);
+        segment(1, 1, 5, 1);
+        segment(0, 3, 6, 3, true);
+        segment(1, 1, 1, 5);
+        segment(3, 0, 3, 5, true);
+        segment(5, 1, 5, 5);
+        const spurs = shuffleWith([[1, 0], [5, 0], [0, 1], [6, 1]], random);
+        const spurCount = 1 + (Math.abs(Math.trunc(seed)) % 4);
+        for (let index = 0; index < spurCount; index += 1) road(spurs[index][0], spurs[index][1]);
+        const [px, pz] = choose([[2, 2], [4, 2], [2, 4], [4, 4]]);
+        plaza(px, pz);
+      }
+    } else if (scale === 'single_street') {
+      // Single straight main street (x = 1, z = 0..2), zero side branches, 1 pocket plaza, 3 shops, 2 buildings.
+      segment(1, 0, 1, 2, true);
+      const [px, pz] = choose([[0, 0], [0, 1], [0, 2], [2, 0], [2, 1], [2, 2]]);
+      plaza(px, pz);
+    } else if (scale === 'crossroads') {
+      // Two straight wide main avenues forming a crisp + intersection at (2,2), corner plaza, 4 shops.
+      segment(2, 0, 2, 4, true);
+      segment(0, 2, 4, 2, true);
+      const [px, pz] = choose([[1, 1], [3, 1], [1, 3], [3, 3]]);
+      plaza(px, pz);
+    } else if (scale === 'district_2x2') {
+      // Closed ring road (x in {1,3}, z in {1,3}) around central park (2,2) + 2-3 boundary connectors, 6 shops.
+      segment(1, 1, 3, 1, true);
+      segment(1, 3, 3, 3, true);
+      segment(1, 1, 1, 3, true);
+      segment(3, 1, 3, 3, true);
+      plaza(2, 2);
+      const sides = shuffleWith([0, 1, 2, 3], random).slice(0, choose([2, 3]));
+      for (const side of sides) {
+        const lane = choose([1, 2, 3]);
+        if (side === 0) road(lane, 0, 8.6);
+        else if (side === 1) road(4, lane, 8.6);
+        else if (side === 2) road(lane, 4, 8.6);
+        else road(0, lane, 8.6);
+      }
+    } else {
+      // 7x7 multi-vertical x multi-horizontal block network (x in {1,3,5}, z in {1,3,5}) + parks + 9 shops.
+      segment(1, 1, 5, 1);
+      segment(1, 5, 5, 5);
+      segment(1, 1, 1, 5);
+      segment(5, 1, 5, 5);
+      segment(3, 0, 3, 6, true);
+      segment(0, 3, 6, 3, true);
+      const spurs = shuffleWith([[1, 0], [5, 0], [6, 1], [6, 5], [5, 6], [1, 6], [0, 5], [0, 1]], random);
+      const spurCount = 2 + ((Math.abs(Math.trunc(seed)) + TOWN_THEME_IDS.indexOf(theme)) % 6);
+      for (let index = 0; index < spurCount; index += 1) road(spurs[index][0], spurs[index][1]);
+      const courts = shuffleWith([[2, 2], [4, 2], [2, 4], [4, 4]], random);
+      const parkCount = choose([1, 2]);
+      for (let index = 0; index < parkCount; index += 1) plaza(courts[index][0], courts[index][1]);
+    }
+  } else if (archetype === 'coastal_strip') {
+    segment(0, last - 1, last, last - 1, true);
+    const inlet = center + (size > 3 ? flip : 0);
+    segment(inlet, 0, inlet, last - 1);
+    for (let x = 0; x < size; x += 1) if (size > 3 || x === center) plaza(x, last);
+  } else if (archetype === 'loop_park' && size > 3) {
+    const parkDepth = choose([1, 2]);
+    const x = choose([center - 2, center - 1]);
+    const z = choose([center - 2, center - 1]);
+    for (const row of [z, z + parkDepth + 1]) segment(x, row, x + 3, row);
+    for (const col of [x, x + 3]) segment(col, z, col, z + parkDepth + 1);
+    for (let row = z + 1; row <= z + parkDepth; row += 1) {
+      plaza(x + 1, row);
+      plaza(x + 2, row);
+    }
+    segment(0, z, x, z, true);
+    segment(x + 3, z + parkDepth + 1, last, z + parkDepth + 1, true);
+  } else {
+    segment(center, 0, center, last, true);
+    if (archetype === 'scramble_cross') {
+      segment(0, center, last, center, true);
+      const offset = center + choose([-1, 1]);
+      plaza(center + flip, offset);
+      if (size > 3) {
+        const turn = center + flip;
+        segment(turn, center, turn, center + flip);
+        segment(turn, center + flip, flip > 0 ? last : 0, center + flip);
+      }
+    } else if (size > 3) {
+      const block = center + flip;
+      const offset = archetype === 'archway_market' ? center : block;
+      const edge = flip > 0 ? last : 0;
+      segment(center, offset, archetype === 'archway_market' ? edge : block, offset);
+      if (archetype !== 'archway_market') {
+        segment(block, offset, block, center - flip);
+        segment(block, center - flip, edge, center - flip);
+      }
+      segment(flip > 0 ? 0 : last, center - flip, center, center - flip);
+      plaza(center + flip, center);
+    } else {
+      if (archetype === 'archway_market' || random() < 0.7) segment(center, center, center + flip, center);
+      plaza(center - flip, choose([0, last]));
+    }
+  }
+
+  const slotIds = slotIdsForScale(scale);
+  const shopCells = tiles.flatMap(tile => {
+    if (tile.type !== 'lot_building') return [];
+    const directions = GRID_DIRECTIONS.flatMap(([dx, dz], index) => {
+      const x = tile.x + dx, z = tile.z + dz;
+      return x >= 0 && x < size && z >= 0 && z < size && isRoadTile(tiles[z * size + x].type) ? [index] : [];
+    });
+    if (!directions.length) return [];
+    const nearCross = archetype === 'auto' && scale === 'crossroads'
+      ? (Math.hypot(tile.x - center, tile.z - center) <= 2.3 ? 0 : 1)
+      : 0;
+    return [{ tile, directions, priority: nearCross, order: random() }];
+  }).sort((a, b) => a.priority - b.priority || a.order - b.order);
+
+  const selectedShops = shopCells
+    .slice(0, slotIds.length)
+    .sort((a, b) => a.tile.z - b.tile.z || a.tile.x - b.tile.x);
+  slotIds.forEach((slotId, index) => {
+    const entry = selectedShops[index];
+    if (!entry) return;
+    Object.assign(entry.tile, { type: 'lot_shop', slotId, rotation: choose(entry.directions) });
+  });
+  normalizeRoads(tiles);
+  return { width: size, height: size, tiles, ...(isCoastal ? { coastSide: coast } : {}) };
 }
 
 export function safeModelUrl(value) {
@@ -411,8 +671,9 @@ function normalizeSpawns(raw, limit, roomSlots, warnings) {
   return { trafficCount, autonomousNpcs, ...(player ? { player } : {}) };
 }
 
-function validate(raw = {}, legacy = false) {
+function validate(raw = {}, gridVersion = 3) {
   const item = record(raw);
+  const legacy = gridVersion === 1;
   const warnings = [];
   const metadata = record(item.meta);
   const rawSeed = metadata.seed ?? item.seed;
@@ -430,11 +691,38 @@ function validate(raw = {}, legacy = false) {
   const requestedPreset = text(item.presetId, 91);
   const presetId = isCatalogId(requestedPreset) ? requestedPreset : '';
   if (item.presetId != null && !presetId) warnings.push('Invalid scene preset ID was ignored.');
-  const weatherPreset = WORLD_WEATHERS.includes(item.weatherPreset) ? item.weatherPreset : TOWN_THEMES[theme].weatherPreset;
-  if (item.weatherPreset != null && weatherPreset !== item.weatherPreset) warnings.push('Unknown weather preset. The theme default was selected.');
-  const coastSide = record(item.grid).coastSide;
-  const defaults = legacy ? legacyGrid(seed, scale)
-    : defaultGrid(seed, scale, theme, archetype, COAST_SIDES.includes(coastSide) ? coastSide : undefined);
+
+  const validWeatherPreset = WORLD_WEATHERS.includes(item.weatherPreset) ? item.weatherPreset : null;
+  if (item.weatherPreset != null && !validWeatherPreset) warnings.push('Unknown weather preset. The theme default was selected.');
+  const hasTime = WORLD_TIMES.includes(item.timeOfDay);
+  if (item.timeOfDay != null && !hasTime) warnings.push('Unknown time of day. The theme default was selected.');
+  const hasWeather = WORLD_WEATHERS_KIND.includes(item.weather);
+  if (item.weather != null && !hasWeather) warnings.push('Unknown weather condition. The theme default was selected.');
+
+  const fallbackPreset = validWeatherPreset ?? TOWN_THEMES[theme].weatherPreset;
+  const fallbackSplit = splitWeatherPreset(fallbackPreset);
+  const timeOfDay = hasTime ? item.timeOfDay : fallbackSplit.timeOfDay;
+  const weather = hasWeather ? item.weather : fallbackSplit.weather;
+  const presetMatchesSplit = validWeatherPreset
+    && fallbackSplit.timeOfDay === timeOfDay
+    && fallbackSplit.weather === weather;
+  const weatherPreset = (hasTime || hasWeather)
+    ? (presetMatchesSplit ? validWeatherPreset : composeWeatherPreset(timeOfDay, weather))
+    : fallbackPreset;
+
+  const rawGrid = record(item.grid);
+  const coastSide = rawGrid.coastSide;
+  const safeCoast = COAST_SIDES.includes(coastSide) ? coastSide : undefined;
+  const effectiveGridVersion = gridVersion === 3
+    && scale === 'crossroads'
+    && rawGrid.width === 3
+    && rawGrid.height === 3
+    && list(rawGrid.tiles).length === 9
+    ? 2
+    : gridVersion;
+  const defaults = effectiveGridVersion === 1 ? legacyGrid(seed, scale)
+    : effectiveGridVersion === 2 ? legacyV2Grid(seed, scale, theme, archetype, safeCoast)
+      : defaultGrid(seed, scale, theme, archetype, safeCoast);
   if (legacy && theme === 'sunlit_coastal') defaults.coastSide = 'south';
   const grid = normalizeGrid(item.grid, defaults, warnings);
   const roomSlots = normalizeRoomSlots(item.roomSlots, grid, baseLayout, warnings, legacy);
@@ -442,7 +730,8 @@ function validate(raw = {}, legacy = false) {
   const blueprint = {
     schema: WORLD_BLUEPRINT_SCHEMA,
     meta: { seed, ...(text(metadata.name) ? { name: text(metadata.name) } : {}) },
-    baseLayout, scale, theme, archetype, ...(presetId ? { presetId } : {}), weatherPreset, grid, roomSlots,
+    baseLayout, scale, theme, archetype, ...(presetId ? { presetId } : {}),
+    weatherPreset, timeOfDay, weather, grid, roomSlots,
     props: normalizeProps(item.props, limit, warnings),
     zones: normalizeZones(item.zones, limit, warnings),
     spawns: normalizeSpawns(item.spawns, limit, roomSlots, warnings),
@@ -471,16 +760,19 @@ function decodeUtf8(value) {
 
 export function encodeBlueprintToHash(raw) {
   const { blueprint } = validateAndRepairBlueprint(raw);
-  const { baseLayout, scale, theme, archetype, presetId, meta, weatherPreset, grid, roomSlots, props, zones, spawns } = blueprint;
-  const baseline = validate({ baseLayout, scale, theme, archetype, meta: { seed: meta.seed }, grid: { coastSide: grid.coastSide } }).blueprint;
+  const { baseLayout, scale, theme, archetype, presetId, meta, weatherPreset, timeOfDay, weather, grid, roomSlots, props, zones, spawns } = blueprint;
+  const version = scale === 'crossroads' && grid.width === 3 ? 2 : 3;
+  const baseline = validate({ baseLayout, scale, theme, archetype, meta: { seed: meta.seed }, grid: { coastSide: grid.coastSide } }, version).blueprint;
   const differs = (left, right) => JSON.stringify(left) !== JSON.stringify(right);
   const tiles = grid.tiles.filter((tile, index) => differs(tile, baseline.grid.tiles[index]));
-  const delta = { v: 2 };
+  const delta = { v: version };
   if (archetype !== 'auto') delta.a = archetype;
   if (presetId) delta.i = presetId;
   if (grid.coastSide) delta.c = grid.coastSide;
   if (meta.name) delta.n = meta.name;
   if (weatherPreset !== baseline.weatherPreset) delta.w = weatherPreset;
+  if (timeOfDay !== baseline.timeOfDay) delta.t = timeOfDay;
+  if (weather !== baseline.weather) delta.k = weather;
   if (tiles.length) delta.g = tiles;
   if (differs(roomSlots, baseline.roomSlots)) delta.r = roomSlots;
   if (props.length) delta.p = props;
@@ -502,13 +794,16 @@ export function decodeBlueprintFromHash(hash) {
     const seed = parseInt(seedText, 36);
     if (seed > 4294967295) return null;
     const delta = encodedDelta ? record(JSON.parse(decodeUtf8(encodedDelta))) : {};
-    if (delta.v !== undefined && delta.v !== 2) return null;
+    if (delta.v !== undefined && delta.v !== 2 && delta.v !== 3) return null;
+    const gridVersion = delta.v === undefined ? 1 : delta.v;
     return validate({
       meta: { seed, name: delta.n },
       baseLayout: BASE_LAYOUTS[layoutIndex], scale: WORLD_SCALES[scaleIndex], theme: TOWN_THEME_IDS[themeIndex],
-      archetype: delta.a, presetId: delta.i, weatherPreset: delta.w, grid: { tiles: delta.g, coastSide: delta.c },
+      archetype: delta.a, presetId: delta.i,
+      weatherPreset: delta.w, timeOfDay: delta.t, weather: delta.k,
+      grid: { tiles: delta.g, coastSide: delta.c },
       roomSlots: delta.r, props: delta.p, zones: delta.z, spawns: delta.s,
-    }, delta.v === undefined).blueprint;
+    }, gridVersion).blueprint;
   } catch {
     return null;
   }

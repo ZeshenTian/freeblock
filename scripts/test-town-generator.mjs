@@ -2,15 +2,21 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   WORLD_SCALES,
+  SCALE_SHOP_COUNTS,
+  WORLD_TIMES,
+  WORLD_WEATHERS_KIND,
   GRID_DIRECTIONS,
   ROOM_SLOT_IDS,
   isRoadTile,
+  splitWeatherPreset,
+  composeWeatherPreset,
   validateAndRepairBlueprint,
   encodeBlueprintToHash,
   decodeBlueprintFromHash,
 } from '../client/world/world-blueprint.js';
 import { TOWN_THEMES, TOWN_THEME_IDS } from '../client/world/town-themes.js';
-import { loadWorldCatalog } from '../client/world/world-catalog.js';
+import * as worldCatalogModule from '../client/world/world-catalog.js';
+const { loadWorldCatalog } = worldCatalogModule;
 import { generateTown } from '../client/world/town-generator.js';
 import { createRoadTrafficGraph } from '../client/world/road-traffic-graph.js';
 
@@ -294,4 +300,173 @@ test('the chase camera holds a manual angle until moving and idle, then recenter
   const eased = recenterDriveYaw(-1, 4, 3000, .1);
   assert.ok(eased > -1 && eased < -.9);
   assert.equal(recenterDriveYaw(eased, 4, 0, .1), eased);
+});
+
+test('four scales produce distinct road topologies and exact 3/4/6/9 shop counts across all themes', () => {
+  assert.deepEqual(SCALE_SHOP_COUNTS, {
+    single_street: 3,
+    crossroads: 4,
+    district_2x2: 6,
+    town_3x3: 9,
+  });
+  assert.equal('WORLD_PRESET_SLOTS_MIN' in worldCatalogModule, false);
+  const expectedSizes = { single_street: 3, crossroads: 5, district_2x2: 5, town_3x3: 7 };
+
+  for (const theme of TOWN_THEME_IDS) {
+    const roadSignatures = new Set();
+    for (const scale of WORLD_SCALES) {
+      const { blueprint, warnings } = validateAndRepairBlueprint({ seed: 42, scale, theme, archetype: 'auto' });
+      assert.deepEqual(warnings, [], `${theme}/${scale}`);
+      assert.equal(blueprint.grid.width, expectedSizes[scale]);
+      assert.equal(blueprint.grid.height, expectedSizes[scale]);
+
+      const expectedShops = SCALE_SHOP_COUNTS[scale];
+      const shopTiles = blueprint.grid.tiles.filter(t => t.type === 'lot_shop');
+      assert.equal(shopTiles.length, expectedShops, `${theme}/${scale} lot_shop count`);
+      assert.equal(blueprint.roomSlots.length, expectedShops, `${theme}/${scale} roomSlots count`);
+
+      for (let i = 0; i < expectedShops; i++) {
+        const slot = blueprint.roomSlots[i];
+        if (i < 3) {
+          assert.equal(slot.profile, 'mercer_shop');
+          assert.ok(slot.url?.endsWith('.glb'));
+        } else {
+          assert.equal(slot.id, `slot_shop_${i + 1}`);
+          assert.equal(slot.profile, 'procedural');
+          assert.equal(slot.url, undefined);
+        }
+      }
+
+      const roads = blueprint.grid.tiles.filter(t => isRoadTile(t.type));
+      const signature = `${blueprint.grid.width}:${roads.map(t => `${t.x},${t.z}:${t.type}`).sort().join('|')}`;
+      roadSignatures.add(signature);
+
+      // Verify single connected road component
+      const visited = new Set([`${roads[0].x},${roads[0].z}`]);
+      const queue = [roads[0]];
+      while (queue.length) {
+        const cur = queue.shift();
+        for (const [dx, dz] of GRID_DIRECTIONS) {
+          const k = `${cur.x + dx},${cur.z + dz}`;
+          const nb = roads.find(r => r.x === cur.x + dx && r.z === cur.z + dz);
+          if (nb && !visited.has(k)) {
+            visited.add(k);
+            queue.push(nb);
+          }
+        }
+      }
+      assert.equal(visited.size, roads.length, `${theme}/${scale} roads connected`);
+
+      // Verify every lot_shop faces an adjacent road
+      for (const shop of shopTiles) {
+        const [dx, dz] = GRID_DIRECTIONS[shop.rotation];
+        assert.ok(roads.some(r => r.x === shop.x + dx && r.z === shop.z + dz), `${theme}/${scale}/${shop.slotId}`);
+      }
+
+      if (theme !== 'sunlit_coastal') {
+        if (scale === 'single_street') {
+          assert.deepEqual(roads.map(r => [r.x, r.z]), [[1, 0], [1, 1], [1, 2]]);
+          assert.equal(blueprint.grid.tiles.filter(t => t.type === 'plaza').length, 1);
+          assert.equal(blueprint.grid.tiles.filter(t => t.type === 'lot_building').length, 2);
+        } else if (scale === 'crossroads') {
+          assert.equal(roads.length, 9);
+          assert.equal(blueprint.grid.tiles.find(t => t.x === 2 && t.z === 2)?.type, 'road_cross');
+        } else if (scale === 'district_2x2') {
+          assert.equal(blueprint.grid.tiles.find(t => t.x === 2 && t.z === 2)?.type, 'plaza');
+          const boundaryRoads = roads.filter(r => r.x === 0 || r.x === 4 || r.z === 0 || r.z === 4);
+          assert.ok(boundaryRoads.length >= 2);
+        } else if (scale === 'town_3x3') {
+          assert.ok(roads.filter(r => r.type === 'road_cross' || r.type === 'road_t').length >= 4);
+        }
+      } else {
+        assert.ok(['south', 'east'].includes(blueprint.grid.coastSide));
+      }
+
+      const town = generateTown(blueprint);
+      try {
+        assert.equal(town.roomSlots.length, expectedShops);
+        assert.ok(town.stats.drawCallEstimate < 220);
+      } finally {
+        town.dispose();
+      }
+    }
+    assert.equal(roadSignatures.size, 4, `${theme} must have 4 distinct road signatures across scales`);
+  }
+});
+
+test('orthogonal timeOfDay x weather 12 combinations round-trip losslessly and map legacy presets', () => {
+  assert.deepEqual(WORLD_TIMES, ['day', 'dusk', 'night']);
+  assert.deepEqual(WORLD_WEATHERS_KIND, ['clear', 'overcast', 'rain', 'snow']);
+
+  const legacyCases = [
+    ['day_clear', 'day', 'clear'],
+    ['sunny_day', 'day', 'clear'],
+    ['overcast_day', 'day', 'overcast'],
+    ['golden_afternoon', 'dusk', 'clear'],
+    ['dusk_wet', 'dusk', 'rain'],
+    ['night_rain', 'night', 'rain'],
+    ['neon_blaze', 'night', 'clear'],
+    ['full_moon', 'night', 'clear'],
+    ['snow_blizzard', 'day', 'snow'],
+    ['snow_storm', 'day', 'snow'],
+    ['winter_snow', 'day', 'snow'],
+  ];
+  for (const [preset, expectedTime, expectedWeather] of legacyCases) {
+    assert.deepEqual(splitWeatherPreset(preset), { timeOfDay: expectedTime, weather: expectedWeather });
+    const { blueprint, warnings } = validateAndRepairBlueprint({ weatherPreset: preset });
+    assert.deepEqual(warnings, []);
+    assert.equal(blueprint.timeOfDay, expectedTime);
+    assert.equal(blueprint.weather, expectedWeather);
+  }
+
+  for (const timeOfDay of WORLD_TIMES) {
+    for (const weather of WORLD_WEATHERS_KIND) {
+      const composed = composeWeatherPreset(timeOfDay, weather);
+      assert.deepEqual(splitWeatherPreset(composed), { timeOfDay, weather });
+      const { blueprint, warnings } = validateAndRepairBlueprint({
+        seed: 73,
+        scale: 'crossroads',
+        theme: 'tokyo_shibuya_rain',
+        timeOfDay,
+        weather,
+      });
+      assert.deepEqual(warnings, []);
+      assert.equal(blueprint.timeOfDay, timeOfDay);
+      assert.equal(blueprint.weather, weather);
+      assert.equal(blueprint.weatherPreset, composed);
+      const encoded = encodeBlueprintToHash(blueprint);
+      const decoded = decodeBlueprintFromHash(encoded);
+      assert.deepEqual(decoded, blueprint);
+    }
+  }
+
+  // Legacy v1 and v2 crossroads (3x3) share links remain compatible through generateTown & re-encoding
+  const legacyV1Cross = decodeBlueprintFromHash('1.16.0.1.0');
+  assert.equal(legacyV1Cross.grid.width, 3);
+  assert.equal(legacyV1Cross.roomSlots.length, 3);
+  assert.deepEqual(decodeBlueprintFromHash(encodeBlueprintToHash(legacyV1Cross)), legacyV1Cross);
+  const legacyTown = generateTown(legacyV1Cross);
+  try {
+    assert.deepEqual(legacyTown.warnings, []);
+    assert.equal(legacyTown.roomSlots.length, 3);
+  } finally {
+    legacyTown.dispose();
+  }
+  const v2Delta = Buffer.from(JSON.stringify({ v: 2, w: 'night_rain' })).toString('base64url');
+  const legacyV2Cross = decodeBlueprintFromHash(`1.16.0.1.1.${v2Delta}`);
+  assert.equal(legacyV2Cross.grid.width, 3);
+  assert.equal(legacyV2Cross.roomSlots.length, 3);
+  assert.equal(legacyV2Cross.timeOfDay, 'night');
+  assert.equal(legacyV2Cross.weather, 'rain');
+  assert.deepEqual(decodeBlueprintFromHash(encodeBlueprintToHash(legacyV2Cross)), legacyV2Cross);
+
+  // Changing seed produces varied shop layouts across every scale
+  for (const scale of WORLD_SCALES) {
+    const layouts = new Set();
+    for (const seed of [11, 42, 73, 314, 909]) {
+      const { blueprint } = validateAndRepairBlueprint({ seed, scale, theme: 'ny_neon_dusk' });
+      layouts.add(JSON.stringify(blueprint.grid.tiles.filter(t => t.type === 'lot_shop')));
+    }
+    assert.ok(layouts.size >= 3, `${scale} should vary shop layouts across seeds`);
+  }
 });
