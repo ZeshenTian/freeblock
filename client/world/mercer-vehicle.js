@@ -15,7 +15,7 @@ function vehicleModel(group, wheels, headMat, tailMat, length, width, resources)
 
 function makeFallback(name, length, width) {
   const group = new T.Group();
-  group.name = name || 'Mercer coupe';
+  group.name = name || 'FreeBlock coupe';
   group.userData.ciwCharacterLayer = true;
   const body = new T.Group();
   body.scale.set(width / 1.842, length / 3.61, length / 3.61);

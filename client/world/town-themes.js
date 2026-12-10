@@ -21,7 +21,7 @@ export const TOWN_THEMES = Object.freeze({
     sky: 0x63718f,
     neon: [0xff7b94, 0xffd699, 0x8ad8ff],
     windows: [0xffca8a, 0xa3d8e7, 0xe8b2a4],
-    signs: [{ en: 'LATE SHIFT', zh: '夜班' }, { en: 'MERCER BANK', zh: '默瑟银行' }, { en: 'AFTERGLOW', zh: '余晖酒吧' }, { en: 'CITY DELI', zh: '街坊熟食' }],
+    signs: [{ en: 'LATE SHIFT', zh: '夜班' }, { en: 'FIRST BANK', zh: 'FIRST BANK' }, { en: 'AFTERGLOW', zh: 'Afterglow Bar' }, { en: 'CITY DELI', zh: '街坊熟食' }],
     floors: [3, 7],
     bays: [3, 4],
     shopStyle: 'awning',

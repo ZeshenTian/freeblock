@@ -1,7 +1,7 @@
 [
   {
     "id": "mercer_convenience_store",
-    "label": { "en": "Mercer Convenience Store", "zh": "默瑟便利店" },
+    "label": { "en": "24/7 Store", "zh": "24/7 Store" },
     "profile": "mercer_shop",
     "url": "./worlds/assets/mercer/mod_convenience_store.glb",
     "defaultSlot": "slot_convenience_store",
@@ -10,25 +10,25 @@
   },
   {
     "id": "mercer_bank_lobby",
-    "label": { "en": "Mercer Bank Lobby", "zh": "默瑟银行大厅" },
+    "label": { "en": "Bank Lobby", "zh": "Bank Lobby" },
     "profile": "mercer_shop",
     "url": "./worlds/assets/mercer/mod_bank_lobby.glb",
     "defaultSlot": "slot_bank_lobby",
     "footprintHint": { "width": 11, "depth": 9.5 },
-    "description": { "en": "The original Mercer branch lobby with teller counters.", "zh": "保留原版柜台布置的默瑟银行大厅。" }
+    "description": { "en": "The original bank branch lobby with teller counters.", "zh": "保留原版柜台布置的银行大厅。" }
   },
   {
     "id": "mercer_afterglow_bar",
-    "label": { "en": "Afterglow Bar", "zh": "余晖酒吧" },
+    "label": { "en": "Afterglow Bar", "zh": "Afterglow Bar" },
     "profile": "mercer_shop",
     "url": "./worlds/assets/mercer/mod_afterglow_bar.glb",
     "defaultSlot": "slot_afterglow_bar",
     "footprintHint": { "width": 8.5, "depth": 9 },
-    "description": { "en": "A Mercer nightspot with a bar, booths, and warm light.", "zh": "默瑟街的夜间酒吧，设有吧台、卡座和暖灯。" }
+    "description": { "en": "A local nightspot with a bar, booths, and warm light.", "zh": "街区的夜间酒吧，设有吧台、卡座和暖灯。" }
   },
   {
     "id": "procedural_shop",
-    "label": { "en": "Procedural Shop", "zh": "程序化店铺" },
+    "label": { "en": "Procedural Shop", "zh": "Procedural Shop" },
     "profile": "procedural",
     "url": null,
     "defaultSlot": null,

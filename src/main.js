@@ -131,7 +131,7 @@ const AUTONAV_CELL_SIZE = 0.45;
 const AUTONAV_NPC_MODEL_URL = './worlds/assets/mercer/npc/office.glb';
 const AUTONAV_NPC_MOCAP_URL = './worlds/assets/mercer/npc/street-mocap.glb';
 
-// Natural eye-level encounter on sunny Mercer Street outside 24/7 Store with First Reserve Bank down the block.
+// Natural eye-level encounter on sunny FreeBlock Street outside 24/7 Store with First Reserve Bank down the block.
 const AUTONAV_ENCOUNTER = {
   npcPos: { x: -6.9, y: 0, z: -2.6 },
   npcYaw: 0.34,
@@ -255,7 +255,7 @@ const I18N = {
     toast_ghost_on: 'Ghost Mode ON — clip through walls & fly (E/Q rise/drop)',
     toast_ghost_off: 'Walk Mode — Rapier3D physics & curb step active',
     toast_ghost_safe_land: 'Returned safely to nearest walkable ground',
-    toast_walk_reset: 'Reset to Mercer street curb spawn',
+    toast_walk_reset: 'Reset to street curb spawn',
     toast_walk_tour_curb: 'Tour: stepping over 16 cm curb & entering First Reserve Bank',
     toast_walk_tour_ghost: 'Tour: Ghost Mode wall-clip ascent & overpass overview',
     autonav_title: 'Auto-Nav',
@@ -293,7 +293,7 @@ const I18N = {
     npc_arrived_bank: 'Here we are — First Reserve Bank.',
     npc_arrived_store: 'Here we are — the 24/7 Store.',
     npc_arrived_bar: 'Here we are — Afterglow Bar.',
-    npc_arrived_overpass: 'Here we are — Mercer Overpass.',
+    npc_arrived_overpass: 'Here we are — Street Overpass.',
     npc_yes: 'Yes, take me there',
     npc_no: 'Not now',
     npc_explore_anywhere: 'Click Anywhere (Aerial)',
@@ -2298,7 +2298,7 @@ async function main() {
       if (!ghostController.enabled) ghostController.setEnabled(true, { syncFromCamera: false });
       const tTotal = walkDemoState.elapsed;
       if (tTotal < 2.6) {
-        // Phase 0: Clip straight through bank wall & roof out over Mercer Ave while ascending.
+        // Phase 0: Clip straight through bank wall & roof out over FreeBlock Ave while ascending.
         const gs = ghostController.getState();
         ghostController.setPose(gs.position, gs.yaw + dt * 0.16, Math.min(0.24, gs.pitch + dt * 0.04));
         stepGhostFlight({ moveF: 1, moveR: 0, moveY: 0.65, boost: false, dt });

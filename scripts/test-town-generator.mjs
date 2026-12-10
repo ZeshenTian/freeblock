@@ -157,8 +157,13 @@ test('both world catalogs load locally and recover from invalid browser response
   const { rooms, presets, warnings } = await loadWorldCatalog();
   assert.deepEqual(warnings, []);
   assert.deepEqual(presets.map(preset => preset.id), [
-    'ny_overpass_dusk', 'shibuya_scramble_rain', 'coastal_boardwalk_sun', 'chinatown_arch_neon', 'mercer_flagship_classic',
+    'ny_overpass_dusk', 'shibuya_scramble_rain', 'coastal_boardwalk_sun', 'chinatown_arch_neon',
   ]);
+  assert.deepEqual(rooms.map(room => room.label.en), ['24/7 Store', 'Bank Lobby', 'Afterglow Bar', 'Procedural Shop']);
+  for (const room of rooms) assert.equal(room.label.en, room.label.zh);
+  for (const entry of [...rooms, ...presets]) {
+    assert.doesNotMatch(JSON.stringify([entry.label, entry.description]), /mercer|默瑟/i);
+  }
   for (const preset of presets) {
     assert.equal(preset.blueprint.presetId, preset.id);
     assert.equal(preset.heroCamera.position.length, 3);

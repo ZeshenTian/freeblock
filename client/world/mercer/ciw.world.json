@@ -3,14 +3,14 @@
   "version": 1,
   "world": {
     "id": "mercer-flagship-district",
-    "name": "Mercer 旗舰街区",
-    "description": "在紧凑的 45 米 Mercer 主街穿行于 24/7 便利店、First Reserve 银行与 Afterglow 霓虹酒吧之间。"
+    "name": "FreeBlock 旗舰街区",
+    "description": "在紧凑的 45 米 FreeBlock 主街穿行于 24/7 便利店、First Reserve 银行与 Afterglow 霓虹酒吧之间。"
   },
   "zones": [
     {
       "id": "zone_mercer_street",
       "node": "assembly_mod_base_street",
-      "name": "Mercer 主街"
+      "name": "FreeBlock 主街"
     },
     {
       "id": "zone_convenience_store",
@@ -73,7 +73,7 @@
       "node": "prop_nyc_subway_entrance",
       "name": "地铁口",
       "category": "entrance",
-      "description": "东侧人行道的 Mercer St 地铁入口。",
+      "description": "东侧人行道的 FreeBlock St 地铁入口。",
       "aliases": [
         "地铁",
         "subway"
