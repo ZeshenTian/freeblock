@@ -1766,9 +1766,10 @@ def build_retro_arcade():
     # =========================================================================
     center_grp = bk.make_empty_group("zone_center_rear", parent=root)
 
-    # Strictly 2 back-to-back sculpted upright cabinets at X=+0.38, Z=-4.45
-    # Keeps red bench + neon art 100% unobstructed in Shot 02, AND keeps full island uncropped + clear doorway sightline in Shot 03!
-    island_x, island_z = 0.38, -4.45
+    # Strictly 2 back-to-back sculpted upright cabinets at X=+0.98, Z=-3.92
+    # Exact geometric midpoint between Shot 02 (-0.55) and Shot 03 (-7.30) so Y=0 floor margin is uncropped in BOTH shots,
+    # while clearing the center doorway axis in Shot 03 and keeping rear bench/neon 100% open in Shot 02!
+    island_x, island_z = 0.98, -3.92
     build_upright_arcade_cabinet(
         "arcade_island_left",
         origin=(island_x - 0.37, 0.0, island_z),
