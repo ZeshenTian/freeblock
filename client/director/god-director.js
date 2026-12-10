@@ -1,4 +1,4 @@
-// Offline Mercer Street Coffee Heist & Chain-Reaction Chaos Director.
+// Offline FreeBlock Street Coffee Heist & Chain-Reaction Chaos Director.
 const line = (en, zh) => ({ en, zh });
 
 export const SKILLS = Object.freeze({
@@ -33,7 +33,7 @@ const LEGACY_SKILL_ALIASES = {
   yell_fire: 'scare_crowd',
 };
 
-// Verified obstacle-free escape loop along both Mercer Street sidewalks.
+// Verified obstacle-free escape loop along both FreeBlock Street sidewalks.
 const ESCAPE_WAYPOINTS = [
   { x: -5.4, z: -4.4 },
   { x: -5.4, z: -8.4 },
@@ -53,7 +53,7 @@ const DIALOGUE_BANK = {
   ],
   thiefTaunt: [
     line('Thanks for the latte—catch me!', '谢啦！热乎的归我咯！'),
-    line('Best sip on Mercer, zero receipt!', '抢来的咖啡就是香，追不上吧！'),
+    line('Best sip on FreeBlock, zero receipt!', '抢来的咖啡就是香，追不上吧！'),
     line('Relay leg secured! Coming through!', '接力棒到手！借过借过！'),
   ],
   victimRage: [
@@ -64,7 +64,7 @@ const DIALOGUE_BANK = {
   spectator: [
     line('Another coffee heist! Film this!', '又有人当街截胡咖啡！快拍！'),
     line('Look at that footwork with a full cup!', '端着热咖啡还能跑这么快？！'),
-    line('Mercer morning cardio is getting out of hand.', '本街晨练项目已经彻底失控了。'),
+    line('FreeBlock morning cardio is getting out of hand.', '本街晨练项目已经彻底失控了。'),
   ],
   shoveAttack: [
     line('Outta my way!', '挡什么路，边儿呆着去！'),
@@ -218,7 +218,7 @@ export function createGodDirector(citizens, hooks = {}) {
     }
     if (!quiet) {
       news('coffee_refill', line(
-        `${citizenName(picked, 'en')} steps out with a fresh hot cup on Mercer.`,
+        `${citizenName(picked, 'en')} steps out with a fresh hot cup on FreeBlock.`,
         `${citizenName(picked, 'zh')}刚端出一杯新买的滚烫咖啡，全街眼神又亮了。`,
       ));
     }
@@ -417,7 +417,7 @@ export function createGodDirector(citizens, hooks = {}) {
 
     markInvolved(holder, catcher);
     news('coffee_spill', line(
-      'WIPEOUT! Chasers catch up and the coffee splatters across Mercer.',
+      'WIPEOUT! Chasers catch up and the coffee splatters across FreeBlock.',
       '翻车啦！追兵贴身扑上，整杯热咖啡当街泼了一地！',
     ));
   }
@@ -548,7 +548,7 @@ export function createGodDirector(citizens, hooks = {}) {
     });
 
     news('scare_crowd', line(
-      `Panic wave! ${affected.length} commuters bolt across Mercer Street!`,
+      `Panic wave! ${affected.length} commuters bolt across FreeBlock Street!`,
       `街头惊吓波爆发！${affected.length} 名路人抱头鼠窜冲上马路！`,
     ));
     return true;
@@ -648,7 +648,7 @@ export function createGodDirector(citizens, hooks = {}) {
       if (clock - lastBrakeNewsAt > 3.2) {
         lastBrakeNewsAt = clock;
         news('car_brake', line(
-          'Screech! Mercer cab slams the brakes as pedestrians flood the lane.',
+          'Screech! City cab slams the brakes as pedestrians flood the lane.',
           '刺啦——街车紧急踩死刹车车头猛点，差点撞进抢咖啡人群！',
         ));
       }
@@ -746,8 +746,8 @@ export function createGodDirector(citizens, hooks = {}) {
     let summary;
     if (grade === 'S') {
       headline = line(
-        'EXTRA! ONE OAT LATTE SPARKS BLOCK-WIDE MERCER STAMPEDE',
-        '号外！一杯热拿铁引发 Mercer 街十人连环大乱斗',
+        'EXTRA! ONE OAT LATTE SPARKS BLOCK-WIDE FREEBLOCK STAMPEDE',
+        '号外！一杯热拿铁引发 FreeBlock 街十人连环大乱斗',
       );
       summary = line(
         `Changed hands ${snatchCount} times, halted ${carsStopped} cars, and dragged ${involved}/${total} locals into pure street theater.`,
@@ -755,7 +755,7 @@ export function createGodDirector(citizens, hooks = {}) {
       );
     } else if (carsStopped >= 2 && carsStopped >= snatchCount) {
       headline = line(
-        'MERCER AVENUE GRIDLOCKED BY ROGUE CAFFEINE & JAYWALKERS',
+        'FREEBLOCK AVENUE GRIDLOCKED BY ROGUE CAFFEINE & JAYWALKERS',
         '交通瘫痪！受惊路人冲上车道，出租车集体急刹点头',
       );
       summary = line(
@@ -774,7 +774,7 @@ export function createGodDirector(citizens, hooks = {}) {
     } else if (grade === 'B') {
       headline = line(
         'SIDEWALK SCUFFLE BREWS OVER MORNING COFFEE RUN',
-        '早高峰小插曲：Mercer 街角爆发咖啡推搡口角',
+        '早高峰小插曲：FreeBlock 街角爆发咖啡推搡口角',
       );
       summary = line(
         `${involved}/${total} residents got pulled into the drama—try chaining 1-2-3 combos for a full block meltdown!`,
@@ -782,8 +782,8 @@ export function createGodDirector(citizens, hooks = {}) {
       );
     } else {
       headline = line(
-        'SUSPICIOUSLY CALM MORNING ON MERCER STREET',
-        '反常头条：Mercer 街今天竟然风平浪静没人抢咖啡',
+        'SUSPICIOUSLY CALM MORNING ON FREEBLOCK STREET',
+        '反常头条：FreeBlock 街今天竟然风平浪静没人抢咖啡',
       );
       summary = line(
         'Click any running citizen with Skill 1-3 to snatch their latte and stampede traffic.',
@@ -916,8 +916,8 @@ export function createGodDirector(citizens, hooks = {}) {
 
     if (queue >= 2 && !jammed) {
       news('traffic_jam', line(
-        'Mercer traffic stalls out as street chaos takes over.',
-        '整条 Mercer 街堵成一锅粥，八卦传得比车轮还快。',
+        'FreeBlock traffic stalls out as street chaos takes over.',
+        '整条 FreeBlock 街堵成一锅粥，八卦传得比车轮还快。',
       ));
     }
     jammed = queue >= 2;
@@ -933,8 +933,8 @@ export function createGodDirector(citizens, hooks = {}) {
         rushRemaining = 0;
         tabloid = buildTabloid();
         news('rush_end', line(
-          'Time up! The Mercer Street Tabloid extra edition is out!',
-          '30 秒到！《Mercer 街区头条战报》号外新鲜出炉！',
+          'Time up! The FreeBlock Street Tabloid extra edition is out!',
+          '30 秒到！《FreeBlock 街区头条战报》号外新鲜出炉！',
         ));
       }
     }

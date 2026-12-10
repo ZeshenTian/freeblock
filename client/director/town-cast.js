@@ -181,7 +181,7 @@ export async function createTownCast({
   }
   const mocap = mocapLoad.value;
   const root = new Group();
-  root.name = 'Mercer town citizens';
+  root.name = 'FreeBlock town citizens';
   root.userData.ciwCharacterLayer = true;
   root.userData.ciwNavigationExcluded = true;
   const coffeeProps = createCoffeeProps({ parent: root, floorAt });

@@ -12,8 +12,8 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Three.js WebGPU](https://img.shields.io/badge/Three.js-WebGPU%20%2F%20WebGL2-black.svg)](#quick-start)
-[![Current Drop](https://img.shields.io/badge/Release-Day%208%20%C2%B7%20v0.3.8--coffee--heist-brightgreen.svg)](#whats-new)
-[![Live Workbench](https://img.shields.io/badge/%E2%9C%A8%20Play%20Live%20Workbench-GitHub%20Pages-0071e3.svg)](https://zeshentian.github.io/freeblock/)
+[![Current Drop](https://img.shields.io/badge/Release-Day%209%20%C2%B7%20v0.3.9--world--studio--v2-brightgreen.svg)](#whats-new)
+[![Live World Studio](https://img.shields.io/badge/%E2%9C%A8%20Play%20World%20Studio-GitHub%20Pages-0071e3.svg)](https://zeshentian.github.io/freeblock/?mode=studio)
 [![Watch Teaser](https://img.shields.io/badge/%E2%96%B6%20Watch%2020s%20Teaser-MP4-ff2e63.svg)](https://github.com/ZeshenTian/freeblock/releases/download/v0.1/freeblock-teaser-en.mp4)
 
 </div>
@@ -22,9 +22,8 @@
 
 ## Quick Start
 
-**Play online:** [zeshentian.github.io/freeblock](https://zeshentian.github.io/freeblock/) *(no install)*
-
-**Run locally:**
+> 🌐 **Try World Studio v2 & 9 Walk-In Shops right in your browser (no install needed):** **[https://zeshentian.github.io/freeblock/?mode=studio](https://zeshentian.github.io/freeblock/?mode=studio)** *(or open the [Mercer Play Town workbench](https://zeshentian.github.io/freeblock/))*
+> Build seeded towns across 4 distinct city themes (New York, Shibuya, Coast, Chinatown), 4 scales (`3 / 4 / 6 / 9` shops), orthogonal Time × Weather, and **9 walk-in MIT shops** (Corner Cafe, Ramen Shop, Retro Arcade, 24h Laundromat, Barber Shop, Antique Shop, 24/7 Store, Bank Lobby & Afterglow Bar) with `[F]` shop FX, drivable coupe (`E`), and live traffic—plus all Day 1 – Day 8 workbenches deployed directly from `main` via GitHub Pages.
 
 ```bash
 git clone https://github.com/ZeshenTian/freeblock.git
@@ -32,6 +31,9 @@ cd freeblock
 npm ci
 npm run dev
 ```
+
+Then open the local URL printed in your terminal (default `localhost:4173`, add `?mode=studio` for World Studio v2).
+Optional URL params: `?mode=studio` (Day 9 World Studio v2 & 9 walk-in shops), `?mode=studio&seed=42&scale=district_2x2&theme=tokyo_shibuya_rain&time=night&weather=rain`, `?mode=play` (Day 8 Play Town: coffee heist chaos & 45° God View), `?mode=walk` (Day 7 Walk, Drive & Interact), `?drive=1` (boot straight in the driver's seat), `?ghost=1` (Ghost Mode), `?mode=lighting` (Day 3 weather & lighting), `?mode=slots` (Day 2 Lego slots), `?mode=inspector` (Day 1 viewer), `?backend=webgl2` to test WebGL2 fallback, `?lang=zh` for Chinese UI, `?hud=0` for clean recording view.
 
 ---
 
@@ -95,6 +97,23 @@ npm run dev
 
 ## What's New
 
+### Day 9 (`v0.3.9` · M3) — World Studio v2, 4-Theme Seeded Towns & 9 Walk-In MIT Shops
+
+Branch: [`day9`](https://github.com/ZeshenTian/freeblock/tree/day9) (merged into `main` & live on [GitHub Pages](https://zeshentian.github.io/freeblock/?mode=studio)) · Details: [Day 9](docs/drops/day-09.md) · Guide: [`docs/WORLD-GENERATOR.md`](docs/WORLD-GENERATOR.md) · Assets: [`ASSETS.md`](ASSETS.md) · AI Skill: [`skills/vibe-world-generator`](skills/vibe-world-generator/SKILL.md) · **100% MIT Code, 9 Walk-In Shops & Blender Craft Scripts**
+
+<p align="center">
+  <img src="docs/media/day9-studio-v2.jpg" alt="FreeBlock Day 9 — World Studio v2 with 2x2 zero-scroll dock, 2D block map, and generated New York dusk town" width="100%" />
+</p>
+
+<p align="center">
+  <img src="docs/media/day9-shops-contact-sheet.jpg" alt="FreeBlock Day 9 — 6 brand-new Blender-crafted walk-in MIT shops: Corner Cafe, Ramen Shop, Retro Arcade, 24h Laundromat, Barber Shop, and Antique Shop" width="100%" />
+</p>
+
+1. **World Studio v2 (`?mode=studio`)**: Switch between **New York**, **Shibuya**, **Coast**, and **Chinatown** with strong architectural contrast while preserving seed, scale (`1×·3` / `Cross·4` / `2×2·6` / `3×3·9`), orthogonal **Time × Weather** (`Day/Dusk/Night` × `Clear/Cloudy/Rain/Snow`), and shop bindings.
+2. **9 Walk-In MIT Shops + Open-Source Blender Pipeline**: Adds **6 brand-new museum-grade walk-in `.glb` shops** (**Corner Cafe**, **Ramen Shop**, **Retro Arcade**, **24h Laundromat**, **Barber Shop**, **Antique Shop** — all `<2.7 MB` Meshopt + WebP PBR with `[F]` shop-specific audio/visual FX) alongside the 3 Mercer classics, plus the full Blender build scripts in [`tools/shop-craft/`](tools/shop-craft/). Swap any storefront live via the **2D block map**, **3D storefront slot picker**, or by dropping your own `≤4 MB .glb`.
+3. **Walk, Drive & Share**: Click **Play** to walk straight into any open shop doorway (`WASD`), trigger shop FX (`F`), drive the coupe through yielding two-way traffic (`E`), fly (`G`), or export `#bp=` shareable world blueprints.
+
+
 ### Day 8 (`v0.3.8` · M3) — Street Coffee Heist Chaos, 45° God View, Tabloid Recap & AI Skill
 
 Branch: [`day8`](https://github.com/ZeshenTian/freeblock/tree/day8) · Details: [Day 8](docs/drops/day-08.md) · Tech Spec: [`docs/COFFEE-HEIST.md`](docs/COFFEE-HEIST.md) · AI Skill: [`skills/street-chaos-director`](skills/street-chaos-director/SKILL.md) · **100% MIT Code & World · Zero API Keys Needed**
@@ -153,7 +172,7 @@ Every drop lands on its own branch (`day1`, `day2`, ...) with a dedicated page, 
 | **Day 6** | ✅ Live | NPC & player world interactions (`actions.js`, `room-interactions.js`), markerless 3D affordance & seat detector (`affordance-detector.js`, `seat-solver.js`) & `interactive-world-fixtures` AI Skill | [Day 6](docs/drops/day-06.md) | [`day6`](https://github.com/ZeshenTian/freeblock/tree/day6) |
 | **Day 7** | ✅ Live | Drivable coupe (`player-vehicle.js`, `mercer-vehicle.js`), yielding 6-car two-way street traffic AI (`street-traffic.js`), headlights, dual-tone horn & `drivable-street-traffic` AI Skill | [Day 7](docs/drops/day-07.md) | [`day7`](https://github.com/ZeshenTian/freeblock/tree/day7) |
 | **Day 8** | ✅ Live | Street coffee heist chaos director (`god-director.js`), 10-citizen cast (`town-cast.js`), 3D coffee props (`coffee-props.js`), 45° God View, Tabloid recap, offline Web Audio SFX (`town-sfx.js`) & `street-chaos-director` AI Skill | [Day 8](docs/drops/day-08.md) | [`day8`](https://github.com/ZeshenTian/freeblock/tree/day8) |
-| **Day 9** | 🔜 Coming Soon | Coming Soon *(flexible community slot)* | — | — |
+| **Day 9** | ✅ Live | World Studio v2 (4-theme seeded towns, 4 scales, orthogonal Time×Weather, 2D/3D storefront picker), **6 brand-new walk-in MIT shops** (9 total + `[F]` FX), Blender `tools/shop-craft/` pipeline & `vibe-world-generator` AI Skill | [Day 9](docs/drops/day-09.md) | [`day9`](https://github.com/ZeshenTian/freeblock/tree/day9) |
 | **Day 10** | 🔜 Coming Soon | Complete walk/fly/drive/interact world foundation + first autonomous NPC | — | — |
 
 <details>
@@ -188,4 +207,4 @@ Every drop lands on its own branch (`day1`, `day2`, ...) with a dedicated page, 
 
 ## License
 
-All original code, documentation, skills, and world `.glb` assets in Day 1 – Day 8 (`v0.3.8`) are released under the [MIT License](LICENSE); open-licensed NPC & motion-capture assets (CC0 / CC BY / CMU) are credited in [ASSETS.md](ASSETS.md). See [docs/SLOTS.md](docs/SLOTS.md), [docs/ATMOSPHERE.md](docs/ATMOSPHERE.md), [docs/AUTO-NAV.md](docs/AUTO-NAV.md), [docs/MOVEMENT.md](docs/MOVEMENT.md), [docs/INTERACTIONS.md](docs/INTERACTIONS.md), [docs/affordance-detector.md](docs/affordance-detector.md), [docs/DRIVING.md](docs/DRIVING.md), and [docs/COFFEE-HEIST.md](docs/COFFEE-HEIST.md) for full specifications.
+All original code, documentation, skills, Blender shop-craft scripts (`tools/shop-craft/`), and world `.glb` assets (base street + 9 walk-in shops) in Day 1 – Day 9 (`v0.3.9`) are released under the [MIT License](LICENSE); open-licensed NPC & motion-capture assets (CC0 / CC BY / CMU) are credited in [ASSETS.md](ASSETS.md). See [docs/SLOTS.md](docs/SLOTS.md), [docs/ATMOSPHERE.md](docs/ATMOSPHERE.md), [docs/AUTO-NAV.md](docs/AUTO-NAV.md), [docs/MOVEMENT.md](docs/MOVEMENT.md), [docs/INTERACTIONS.md](docs/INTERACTIONS.md), [docs/affordance-detector.md](docs/affordance-detector.md), [docs/DRIVING.md](docs/DRIVING.md), [docs/COFFEE-HEIST.md](docs/COFFEE-HEIST.md), and [docs/WORLD-GENERATOR.md](docs/WORLD-GENERATOR.md) for full specifications.

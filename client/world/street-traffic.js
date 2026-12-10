@@ -1,4 +1,4 @@
-// Distances are measured along Mercer Street, with one lane in each direction.
+// Distances are measured along FreeBlock Street, with one lane in each direction.
 import { Group } from 'three';
 import { mercerVehicle } from './mercer-vehicle.js';
 
@@ -7,7 +7,7 @@ const ahead = (z, otherZ, sign) => ((otherZ - z) * sign + length) % length;
 
 export function createStreetTraffic(street, { onEvent = null } = {}) {
   const root = new Group();
-  root.name = 'Mercer traffic';
+  root.name = 'FreeBlock traffic';
   const cars = Array.from({ length: 6 }, (_, i) => {
     const sign = i % 2 ? 1 : -1;
     const model = mercerVehicle(

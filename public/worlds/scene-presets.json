@@ -1,0 +1,43 @@
+[
+  {
+    "id": "ny_overpass_dusk",
+    "label": { "en": "New York", "zh": "纽约" },
+    "blueprint": {
+      "schema": "world.blueprint.v1", "meta": { "seed": 42 },
+      "theme": "ny_neon_dusk", "scale": "single_street", "archetype": "boulevard",
+      "timeOfDay": "dusk", "weather": "rain", "weatherPreset": "dusk_wet"
+    },
+    "heroCamera": { "position": [-2.7, 3.7, 9], "target": [0, 4.2, -9] }
+  },
+  {
+    "id": "shibuya_scramble_rain",
+    "label": { "en": "Shibuya", "zh": "涩谷" },
+    "blueprint": {
+      "schema": "world.blueprint.v1", "meta": { "seed": 73 },
+      "theme": "tokyo_shibuya_rain", "scale": "district_2x2", "archetype": "scramble_cross",
+      "timeOfDay": "night", "weather": "rain", "weatherPreset": "night_rain"
+    },
+    "heroCamera": { "position": [-2.6, 5.4, 21], "target": [1, 4.1, -2] }
+  },
+  {
+    "id": "coastal_boardwalk_sun",
+    "label": { "en": "Coast", "zh": "滨海" },
+    "blueprint": {
+      "schema": "world.blueprint.v1", "meta": { "seed": 314 },
+      "theme": "sunlit_coastal", "scale": "district_2x2", "archetype": "coastal_strip",
+      "timeOfDay": "day", "weather": "clear", "weatherPreset": "day_clear",
+      "grid": { "coastSide": "south" }
+    },
+    "heroCamera": { "position": [30, 12, 64], "target": [-4, 1, 41] }
+  },
+  {
+    "id": "chinatown_arch_neon",
+    "label": { "en": "Chinatown", "zh": "唐人街" },
+    "blueprint": {
+      "schema": "world.blueprint.v1", "meta": { "seed": 108 },
+      "theme": "neon_chinatown", "scale": "town_3x3", "archetype": "archway_market",
+      "timeOfDay": "night", "weather": "clear", "weatherPreset": "neon_blaze"
+    },
+    "heroCamera": { "position": [2.3, 3.2, -54], "target": [0, 4.5, -39] }
+  }
+]

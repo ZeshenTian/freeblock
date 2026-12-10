@@ -24,7 +24,7 @@ const COPY = {
       'Pull 6+ locals into street chaos',
     ],
     news: 'Street news',
-    kicker: 'Mercer Street Tabloid',
+    kicker: 'FreeBlock Street Tabloid',
     statSnatch: 'Snatches',
     statCars: 'Cars Halted',
     statCrowd: 'Locals Pulled',
@@ -59,7 +59,7 @@ const COPY = {
       '把至少 6 名市民卷入街头大乱斗',
     ],
     news: '街区八卦快报',
-    kicker: 'Mercer 街区头条战报',
+    kicker: 'FreeBlock 街区头条战报',
     statSnatch: '抢杯截胡',
     statCars: '逼停街车',
     statCrowd: '卷入市民',
@@ -307,7 +307,7 @@ export function createTownHud({
       write(row, item ? (item[lang] || item.en) : '');
     });
 
-    // Mercer Street Tabloid modal card.
+    // FreeBlock Street Tabloid modal card.
     const showTabloid = Boolean(inTown && tabloid);
     tabloidBackdrop.hidden = !showTabloid;
     if (showTabloid) {
