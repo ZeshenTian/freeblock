@@ -22,8 +22,9 @@
 
 ## 快速运行
 
-> 🌐 **免安装直接在线试玩工作台**：**[https://zeshentian.github.io/freeblock/](https://zeshentian.github.io/freeblock/)**
-> 打开浏览器就能直接体验 Day 8 抢咖啡街头大乱斗（`1` 抢/截胡、`2` 推搡拱火、`3` 惊吓乱窜、`V` 45° 上帝视角、10 位市民群演、30 秒冲榜、街头头条小报与零素材 Web Audio 音效）、Day 7 可驾驶深红跑车与 6 车双向实时让行车流 AI、Day 6 街区 14 处靠近互动物件与无标记座椅检测器、Day 5 防卡脚物理行走与一键幽灵自由飞（含 Day 4 写实向导 NPC 与 A* 寻路）、Day 3 雨转雪光影、Day 2 乐高槽位与 Day 1 3D 资产检视（由 GitHub Pages 自动部署，默认英文，可随时一键切中文）。
+**在线试玩：** [zeshentian.github.io/freeblock](https://zeshentian.github.io/freeblock/)（免安装）
+
+**本地运行：**
 
 ```bash
 git clone https://github.com/ZeshenTian/freeblock.git
@@ -32,8 +33,7 @@ npm ci
 npm run dev
 ```
 
-启动后打开终端里显示的本地地址即可体验（默认端口 `4173`）。
-可选 URL 参数：`?mode=play`（Day 8 默认抢咖啡大乱斗与 45° 上帝视角）、`?mode=walk`（Day 7 步行、驾驶与互动工作台）、`?drive=1`（直接坐进驾驶座开局）、`?drive=1&preset=neon_blaze&headlights=1`（霓虹夜景开大灯驾驶）、`?demo=interact_tour` / `curb_walk` / `ghost_fly`、`?fixture=trigger_bank_alarm` / `toggle_jukebox` / `check_newsstand`、`?ghost=1`（直接幽灵模式开局）、`?mode=lighting`（Day 3 雨雪光影）、`?preset=winter_snow` / `neon_blaze` / `full_moon` / `sunny_day` / `overcast_day`、`?mode=slots`（Day 2 乐高槽位）、`?mode=inspector`（Day 1 资产检视）、`?backend=webgl2` 强制体验 WebGL2 回退、`?lang=zh` 切换中文界面、`?hud=0` 隐藏界面用于录屏。
+启动后在浏览器打开 `http://localhost:4173` 即可。
 
 ---
 

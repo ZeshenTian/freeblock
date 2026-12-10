@@ -22,8 +22,9 @@
 
 ## Quick Start
 
-> 🌐 **Try the Interactive Workbench right in your browser (no install needed):** **[https://zeshentian.github.io/freeblock/](https://zeshentian.github.io/freeblock/)**
-> Explore Day 8 Play Town coffee heist chaos (`1` Snatch / `2` Shove / `3` Scare, `V` 45° God View, 10 citizens, 30s Rush, Mercer Tabloid & Web Audio SFX), Day 7 drivable crimson coupe (`E` board/exit, `WASD`, `Space` brake, `L` headlights, `H` horn) & 6-car yielding two-way traffic AI, Day 6 proximity-triggered street interactions (14 props & markerless Affordance Detector), Day 5 curb-tolerant Rapier3D physics walking & Ghost Mode (plus Day 4 live guide NPC & A* pathfinding), Day 3 live rain-to-snow weather & neon, Day 2 Lego street slots, and Day 1 3D asset inspector—deployed directly from `main` via GitHub Pages.
+**Play online:** [zeshentian.github.io/freeblock](https://zeshentian.github.io/freeblock/) *(no install)*
+
+**Run locally:**
 
 ```bash
 git clone https://github.com/ZeshenTian/freeblock.git
@@ -32,8 +33,7 @@ npm ci
 npm run dev
 ```
 
-Then open the local URL printed in your terminal (default `localhost:4173`).
-Optional URL params: `?mode=play` (Day 8 Play Town default: coffee heist chaos & 45° God View), `?mode=walk` (Day 7 Walk, Drive & Interact), `?drive=1` (boot straight in the driver's seat), `?drive=1&preset=neon_blaze&headlights=1` (neon night drive with headlights), `?demo=interact_tour` / `curb_walk` / `ghost_fly`, `?fixture=trigger_bank_alarm` / `toggle_jukebox` / `check_newsstand`, `?ghost=1` (boot directly in Ghost Mode), `?mode=lighting` (Day 3 weather & lighting), `?preset=winter_snow` / `neon_blaze` / `full_moon` / `sunny_day` / `overcast_day`, `?mode=slots` (Day 2 Lego slots), `?mode=inspector` (Day 1 viewer), `?backend=webgl2` to test WebGL2 fallback, `?lang=zh` for Chinese UI, `?hud=0` for clean recording view.
+Open `http://localhost:4173` in your browser.
 
 ---
 
