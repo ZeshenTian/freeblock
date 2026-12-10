@@ -9,20 +9,38 @@ import {
   WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { validateAndRepairBlueprint, decodeBlueprintFromHash } from '../client/world/world-blueprint.js';
+import {
+  validateAndRepairBlueprint,
+  decodeBlueprintFromHash,
+  EMBEDDED_GLB_PREFIX,
+} from '../client/world/world-blueprint.js';
 import { compileTown } from './studio-world.js';
 
+import { connectStudioLive } from './studio-live.js';
 import { createWeatherField } from './studio-weather.js';
+
+import { createWorldController } from '../client/world/world-controller.js';
+import { parseVibePrompt, setCustomParser } from '../client/world/vibe-command-parser.js';
+import { createCanvasBuilder } from '../client/world/canvas-builder.js';
+import { createSpatialSoundscape } from '../client/audio/spatial-soundscape.js';
+import { createRadarMinimap } from '../client/world/radar-minimap.js';
+import { createWorldZones } from '../client/world/world-zones.js';
+import { createAutonomousCitizens } from '../client/director/autonomous-citizen.js';
 
 const params = new URLSearchParams(location.search);
 const canvas = document.querySelector('#viewport');
+canvas.tabIndex = -1;
 const hud = document.createElement('main');
 hud.id = 'studio';
 document.body.replaceChildren(canvas, hud);
 hud.innerHTML = `<header><a href="?mode=play">FreeBlock ↗</a><strong>World Studio</strong>
-<button data-id="view"></button><button data-id="lang"></button><button data-id="fold"></button></header>
+<button data-id="view"></button><button data-id="sound"></button><button data-id="lang"></button><button data-id="fold"></button></header>
 <section class="studio-tools"><select data-id="scale"></select><select data-id="theme"></select><select data-id="layout"></select>
-<button data-id="seed"></button><select data-id="slot"></select><button data-id="room"></button><button data-id="export"></button></section>
+<button data-id="seed"></button><select data-id="slot"></select><button data-id="room"></button><select data-id="tool"></select></section>
+<form class="command-bar"><input data-id="prompt" maxlength="1000" autocomplete="off"><button type="submit" data-id="run"></button>
+<div class="prompt-actions"><button type="button" data-id="hint0"></button><button type="button" data-id="hint1"></button><button type="button" data-id="hint2"></button>
+<button type="button" data-id="undo"></button><button type="button" data-id="redo"></button><button type="button" data-id="export"></button><button type="button" data-id="import"></button><button type="button" data-id="share"></button></div></form>
+<canvas class="studio-radar" width="144" height="144" aria-label="Radar"></canvas><input type="file" hidden data-id="json" accept=".json">
 <input hidden type="file" accept=".glb" data-id="file"><output aria-live="polite"></output><span class="studio-cross" hidden>+</span>`;
 const el = (id) => hud.querySelector('[data-id="' + id + '"]');
 const state = {
@@ -31,10 +49,26 @@ const state = {
   fold: false,
   driving: false,
   ghost: false,
+  tool: 'tile',
 };
 const tr = (en, zh) => (state.lang === 'zh' ? zh : en);
 const scales = ['single_street', 'crossroads', 'district_2x2', 'town_3x3'];
 const themes = ['ny_neon_dusk', 'tokyo_shibuya_rain', 'sunlit_coastal', 'neon_chinatown'];
+const shared = decodeBlueprintFromHash(location.hash || params.get('bp') || '');
+const controller = createWorldController(
+  shared || {
+    seed: Number(params.get('seed') || 42),
+    theme: params.get('theme') || themes[0],
+    scale: params.get('scale') || scales[1],
+    baseLayout: params.get('baseLayout') || 'generated',
+  },
+);
+const sound = createSpatialSoundscape();
+const radar = createRadarMinimap(hud.querySelector('.studio-radar'));
+let citizens,
+  zones,
+  rendering = Promise.resolve(),
+  preparedTown;
 const scene = new Scene();
 const weather = createWeatherField(scene);
 const light = new HemisphereLight(0xfff6ef, 0xb2c0c9, 2.2);
@@ -113,6 +147,34 @@ function sync() {
     ),
     el('slot').value || slots[0]?.id,
   );
+  const build = state.view === 'build';
+  hud.querySelector('.command-bar').hidden = !build || state.fold;
+  hud.querySelector('.studio-radar').hidden = build;
+  if (!build) builder.clear();
+  el('sound').textContent = sound.getState().muted ? tr('Sound off', '静音') : tr('Sound on', '声音开');
+  el('sound').ariaPressed = String(!sound.getState().muted);
+  el('prompt').placeholder = tr('Describe your next world edit…', '输入一句话改造街区…');
+  el('prompt').ariaLabel = el('prompt').placeholder;
+  el('run').textContent = tr('Apply ↵', '应用 ↵');
+  el('import').textContent = tr('Import', '导入');
+  el('share').textContent = tr('Copy link', '复制链接');
+  el('undo').textContent = tr('Undo', '撤销');
+  el('redo').textContent = tr('Redo', '重做');
+  el('undo').disabled = !controller.getState().canUndo;
+  el('redo').disabled = !controller.getState().canRedo;
+  [tr('Tokyo rain', '东京雨夜'), tr('Bank alarm', '银行警戒'), tr('Blizzard', '暴雪')].forEach(
+    (v, i) => (el('hint' + i).textContent = v),
+  );
+  options(
+    'tool',
+    ['tile', 'streetlight', 'bench', 'vending_machine', 'sports_car', 'police_car', 'npc_spawn'],
+    tr(
+      ['Edit tile', 'Streetlight', 'Bench', 'Vending machine', 'Sports car', 'Police car', 'Citizen'],
+      ['编辑格子', '路灯', '长椅', '售货机', '跑车', '警车', '市民'],
+    ),
+    state.tool,
+  );
+  citizens?.setLanguage(state.lang);
   orbit.enabled = state.view === 'build';
 }
 function appearance() {
@@ -135,12 +197,60 @@ function overview() {
 async function rebuild(raw, requiredSlot) {
   const own = ++ticket;
   const { blueprint: bp, warnings } = validateAndRepairBlueprint(raw);
-  const next = await compileTown(bp, notify, { requiredSlot, language: state.lang });
+  if (world && JSON.stringify({ ...blueprint, weatherPreset: bp.weatherPreset }) === JSON.stringify(bp)) {
+    blueprint = bp;
+    world.blueprint = bp;
+    appearance();
+    sync();
+    return getState();
+  }
+  const next = preparedTown ?? (await compileTown(bp, notify, { requiredSlot, language: state.lang }));
+  preparedTown = null;
   if (ticket !== own) {
     next.dispose();
     return;
   }
+  let nextCitizens;
+  try {
+    nextCitizens = await createAutonomousCitizens({
+      spawns: bp.spawns,
+      roomSlots: next.roomSlots,
+      rooms: next.rooms,
+      roadGraph: next.roadGraph,
+      grid: next.grid,
+      walking: next.walking,
+      loader: next.loader,
+      onEvent: (event) => {
+        if (event.position) radar.pulse(event.position, event.type);
+      },
+    });
+  } catch (error) {
+    next.dispose();
+    throw error;
+  }
+  if (ticket !== own) {
+    nextCitizens.dispose();
+    next.dispose();
+    return;
+  }
+  citizens?.dispose();
+  zones?.dispose();
+  citizens = nextCitizens;
+  next.root.add(citizens.root);
+  zones = createWorldZones({ zones: bp.zones, onAction: zoneAction });
+  radar.setWorld({ ...next, zones: bp.zones });
   const previous = world;
+  const sameCity =
+    previous &&
+    blueprint.meta.seed === bp.meta.seed &&
+    blueprint.baseLayout === bp.baseLayout &&
+    blueprint.scale === bp.scale;
+  const savedPose = position.clone(),
+    savedCar = previous?.vehicle.group.position.clone();
+  const carAngle = previous?.vehicle.group.rotation.y;
+  const keepDriving = state.driving,
+    keepGhost = state.ghost;
+  builder.clear();
   world = next;
   blueprint = bp;
   scene.add(next.root);
@@ -155,13 +265,78 @@ async function rebuild(raw, requiredSlot) {
   state.driving = false;
   state.ghost = false;
   appearance();
-  overview();
+  if (sameCity) {
+    const y = next.walking.floorAt(savedPose.x, savedPose.z, 0.5, 1);
+    if (Number.isFinite(y) && !next.walking.blocks({ x: savedPose.x, y, z: savedPose.z })) {
+      position.copy(savedPose);
+      state.ghost = keepGhost;
+      state.driving = keepDriving;
+      next.vehicle.group.position.copy(savedCar);
+      next.vehicle.group.rotation.y = carAngle;
+    }
+  } else overview();
   sync();
   if (warnings.length) notify(warnings.join(' · '));
   return getState();
 }
-function generate(opts = {}) {
-  return rebuild({ ...opts, meta: { ...opts.meta, seed: opts.seed ?? opts.meta?.seed ?? 42 } });
+async function generate(opts = {}) {
+  controller.importBlueprint({ ...opts, meta: { ...opts.meta, seed: opts.seed ?? opts.meta?.seed ?? 42 } });
+  await rendering;
+  return getState();
+}
+async function apply(ops, source = 'canvas') {
+  const receipt = controller.applyPatch(ops, { source });
+  await rendering;
+  if (receipt.warnings.length) notify(receipt.warnings.join(' · '));
+  return receipt;
+}
+async function promptEdit(text) {
+  const parsed = await parseVibePrompt(text, {
+    blueprint: controller.exportBlueprint(),
+    roomSlots: world.roomSlots,
+    tiles: world.tiles,
+    position,
+    lang: state.lang,
+  });
+  const receipt = await apply(parsed.ops, 'vibe');
+  const warnings = [...(parsed.warnings ?? []), ...receipt.warnings];
+  const names = {
+    set_seed: tr('Seed', '种子'),
+    set_scale: tr('Scale', '规模'),
+    set_theme: tr('Theme', '风格'),
+    set_weather: tr('Weather', '天气'),
+    set_tile: tr('Tile', '地块'),
+    place_prop: tr('Prop', '道具'),
+    add_zone: tr('Zone', '区域'),
+    spawn_npc: tr('Citizen', '市民'),
+  };
+  const changes = parsed.ops.map((o) => names[o.op] ?? o.op);
+  notify(
+    warnings.join(' · ') ||
+      (receipt.applied ? tr('Updated', '已更新') : tr('Already set', '已是当前设置')) +
+        ' · ' +
+        changes.join(' / '),
+  );
+  return { ...receipt, warnings };
+}
+async function historyStep(method) {
+  const receipt = controller[method]();
+  await rendering;
+  if (receipt.applied)
+    notify(method === 'undo' ? tr('Edit undone', '已撤销上一步') : tr('Edit restored', '已重做'));
+  return receipt;
+}
+function zoneAction(event) {
+  radar.pulse(event.position, event.action);
+  if (event.action === 'trigger_alarm') {
+    citizens?.react('alarm', event.position);
+    sound.playSfx('alarm', event.position);
+    notify(tr('Bank alarm', '银行警报'));
+  } else if (event.action === 'play_sfx') sound.playSfx(event.sfx, event.position);
+  else if (event.action === 'switch_weather' && event.weatherPreset !== blueprint.weatherPreset)
+    launch(apply([{ op: 'set_weather', value: event.weatherPreset }], 'zone'));
+  else if (event.action === 'mark_goal') notify(tr('Goal reached', '已抵达终点'));
+  else if (event.action === 'show_toast') notify(event.message || tr('Zone entered', '已进入区域'));
 }
 function getState() {
   return {
@@ -193,10 +368,24 @@ function setView(view) {
 }
 async function attachRoomToSlot(id, url, profile = 'baked_room') {
   if (!world.roomSlots.some((s) => s.id === id)) throw new Error('Unknown room slot');
-  return rebuild(
-    { ...blueprint, roomSlots: [...blueprint.roomSlots.filter((s) => s.id !== id), { id, url, profile }] },
-    id,
-  );
+  const current = controller.exportBlueprint();
+  const ops = [{ op: 'attach_room', slotId: id, url, profile }];
+  const candidate = createWorldController(current).applyPatch(ops);
+  if (!candidate.applied || candidate.warnings.length)
+    throw new Error(candidate.warnings.join(' · ') || tr('Room unchanged', '房间未变化'));
+  const compiled = await compileTown(candidate.blueprint, notify, {
+    requiredSlot: id,
+    language: state.lang,
+  });
+  if (JSON.stringify(current) !== JSON.stringify(controller.exportBlueprint())) {
+    compiled.dispose();
+    throw new Error(
+      tr('World changed during upload. Drop the room again.', '上传期间街区有变化，请重新放置房间'),
+    );
+  }
+  preparedTown = compiled;
+  await apply(ops, 'room');
+  return getState();
 }
 function save() {
   const a = document.createElement('a');
@@ -215,26 +404,70 @@ for (const [id, key] of [
   ['scale', 'scale'],
   ['layout', 'baseLayout'],
 ]) {
-  el(id).onchange = () =>
-    launch(
-      generate({
-        seed: blueprint.meta.seed,
-        scale: blueprint.scale,
-        theme: blueprint.theme,
-        baseLayout: blueprint.baseLayout,
-        [key]: el(id).value,
-      }),
-    );
+  el(id).onchange = () => launch(apply([{ op: 'set_' + key, value: el(id).value }], 'toolbar'));
 }
 el('seed').onclick = () =>
   launch(
-    generate({
-      seed: crypto.getRandomValues(new Uint32Array(1))[0] % 100000,
-      theme: blueprint.theme,
-      scale: blueprint.scale,
-      baseLayout: blueprint.baseLayout,
-    }),
+    apply([{ op: 'set_seed', value: crypto.getRandomValues(new Uint32Array(1))[0] % 100000 }], 'toolbar'),
   );
+el('tool').onchange = () => {
+  state.tool = el('tool').value;
+  builder.clear();
+  sync();
+};
+el('sound').onclick = () =>
+  launch(
+    (async () => {
+      const before = sound.getState();
+      await sound.unlock();
+      sound.setMuted(before.unlocked ? !before.muted : false);
+      sync();
+    })(),
+  );
+el('undo').onclick = () => launch(historyStep('undo'));
+el('redo').onclick = () => launch(historyStep('redo'));
+el('share').onclick = () =>
+  launch(
+    navigator.clipboard
+      .writeText(controller.toShareUrl())
+      .then(() => notify(tr('Link copied', '链接已复制'))),
+  );
+el('import').onclick = () => el('json').click();
+el('json').onchange = () =>
+  launch(
+    (async () => {
+      const file = el('json').files[0];
+      if (!file) return;
+      try {
+        const raw = JSON.parse(await file.text());
+        controller.importBlueprint(raw);
+        await rendering;
+      } finally {
+        el('json').value = '';
+      }
+    })(),
+  );
+hud.querySelector('form').onsubmit = (e) => {
+  e.preventDefault();
+  launch(promptEdit(el('prompt').value));
+};
+for (let i = 0; i < 3; i++)
+  el('hint' + i).onclick = () => {
+    const text = tr(
+      [
+        'Generate a rainy Tokyo 2x2 district, seed 42',
+        'Set an alarm zone at the bank and add a citizen who visits the convenience store',
+        'Change weather to a blizzard',
+      ],
+      [
+        '生成一个 2x2 的东京雨夜街区，种子 42',
+        '把银行门口设成警戒区，进去就拉警报，再加一个爱逛便利店的市民',
+        '把天气改成暴雪',
+      ],
+    )[i];
+    el('prompt').value = text;
+    launch(promptEdit(text));
+  };
 el('lang').onclick = () => {
   state.lang = tr('zh', 'en');
   sync();
@@ -246,20 +479,30 @@ el('fold').onclick = () => {
 el('view').onclick = () => setView(state.view === 'build' ? 'play' : 'build');
 el('export').onclick = save;
 el('room').onclick = () => el('file').click();
-const localUrls = [];
+
 async function upload(file, id) {
   if (!file || !file.name.toLowerCase().endsWith('.glb') || file.size > 4000000)
     throw new Error(tr('Choose a GLB up to 4 MB', '请选择 4 MB 以内的 GLB'));
-  const url = URL.createObjectURL(file);
-  localUrls.push(url);
-  await attachRoomToSlot(id, url);
+  const encoded = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.slice(reader.result.indexOf(',') + 1));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+  await attachRoomToSlot(id, EMBEDDED_GLB_PREFIX + encoded);
 }
 el('file').onchange = () => launch(upload(el('file').files[0], el('slot').value));
-canvas.ondragover = (e) => e.preventDefault();
-canvas.ondrop = (e) => {
-  e.preventDefault();
-  if (state.view === 'build') launch(upload(e.dataTransfer.files[0], el('slot').value));
-};
+const builder = createCanvasBuilder({
+  canvas,
+  camera,
+  scene,
+  getWorld: () => world,
+  getTool: () => state.tool,
+  isBuild: () => state.view === 'build',
+  apply: (ops) => launch(apply(ops)),
+  upload: (file, id) => launch(upload(file, id)),
+  notify: () => notify(tr('Drop onto a shop', '请拖到店铺槽位')),
+});
 canvas.onclick = () => {
   if (state.view === 'play') canvas.requestPointerLock()?.catch(() => {});
 };
@@ -276,6 +519,11 @@ addEventListener('keydown', (e) => {
   if (state.view !== 'play') return;
   keys.add(e.code);
   if (e.repeat) return;
+  if (e.code === 'KeyH') {
+    sound.playSfx('horn', position);
+    citizens?.react('horn', position);
+    radar.pulse(position, 'horn');
+  }
   if (e.code === 'KeyG') {
     state.ghost = !state.ghost;
     state.driving = false;
@@ -337,9 +585,7 @@ addEventListener('resize', resize);
 resize();
 let previousTime = 0,
   signalClock = 0;
-renderer.setAnimationLoop((time) => {
-  const dt = Math.min(0.05, (time - previousTime) / 1000);
-  previousTime = time;
+function stepWorld(dt) {
   if (!world) return;
   if (state.view === 'play') move(dt);
   world.traffic.step(
@@ -350,8 +596,24 @@ renderer.setAnimationLoop((time) => {
       width: world.vehicle.width,
       length: world.vehicle.length,
     },
-    !state.driving && !state.ghost && state.view === 'play' ? [position] : [],
+    [
+      ...citizens.getPositions(),
+      ...(!state.driving && !state.ghost && state.view === 'play' ? [position] : []),
+    ],
   );
+  const traffic = world.traffic.stats();
+  citizens.tick(dt, { traffic, player: position });
+  if (state.view === 'play') {
+    zones.step(dt, { player: position, vehicle: state.driving ? position : null });
+    radar.render(dt, { position, yaw, traffic: traffic.cars, npcs: citizens.getState() });
+  }
+  sound.update(dt, {
+    position: state.view === 'play' ? position : null,
+    slots: world.roomSlots,
+    weather: blueprint.weatherPreset,
+    yaw,
+    vehicle: state.driving ? { position, speed: keys.has('KeyW') ? 14 : 0 } : null,
+  });
   signalClock -= dt;
   if (signalClock <= 0) {
     world.updateSignals?.(world.traffic.stats().signals);
@@ -359,6 +621,11 @@ renderer.setAnimationLoop((time) => {
   }
   weather.step(dt, camera);
   renderer.render(scene, camera);
+}
+renderer.setAnimationLoop((time) => {
+  const dt = Math.min(0.05, (time - previousTime) / 1000);
+  previousTime = time;
+  stepWorld(dt);
 });
 window.__freeblockDebug = {
   getStudioState: getState,
@@ -372,8 +639,31 @@ window.__freeblockDebug = {
     yaw = facing;
     return true;
   },
+  probeCanvas: (x, y) => builder.probe(x, y),
+  projectPoint({ x, y = 0, z }) {
+    const p = new Vector3(x, y, z).project(camera),
+      r = canvas.getBoundingClientRect();
+    return { x: r.left + ((p.x + 1) * r.width) / 2, y: r.top + ((1 - p.y) * r.height) / 2 };
+  },
+  stepFrame: (dt) => stepWorld(Math.max(0, Math.min(0.1, Number(dt) || 0))),
   routeBetween: (start, end) => world.grid.route(start, end),
   generateTown: generate,
+  runVibePrompt: promptEdit,
+  applyWorldPatch: (ops) => apply(ops, 'debug'),
+  undoWorld: () => historyStep('undo'),
+  redoWorld: () => historyStep('redo'),
+  getSoundscapeState: () => sound.getState(),
+  getZoneLog: () => zones.getLog(),
+  getAutonomousNpcs: () => citizens.getState(),
+  getMinimapStats: () => radar.getStats(),
+  setCustomParser,
+  exportBlueprint: () => controller.exportBlueprint(),
+  importBlueprint: async (raw) => {
+    const r = controller.importBlueprint(raw);
+    await rendering;
+    return r;
+  },
+  toShareUrl: () => controller.toShareUrl(),
   attachRoomToSlot,
   getRenderStats: () => ({
     ...world?.stats,
@@ -382,20 +672,25 @@ window.__freeblockDebug = {
   }),
   setStudioSubMode: setView,
 };
-const shared = decodeBlueprintFromHash(location.hash || params.get('bp') || '');
-await generate(
-  shared || {
-    seed: Number(params.get('seed') || 42),
-    theme: params.get('theme') || themes[0],
-    scale: params.get('scale') || scales[1],
-  },
-);
+controller.subscribe((receipt) => {
+  rendering = rebuild(receipt.blueprint);
+});
+await rebuild(controller.exportBlueprint());
+const disconnectLive = await connectStudioLive(controller, notify).catch((error) => {
+  notify(error.message);
+  return () => {};
+});
 addEventListener('pagehide', (e) => {
   if (e.persisted) return;
   renderer.setAnimationLoop(null);
+  disconnectLive();
+  citizens?.dispose();
+  zones?.dispose();
+  sound.dispose();
+  radar.dispose();
+  builder.dispose();
   world?.dispose();
   orbit.dispose();
   weather.dispose();
   renderer.dispose();
-  localUrls.forEach((url) => URL.revokeObjectURL(url));
 });

@@ -13,7 +13,9 @@ const OPEN_ROOM = 'procedural';
 const BASE_LAYOUTS = ['generated', 'mercer_flagship'];
 const PROP_TYPES = ['streetlight', 'lamp', 'bench', 'vending_machine', 'police_car', 'sports_car', 'hydrant', 'tree', 'npc_spawn'];
 const MAX_COLLECTION = 64;
-const MAX_HASH_LENGTH = 64000;
+const MAX_HASH_LENGTH = 32 * 1024 * 1024;
+export const EMBEDDED_GLB_PREFIX = 'data:model/gltf-binary;base64,';
+export const MAX_ROOM_URL = EMBEDDED_GLB_PREFIX.length + Math.ceil(4000000 / 3) * 4;
 
 const clamp = (number, min, max) => Math.max(min, Math.min(max, number));
 const record = value => value && typeof value === 'object' && !Array.isArray(value) ? value : {};
@@ -134,6 +136,10 @@ function defaultGrid(seed, scale) {
 }
 
 function safeModelUrl(value) {
+  if (typeof value === 'string' && value.startsWith(EMBEDDED_GLB_PREFIX)) {
+    const payload = value.slice(EMBEDDED_GLB_PREFIX.length);
+    return value.length <= MAX_ROOM_URL && payload.startsWith('Z2xURg') && /^[A-Za-z0-9+/]+={0,2}$/.test(payload) ? value : '';
+  }
   const url = text(value, 2048);
   if (/^blob:https?:\/\/[^\s]+$/iu.test(url)) return url;
   if (/^https?:\/\/[^\s?#]+\.glb(?:[?#][^\s]*)?$/iu.test(url)) {
@@ -328,11 +334,16 @@ export function validateAndRepairBlueprint(raw) {
 }
 
 function encodeUtf8(value) {
-  return btoa(Array.from(new TextEncoder().encode(value), byte => String.fromCharCode(byte)).join(''))
-    .replace(/\+/gu, '-').replace(/\//gu, '_').replace(/=+$/u, '');
+  const bytes = new TextEncoder().encode(value);
+  if (bytes.toBase64) return bytes.toBase64({alphabet:'base64url',omitPadding:true});
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 8192) binary += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return btoa(binary).replaceAll('+','-').replaceAll('/','_').replace(/=+$/, '');
+
 }
 
 function decodeUtf8(value) {
+  if (Uint8Array.fromBase64) return new TextDecoder('utf-8', {fatal:true}).decode(Uint8Array.fromBase64(value,{alphabet:'base64url'}));
   const bytes = atob(value.replace(/-/gu, '+').replace(/_/gu, '/'));
   return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(bytes, character => character.charCodeAt(0)));
 }

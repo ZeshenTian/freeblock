@@ -1,7 +1,9 @@
 import http from 'node:http';
-import { open, realpath } from 'node:fs/promises';
+import { open, readFile, realpath } from 'node:fs/promises';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
+import { pathToFileURL } from 'node:url';
+import { createDevWorld } from './dev-world.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 
@@ -90,22 +92,24 @@ async function serveWithinBoundary(req, res, candidatePath, boundaryDir) {
   }
 }
 
-export function createStaticServer(baseRoot = root) {
+export function createStaticServer(baseRoot = root, { liveWorld = false } = {}) {
   const pubDir = path.join(baseRoot, 'public');
   const outDir = path.join(baseRoot, 'dist');
-  return http.createServer(async (req, res) => {
-    if (req.method !== 'GET' && req.method !== 'HEAD') {
-      res.writeHead(405, { 'Content-Type': 'text/plain; charset=utf-8' });
-      res.end('Method Not Allowed');
-      return;
-    }
-
+  const live = liveWorld ? createDevWorld(baseRoot) : null;
+  const server = http.createServer(async (req, res) => {
     let pathname = '/';
     try {
       pathname = decodeURIComponent(new URL(req.url || '/', 'http://127.0.0.1').pathname);
     } catch {
       res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('Bad Request');
+      return;
+    }
+    if (await live?.handle(req, res, pathname)) return;
+
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      res.writeHead(405, { 'Content-Type': 'text/plain; charset=utf-8' });
+      res.end('Method Not Allowed');
       return;
     }
 
@@ -116,6 +120,15 @@ export function createStaticServer(baseRoot = root) {
     }
 
     if (pathname === '/' || pathname === '/index.html') {
+      if (live) {
+        const html = await readFile(path.join(baseRoot, 'index.html'), 'utf8').catch(() => null);
+        const marked = html ? live.inject(req, html) : null;
+        if (marked) {
+          res.writeHead(200, { 'Content-Type': MIME['.html'], 'Cache-Control': 'no-store', 'Content-Length': Buffer.byteLength(marked) });
+          res.end(req.method === 'HEAD' ? undefined : marked);
+          return;
+        }
+      }
       if (await serveWithinBoundary(req, res, path.join(baseRoot, 'index.html'), baseRoot)) return;
     } else if (pathname === '/style.css') {
       if (await serveWithinBoundary(req, res, path.join(baseRoot, 'style.css'), baseRoot)) return;
@@ -130,12 +143,17 @@ export function createStaticServer(baseRoot = root) {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
     res.end('Not Found');
   });
+  if (live) {
+    server.once('listening', () => live.start());
+    server.once('close', () => live.dispose());
+  }
+  return server;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const requestedPort = Number(process.env.PORT ?? 4173);
   const host = process.env.HOST || '127.0.0.1';
-  const server = createStaticServer();
+  const server = createStaticServer(root, { liveWorld: host === '127.0.0.1' || host === '::1' });
   server.listen(requestedPort, host, () => {
     const addr = server.address();
     const port = typeof addr === 'object' && addr ? addr.port : requestedPort;

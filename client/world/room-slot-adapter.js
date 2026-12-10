@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { createAffordanceDetector } from './affordance-detector.js';
 import { disposeModelAssets } from './dispose-assets.js';
+import { EMBEDDED_GLB_PREFIX, MAX_ROOM_URL } from './world-blueprint.js';
 import { detectFloor } from './floor-detector.js';
 import { openModuleDoors } from './mercer/open-doors.js';
 import { scanWorld } from './world-scanner.js';
@@ -21,7 +22,10 @@ function glbAddress(source) {
 async function readGlb(source, profile) {
   const max = profile === 'baked_room' ? GLB_MAX_BYTES : 16 * GLB_MAX_BYTES;
   let bytes;
-  if (source instanceof ArrayBuffer) {
+  if (typeof source === 'string' && source.startsWith(EMBEDDED_GLB_PREFIX) && source.length <= MAX_ROOM_URL) {
+    const payload = source.slice(EMBEDDED_GLB_PREFIX.length);
+    bytes = (Uint8Array.fromBase64 ? Uint8Array.fromBase64(payload) : Uint8Array.from(atob(payload), c=>c.charCodeAt(0))).buffer;
+  } else if (source instanceof ArrayBuffer) {
     bytes = source;
   } else if (ArrayBuffer.isView(source)) {
     bytes = source.buffer.slice(source.byteOffset, source.byteOffset + source.byteLength);

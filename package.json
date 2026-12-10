@@ -1,7 +1,7 @@
 {
   "name": "freeblock",
-  "version": "0.3.9",
-  "description": "FreeBlock v0.3.9 — Seeded world generator, walkable room slots, two-way traffic and live 3D studio",
+  "version": "0.4.0",
+  "description": "FreeBlock v0.4.0 — Vibe World Studio, seeded towns and live blueprint editing",
   "type": "module",
   "license": "MIT",
   "engines": {

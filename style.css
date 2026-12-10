@@ -1669,3 +1669,17 @@ body[data-mode="studio"] { background: #697887; }
   .studio-tools { left: 8px; right: 8px; top: 60px; gap: 4px; padding: 8px; }
   #studio output { top: auto; bottom: 120px; right: 8px; }
 }
+
+#studio .command-bar {
+  position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%);
+  width: min(680px, calc(100% - 32px)); padding: 12px; border-radius: 12px;
+  background: #f7f7f5; display: grid; grid-template-columns: 1fr auto; gap: 8px; pointer-events: auto;
+}
+#studio .command-bar input { min-width: 0; padding: 8px 12px; background: #fff; }
+#studio [data-id="run"] { background: #2d5147; color: #fff; padding: 8px 16px; }
+#studio .prompt-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; grid-column: 1 / -1; }
+#studio .prompt-actions button { background: transparent; min-height: 28px; }
+#studio .prompt-actions button:hover { background: #e6e9e7; }
+#studio .prompt-actions button:disabled { color: #969c99; }
+#studio [data-id="undo"] { margin-left: 8px; }
+.studio-radar { position: absolute; bottom: 16px; left: 16px; width: 144px; height: 144px; border-radius: 50%; }

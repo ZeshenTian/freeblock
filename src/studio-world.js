@@ -98,7 +98,11 @@ export async function compileTown(blueprint, warn, { requiredSlot, language } = 
       modules.push({ id: 'room', root: room.root });
     }
     walking = await createWalking({ root, modules });
-    const proxies = boxes.map((mesh) => {
+    const pickMeshes = [...boxes, ...rooms.values().flatMap(room => room.collisionMeshes)];
+    native?.traverseVisible(mesh => {
+      if (mesh.isMesh && !mesh.isSkinnedMesh && mesh.geometry.getAttribute('position')) pickMeshes.push(mesh);
+    });
+    const proxies = pickMeshes.map((mesh) => {
       const proxy = colliderProxy(mesh);
       proxy.matrixWorld.copy(mesh.matrixWorld);
       return proxy;
@@ -117,7 +121,7 @@ export async function compileTown(blueprint, warn, { requiredSlot, language } = 
     });
     vehicle = mercerVehicle(native);
     root.add(traffic.root, vehicle.group);
-    return { ...town, blueprint, rooms, walking, grid, proxies, traffic, vehicle, dispose };
+    return { ...town, blueprint, loader, rooms, walking, grid, proxies, traffic, vehicle, dispose };
   } catch (error) {
     dispose();
     throw error;
