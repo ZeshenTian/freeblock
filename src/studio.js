@@ -1,4 +1,4 @@
-import { driveAxis } from '../client/world/player-vehicle.js';
+import { driveAxis, recenterDriveYaw } from '../client/world/player-vehicle.js';
 import { PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
@@ -128,8 +128,8 @@ function sync() {
     badge = hud.querySelector('.studio-context');
   help.textContent = world?.vehicle.driving
     ? tr(
-        'WASD / arrows drive · Mouse to look · Space brake · L lights · H horn · E exit',
-        'WASD / 方向键驾驶 · 鼠标环顾 · 空格刹车 · L 大灯 · H 鸣笛 · E 下车',
+        'WASD / arrows drive · Mouse to look · Esc release · Space brake · L lights · H horn · E exit',
+        'WASD / 方向键驾驶 · 鼠标环顾 · Esc 释放 · 空格刹车 · L 大灯 · H 鸣笛 · E 下车',
       )
     : tr(
         'WASD move · Click to look · E drive · F interact · G fly',
@@ -189,8 +189,17 @@ function sync() {
     tr('Room library', '房间库'),
   );
 }
+// Old bookmarks stay playable while the picker is driven exclusively by the catalog.
+const legacyPreset = {
+  id: 'mercer_flagship_classic',
+  blueprint: { presetId: 'mercer_flagship_classic', baseLayout: 'mercer_flagship', scale: 'single_street', theme: 'ny_neon_dusk', weatherPreset: 'dusk_wet' },
+  heroCamera: { position: [-3, 4, 9], target: [0, 3, -19] },
+};
+function findPreset(id) {
+  return catalog.presets.find(p => p.id === id) ?? (id === legacyPreset.id ? legacyPreset : undefined);
+}
 function overview() {
-  const preset = catalog.presets.find((p) => p.id === blueprint.presetId);
+  const preset = findPreset(blueprint.presetId);
   if (preset) {
     camera.position.fromArray(preset.heroCamera.position);
     orbit.target.fromArray(preset.heroCamera.target);
@@ -287,8 +296,7 @@ const driveCamPos = new Vector3(), driveCamLook = new Vector3();
 const targetPos = new Vector3(), pivot = new Vector3(), probe = new Vector3();
 function driveCamera(car, dt) {
   const blend = drivingLastFrame ? -Math.expm1(-12 * dt) : 1;
-  if (performance.now() - lastLook > 2200 && Math.abs(car.speed) > .8)
-    driveCamYawOffset *= Math.exp(-.55 * dt);
+  driveCamYawOffset = recenterDriveYaw(driveCamYawOffset, car.speed, performance.now() - lastLook, dt);
   const angle = car.yaw + driveCamYawOffset;
   pivot.copy(car.position);
   pivot.y += 1;
@@ -360,7 +368,7 @@ function setWeather(preset) {
   return lighting.getState();
 }
 function applyScenePreset(id) {
-  const preset = catalog.presets.find((p) => p.id === id);
+  const preset = findPreset(id);
   if (!preset) throw Error('Unknown scene preset');
   return rebuild(preset.blueprint);
 }
@@ -643,7 +651,7 @@ addEventListener('pagehide', (e) => {
   localUrls.forEach((url) => URL.revokeObjectURL(url));
 });
 const shared = decodeBlueprintFromHash(location.hash || params.get('bp') || '');
-const preset = catalog.presets.find((p) => p.id === params.get('preset'));
+const preset = findPreset(params.get('preset'));
 await generate(
   shared ??
     preset?.blueprint ?? {

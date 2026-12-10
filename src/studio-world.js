@@ -176,6 +176,7 @@ export async function compileTown(blueprint, warn, { requiredSlot, language } = 
     const floorAt = (x, z) => walking.floorAt(x, z, 0.38, 1.2);
     const inside = (x, z) => x >= bounds.minX && x <= bounds.maxX && z >= bounds.minZ && z <= bounds.maxZ;
     const road = town.groundSurfaces.filter((surface) => surface.surface === 'road');
+    const onRoad = (x, z) => road.some(r => x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ);
     vehicle = createPlayerVehicle({
       scene: root,
       model: mercerVehicle(vehicleSource),
@@ -185,12 +186,8 @@ export async function compileTown(blueprint, warn, { requiredSlot, language } = 
         !inside(point.x, point.z) ||
         walking.blocks(point, radius) ||
         traffic.isBlocked(point.x, point.z, Math.min(radius, 0.38)),
-      isDrivable: (point) =>
-        native
-          ? Math.abs(point.x) < 4.5
-          : road.some(
-              (r) => point.x >= r.minX && point.x <= r.maxX && point.z >= r.minZ && point.z <= r.maxZ,
-            ),
+      isDrivable: ({ x, z }, radius) => native ? Math.abs(x) + radius < 4.5 :
+        onRoad(x - radius, z) && onRoad(x + radius, z) && onRoad(x, z - radius) && onRoad(x, z + radius),
       permitMove: (point, heading) => traffic.permitPlayer(point, heading),
       getResidents: () => ambient.residents(),
       emit: (event) => {

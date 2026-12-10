@@ -9,6 +9,11 @@ export function driveAxis(keys, positive, positiveArrow, negative, negativeArrow
   return Number(keys.has(positive) || keys.has(positiveArrow)) - Number(keys.has(negative) || keys.has(negativeArrow));
 }
 
+export function recenterDriveYaw(offset, speed, idleMs, dt) {
+  if (idleMs <= 2200 || Math.abs(speed) <= .8) return offset;
+  return offset * Math.exp(-.55 * dt);
+}
+
 const BOARD_DISTANCE = 3.75;
 const BOARD_HEIGHT_TOLERANCE = 0.85;
 const HIGHLIGHT_VISIBLE_DISTANCE = 14;

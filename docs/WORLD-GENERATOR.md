@@ -20,10 +20,9 @@ npm run dev
 | `?mode=studio&preset=shibuya_scramble_rain` | 涩谷全向雨夜 |
 | `?mode=studio&preset=coastal_boardwalk_sun` | 阳光滨海栈桥 |
 | `?mode=studio&preset=chinatown_arch_neon` | 赛博唐人街牌楼 |
-| `?mode=studio&preset=mercer_flagship_classic` | Mercer 原版街区 |
 | `?mode=studio&seed=73&scale=district_2x2&theme=tokyo_shibuya_rain&weather=night_rain` | 用自选参数生成 |
 
-建造时拖动画布旋转视角，滚轮拉近或拉远。点 **游玩** 进入街面。点画布后用鼠标环顾、`WASD` 行走，靠近红车按 `E` 上下车，驾驶时用 `WASD` 控制、空格刹车、`L` 切换大灯、`H` 鸣笛。看到 `[F]` 提示可以坐长椅、拨动银行警报、播放酒吧爵士乐或按便利店门铃。按 `G` 进入或退出幽灵航拍，空格上升，左 Shift 下降。Esc 释放鼠标。
+建造时拖动画布旋转视角，滚轮拉近或拉远。点 **游玩** 进入街面。点画布后用鼠标环顾、`WASD` 行走，靠近红车按 `E` 上下车，驾驶时用 `WASD` 或方向键控制，拖动鼠标或锁定指针后可环顾车辆、空格刹车、`L` 切换大灯、`H` 鸣笛。看到 `[F]` 提示可以坐长椅、拨动银行警报、播放酒吧爵士乐或按便利店门铃。按 `G` 进入或退出幽灵航拍，空格上升，左 Shift 下降。Esc 释放鼠标。
 
 ## 蓝图、路网与主题
 
