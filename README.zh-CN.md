@@ -33,8 +33,6 @@ npm ci
 npm run dev
 ```
 
-启动后在浏览器打开 `http://localhost:4173` 即可。
-
 ---
 
 ## FreeBlock 是什么？
