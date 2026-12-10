@@ -19,6 +19,7 @@ import * as worldCatalogModule from '../client/world/world-catalog.js';
 const { loadWorldCatalog } = worldCatalogModule;
 import { generateTown } from '../client/world/town-generator.js';
 import { createRoadTrafficGraph } from '../client/world/road-traffic-graph.js';
+import { composeLightingParameters } from '../src/studio-lighting.js';
 
 for (const scale of WORLD_SCALES)
   for (const theme of TOWN_THEME_IDS) {
@@ -468,5 +469,100 @@ test('orthogonal timeOfDay x weather 12 combinations round-trip losslessly and m
       layouts.add(JSON.stringify(blueprint.grid.tiles.filter(t => t.type === 'lot_shop')));
     }
     assert.ok(layouts.size >= 3, `${scale} should vary shop layouts across seeds`);
+  }
+});
+
+test('New York and Shibuya diverge strongly in architecture, streetscape and props under identical conditions', () => {
+  const ny = generateTown({ seed: 42, scale: 'crossroads', theme: 'ny_neon_dusk', timeOfDay: 'dusk', weather: 'clear' });
+  const shibuya = generateTown({ seed: 42, scale: 'crossroads', theme: 'tokyo_shibuya_rain', timeOfDay: 'dusk', weather: 'clear' });
+  try {
+    assert.deepEqual(TOWN_THEMES.ny_neon_dusk.masonry, [0xb5533e, 0x984838, 0xc99672, 0x865645]);
+    assert.deepEqual(TOWN_THEMES.tokyo_shibuya_rain.masonry, [0xd4dde8, 0xc3cfde, 0xe2e7f0, 0xaab8cc]);
+    assert.equal(TOWN_THEMES.ny_neon_dusk.windowStyle, 'brick');
+    assert.equal(TOWN_THEMES.tokyo_shibuya_rain.windowStyle, 'curtain');
+    assert.equal(TOWN_THEMES.ny_neon_dusk.doubleYellowCenterline, true);
+    assert.equal(TOWN_THEMES.tokyo_shibuya_rain.doubleYellowCenterline, false);
+
+    assert.ok(ny.themeStats.fireEscapes >= 6, 'NY must build wrought-iron exterior fire escapes');
+    assert.ok(ny.themeStats.waterTowers >= 4, 'NY must build rooftop wooden barrel water towers');
+    assert.ok(ny.themeStats.yellowTaxis >= 1, 'NY must spawn yellow taxi cabs');
+    assert.ok(ny.themeStats.subwayEntrances >= 1, 'NY must build street-corner subway entrance');
+    assert.equal(ny.themeStats.curtainTowers, 0);
+    assert.equal(ny.themeStats.verticalNeonBlades, 0);
+    assert.equal(ny.landmarks[0]?.id, 'overpass');
+
+    assert.ok(shibuya.themeStats.curtainTowers >= 8, 'Shibuya must build silver-glass curtain wall towers');
+    assert.ok(shibuya.themeStats.shibuyaRotundas >= 1, 'Shibuya must build 109 cylindrical corner tower');
+    assert.ok(shibuya.themeStats.verticalNeonBlades >= 20, 'Shibuya must mount multi-story Japanese vertical neon blades');
+    assert.ok(shibuya.themeStats.rooftopBillboards >= 3, 'Shibuya must mount rooftop ad frames');
+    assert.ok(shibuya.themeStats.vendingMachines >= 3, 'Shibuya must place glowing vending machine clusters');
+    assert.equal(shibuya.themeStats.fireEscapes, 0);
+    assert.equal(shibuya.themeStats.waterTowers, 0);
+    assert.equal(shibuya.themeStats.yellowTaxis, 0);
+    assert.equal(shibuya.landmarks[0]?.id, 'scramble_jumbo');
+  } finally {
+    ny.dispose();
+    shibuya.dispose();
+  }
+});
+
+test('orthogonal lighting table, snowCover accumulation/restoration, and 9-shop procedural differentiation', () => {
+  // 12 combinations orthogonal lighting metrics
+  const dayClear = composeLightingParameters('tokyo_shibuya_rain', { timeOfDay: 'day', weather: 'clear' });
+  const dayOvercast = composeLightingParameters('sunlit_coastal', { timeOfDay: 'day', weather: 'overcast' });
+  const duskRain = composeLightingParameters('neon_chinatown', { timeOfDay: 'dusk', weather: 'rain' });
+  const nightSnow = composeLightingParameters('ny_neon_dusk', { timeOfDay: 'night', weather: 'snow' });
+
+  assert.equal(dayClear.daylight, 1.0);
+  assert.equal(dayClear.lamps, 0);
+  assert.equal(dayClear.wetness, 0);
+  assert.equal(dayClear.snowCover, 0);
+  assert.equal(dayClear.precipitation, 'none');
+
+  assert.equal(dayOvercast.cloud, 0.86);
+  assert.equal(dayOvercast.wetness, 0.14);
+  assert.ok(dayOvercast.direct < dayClear.direct);
+  assert.ok(dayOvercast.ambient > dayClear.ambient);
+
+  assert.equal(duskRain.daylight, 0.36);
+  assert.equal(duskRain.lamps, 48);
+  assert.equal(duskRain.wetness, 0.92);
+  assert.equal(duskRain.precipitation, 'rain');
+  assert.ok(duskRain.particles > 0);
+
+  assert.equal(nightSnow.daylight, 0.06);
+  assert.equal(nightSnow.lamps, 94);
+  assert.equal(nightSnow.wetness, 0.32);
+  assert.equal(nightSnow.snowCover, 1);
+  assert.equal(nightSnow.precipitation, 'snow');
+
+  // Legacy string compatibility
+  const legacyDuskWet = composeLightingParameters('ny_neon_dusk', 'dusk_wet');
+  assert.equal(legacyDuskWet.timeOfDay, 'dusk');
+  assert.equal(legacyDuskWet.weather, 'rain');
+
+  // Snow accumulation whitens surfaces and restores 100% cleanly on clear/rain
+  const town = generateTown({ seed: 42, scale: 'town_3x3', theme: 'ny_neon_dusk' });
+  try {
+    assert.equal(town.roomSlots.length, 9);
+    assert.ok(town.stats.drawCallEstimate < 220, `expected < 220 draw calls, got ${town.stats.drawCallEstimate}`);
+    const proceduralFascias = new Set(town.roomSlots.slice(3).map(s => s.proceduralStyle?.fascia));
+    assert.equal(proceduralFascias.size, 6, 'procedural shops #4..#9 must each have distinct fascia colors');
+
+    town.setSurfaceWeather({ wetness: 0, daylight: 1, snowCover: 0 });
+    const dryBaseline = town.getSurfaceWeather();
+    town.setSurfaceWeather({ wetness: 0.32, daylight: 0.06, snowCover: 1 });
+    const snowyState = town.getSurfaceWeather();
+    assert.equal(snowyState.snowCover, 1);
+    assert.notEqual(snowyState.pavementColor, dryBaseline.pavementColor);
+    assert.notEqual(snowyState.roofColor, dryBaseline.roofColor);
+    assert.notEqual(snowyState.roadColor, dryBaseline.roadColor);
+
+    // Restore back to dry clear day
+    town.setSurfaceWeather({ wetness: 0, daylight: 1, snowCover: 0 });
+    const restored = town.getSurfaceWeather();
+    assert.deepEqual(restored, dryBaseline);
+  } finally {
+    town.dispose();
   }
 });

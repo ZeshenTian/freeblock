@@ -31,22 +31,115 @@ function grain(ctx, width, height, seed, base, amplitude) {
   ctx.putImageData(pixels, 0, 0);
 }
 
+function curtainWall(ctx, width, height, seed, roughness) {
+  const random = townRandom(seed ^ 0x51b109);
+  const cols = 4;
+  const rows = 3;
+  const cellW = width / cols;
+  const cellH = height / rows;
+  if (roughness) {
+    // Satin aluminum mullions (medium roughness) + glossy reflective glass panes (very low roughness).
+    ctx.fillStyle = 'rgb(122,122,122)';
+    ctx.fillRect(0, 0, width, height);
+    for (let r = 0; r < rows; r += 1) {
+      for (let c = 0; c < cols; c += 1) {
+        const x = c * cellW;
+        const y = r * cellH;
+        ctx.fillStyle = 'rgb(96,96,96)';
+        ctx.fillRect(x + 3, y + 3, cellW - 6, 15);
+        const glassRough = 34 + Math.round(random() * 16);
+        ctx.fillStyle = `rgb(${glassRough},${glassRough},${glassRough})`;
+        ctx.fillRect(x + 4, y + 20, cellW - 8, cellH - 24);
+      }
+    }
+    return;
+  }
+  // Cool silver-white anodized aluminum frame grid
+  ctx.fillStyle = '#dce4ee';
+  ctx.fillRect(0, 0, width, height);
+  for (let r = 0; r < rows; r += 1) {
+    const y = r * cellH;
+    // Spandrel metallic aluminum panel between floors
+    ctx.fillStyle = '#c5d2e2';
+    ctx.fillRect(0, y + 2, width, 16);
+    ctx.fillStyle = '#eef4fa';
+    ctx.fillRect(0, y, width, 2.5);
+    ctx.fillStyle = '#60728a';
+    ctx.fillRect(0, y + 17, width, 2.5);
+    for (let c = 0; c < cols; c += 1) {
+      const x = c * cellW;
+      const gx = x + 4.5;
+      const gy = y + 20;
+      const gw = cellW - 9;
+      const gh = cellH - 24;
+      const grad = ctx.createLinearGradient(gx, gy, gx + gw, gy + gh);
+      const tint = random();
+      if (tint > 0.62) {
+        grad.addColorStop(0, '#5d8ebb');
+        grad.addColorStop(0.48, '#8ec2e6');
+        grad.addColorStop(1, '#4c759e');
+      } else if (tint > 0.25) {
+        grad.addColorStop(0, '#4a739c');
+        grad.addColorStop(0.52, '#78add6');
+        grad.addColorStop(1, '#3d6186');
+      } else {
+        grad.addColorStop(0, '#6999c4');
+        grad.addColorStop(0.5, '#a8d8f4');
+        grad.addColorStop(1, '#5580aa');
+      }
+      ctx.fillStyle = grad;
+      ctx.fillRect(gx, gy, gw, gh);
+      // Diagonal sky specular sheen across glass curtain pane
+      ctx.fillStyle = 'rgba(232, 248, 255, 0.26)';
+      ctx.beginPath();
+      ctx.moveTo(gx + gw * 0.14, gy);
+      ctx.lineTo(gx + gw * 0.44, gy);
+      ctx.lineTo(gx + gw * 0.18, gy + gh);
+      ctx.lineTo(gx, gy + gh);
+      ctx.closePath();
+      ctx.fill();
+      // Vertical aluminum mullion + dark reveal
+      ctx.fillStyle = '#eef3f9';
+      ctx.fillRect(x, y, 3, cellH);
+      ctx.fillStyle = '#5a6c84';
+      ctx.fillRect(x + 3, y, 1.5, cellH);
+      ctx.fillRect(x + cellW - 4.5, y, 1.5, cellH);
+      // Subtle transoms inside tall glass bay
+      ctx.fillStyle = 'rgba(218, 230, 244, 0.68)';
+      ctx.fillRect(gx, gy + gh * 0.5, gw, 1.8);
+    }
+  }
+}
+
 function masonry(ctx, width, height, seed, style, roughness) {
-  grain(ctx, width, height, seed, roughness ? 232 : 220, roughness ? 32 : 36);
+  if (style === 'curtain') {
+    curtainWall(ctx, width, height, seed, roughness);
+    return;
+  }
+  grain(ctx, width, height, seed, roughness ? 226 : 216, roughness ? 28 : 32);
   const random = townRandom(seed ^ 0x9e3779b9);
   if (style === 'brick') {
-    const rows = 18;
-    const step = width / 9;
+    const rows = 20;
+    const step = width / 8;
+    const rowH = height / rows;
     for (let row = 0; row < rows; row += 1) {
-      const y = row * height / rows;
-      ctx.fillStyle = roughness ? 'rgba(255,255,255,.28)' : 'rgba(37,31,34,.40)';
-      ctx.fillRect(0, y, width, 1.4);
-      for (let column = -1; column < 9; column += 1) {
+      const y = row * rowH;
+      // Crisp warm lime mortar joints so red-brownstone brick courses read unmistakably
+      ctx.fillStyle = roughness ? 'rgba(255,255,255,.42)' : 'rgba(242,232,216,.62)';
+      ctx.fillRect(0, y, width, 1.9);
+      for (let column = -1; column < 8; column += 1) {
         const x = (column + (row % 2) * 0.5) * step;
-        ctx.fillRect(x, y, 1.4, height / rows);
-        ctx.fillStyle = `rgba(35,26,26,${random() * (roughness ? 0.055 : 0.17)})`;
-        ctx.fillRect(x + 1.5, y + 1.5, step - 1.5, height / rows - 1.5);
-        ctx.fillStyle = roughness ? 'rgba(255,255,255,.28)' : 'rgba(37,31,34,.40)';
+        ctx.fillStyle = roughness ? 'rgba(255,255,255,.42)' : 'rgba(242,232,216,.58)';
+        ctx.fillRect(x, y, 1.8, rowH);
+        const delta = random();
+        if (!roughness) {
+          ctx.fillStyle = delta > 0.55
+            ? `rgba(42,18,14,${0.08 + random() * 0.18})`
+            : `rgba(255,214,186,${random() * 0.14})`;
+        } else {
+          ctx.fillStyle = `rgba(30,22,22,${random() * 0.08})`;
+        }
+        ctx.fillRect(x + 2, y + 2, step - 2.2, rowH - 2.2);
       }
     }
   } else if (style === 'shutters') {
@@ -65,31 +158,33 @@ function masonry(ctx, width, height, seed, style, roughness) {
   }
 }
 
-function towerWindows(ctx, width, height, seed, emissive) {
+function towerWindows(ctx, width, height, seed, emissive, modern = false) {
   const random = townRandom(seed ^ 59273);
-  ctx.fillStyle = emissive ? '#000000' : '#c7c4bf';
+  ctx.fillStyle = emissive ? '#000000' : (modern ? '#cad6e4' : '#c7beb6');
   ctx.fillRect(0, 0, width, height);
   for (let row = 0; row < 5; row++) for (let column = 0; column < 6; column++) {
     const x = column * 32;
     const y = row * 32;
-    const lit = random() > 0.67;
-    const shade = Math.round(174 + random() * 45);
+    const lit = random() > (modern ? 0.52 : 0.67);
+    const shade = Math.round((modern ? 196 : 168) + random() * 42);
     if (!emissive) {
-      ctx.fillStyle = `rgb(${shade},${shade},${shade})`;
+      ctx.fillStyle = modern ? `rgb(${shade - 10},${shade},${Math.min(255, shade + 14)})` : `rgb(${shade},${shade - 6},${shade - 10})`;
       ctx.fillRect(x, y, 32, 32);
-      ctx.fillStyle = '#a4a4a6';
+      ctx.fillStyle = modern ? '#90a4bc' : '#9c948e';
       ctx.fillRect(x, y + 26, 32, 2);
-      ctx.fillStyle = '#535962';
-      ctx.fillRect(x + 5, y + 4, 22, 21);
-      ctx.fillStyle = lit ? '#a1a5ad' : '#748796';
-      ctx.fillRect(x + 7, y + 5, 18, 17);
-      ctx.fillStyle = '#565f69';
+      ctx.fillStyle = modern ? '#3f5673' : '#4a4345';
+      ctx.fillRect(x + (modern ? 3 : 5), y + 4, modern ? 26 : 22, 21);
+      ctx.fillStyle = lit ? (modern ? '#9ad0ee' : '#b89f82') : (modern ? '#5c86ad' : '#6c7986');
+      ctx.fillRect(x + (modern ? 4 : 7), y + 5, modern ? 24 : 18, 17);
+      ctx.fillStyle = modern ? '#c5d4e6' : '#524c50';
       ctx.fillRect(x + 15, y + 5, 1.3, 17);
       ctx.fillRect(x + 7, y + 17, 18, 1);
     } else if (lit) {
-      ctx.fillStyle = (row + column) % 3 ? '#b99872' : '#8eb1cc';
-      ctx.fillRect(x + 8, y + 6, 6.5, 15);
-      if ((row + column) % 4) ctx.fillRect(x + 17, y + 6, 7.2, 15);
+      ctx.fillStyle = modern
+        ? ((row + column) % 3 ? '#8be4ff' : '#e2f4ff')
+        : ((row + column) % 3 ? '#cf9e68' : '#f0c68c');
+      ctx.fillRect(x + 6, y + 6, 8, 15);
+      if ((row + column) % 4) ctx.fillRect(x + 16, y + 6, 8, 15);
     }
   }
 }
@@ -134,6 +229,11 @@ function shoreFoam(ctx, width, height, seed) {
 }
 
 function createSigns(theme, language) {
+  const isNy = theme.landmark === 'overpass';
+  const isShibuya = theme.landmark === 'scramble_jumbo';
+  const nyBgs = ['#241614', '#172622', '#261822', '#2b1d14'];
+  const shibuyaBgs = ['#0d1830', '#ff2d9b', '#092438', '#ffe45e'];
+  const shibuyaInks = ['#38e8ff', '#ffffff', '#ffffff', '#141824'];
   const atlas = surface(1024, 512, ctx => {
     theme.signs.forEach((sign, index) => {
       const x = (index % 2) * 512;
@@ -143,22 +243,30 @@ function createSigns(theme, language) {
       ctx.save();
       ctx.translate(x, y);
       ctx.scale(2, 2);
-      ctx.fillStyle = '#211d2a';
+      ctx.fillStyle = isNy ? nyBgs[index % nyBgs.length] : isShibuya ? shibuyaBgs[index % shibuyaBgs.length] : '#211d2a';
       ctx.fillRect(0, 0, 256, 128);
-      ctx.strokeStyle = accent;
-      ctx.lineWidth = 3;
-      ctx.strokeRect(8, 8, 240, 112);
-      ctx.fillStyle = accent;
-      ctx.fillRect(12, 13, 4, 102);
-      const zhFirst = language === 'zh';
-      ctx.fillStyle = '#fff7dd';
+      ctx.strokeStyle = isNy ? '#f0c478' : accent;
+      ctx.lineWidth = isShibuya ? 5 : 3.5;
+      ctx.strokeRect(7, 7, 242, 114);
+      if (isNy) {
+        ctx.strokeStyle = '#b84b39';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(13, 13, 230, 102);
+      } else {
+        ctx.fillStyle = accent;
+        ctx.fillRect(12, 13, 5, 102);
+      }
+      const zhFirst = isShibuya || language === 'zh';
+      ctx.fillStyle = isShibuya ? shibuyaInks[index % shibuyaInks.length] : '#fff4da';
       ctx.textBaseline = 'middle';
       ctx.textAlign = 'center';
-      ctx.font = 'bold 35px sans-serif';
-      ctx.fillText(zhFirst ? sign.zh : sign.en, 128, 51, 214);
-      ctx.fillStyle = accent;
-      ctx.font = 'bold 15px sans-serif';
-      ctx.fillText(zhFirst ? sign.en : sign.zh, 128, 90, 195);
+      ctx.font = isNy ? 'bold 34px Georgia, serif' : 'bold 36px sans-serif';
+      ctx.fillText(zhFirst ? sign.zh : sign.en, 128, isNy ? 64 : 52, 218);
+      if (!isNy) {
+        ctx.fillStyle = isShibuya && index === 3 ? '#c81e58' : accent;
+        ctx.font = 'bold 15px sans-serif';
+        ctx.fillText(zhFirst ? sign.en : sign.zh, 128, 92, 198);
+      }
       ctx.restore();
     });
   });
@@ -168,6 +276,73 @@ function createSigns(theme, language) {
     tile.repeat.set(0.5, 0.5);
     tile.offset.set((index % 2) * 0.5, (1 - Math.floor(index / 2)) * 0.5);
     return tile;
+  });
+}
+
+function createShibuyaBladeSigns() {
+  const specs = [
+    { text: '渋谷109', bg: '#ff2e9c', border: '#ffffff', ink: '#ffffff' },
+    { text: 'カラオケ', bg: '#092238', border: '#38e8ff', ink: '#38e8ff' },
+    { text: '深夜ラーメン', bg: '#ffe45e', border: '#1b1d28', ink: '#171822' },
+    { text: 'ゲーム', bg: '#160d33', border: '#ff4ab3', ink: '#38e8ff' },
+    { text: 'カフェ', bg: '#ffffff', border: '#38e8ff', ink: '#0f2544' },
+    { text: '薬局', bg: '#14e0ff', border: '#ffffff', ink: '#081a30' },
+  ];
+  const colW = 128;
+  const h = 384;
+  const atlas = surface(colW * specs.length, h, ctx => {
+    specs.forEach((spec, index) => {
+      const ox = index * colW;
+      ctx.save();
+      ctx.translate(ox, 0);
+      ctx.fillStyle = spec.bg;
+      ctx.fillRect(0, 0, colW, h);
+      ctx.strokeStyle = spec.border;
+      ctx.lineWidth = 7;
+      ctx.strokeRect(8, 8, colW - 16, h - 16);
+      ctx.fillStyle = spec.ink;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const chars = [...spec.text];
+      const step = (h - 56) / chars.length;
+      const fontSize = chars.length >= 6 ? 44 : chars.length >= 4 ? 56 : 64;
+      ctx.font = `900 ${fontSize}px "Hiragino Sans", "PingFang SC", sans-serif`;
+      chars.forEach((ch, idx) => {
+        ctx.fillText(ch, colW / 2, 28 + step * (idx + 0.5));
+      });
+      ctx.restore();
+    });
+  });
+  if (!atlas) return [];
+  return specs.map((_, index) => {
+    const tile = index === 0 ? atlas : atlas.clone();
+    tile.repeat.set(1 / specs.length, 1);
+    tile.offset.set(index / specs.length, 0);
+    return tile;
+  });
+}
+
+function createShibuya109Crown() {
+  return surface(1024, 192, (ctx, w, h) => {
+    ctx.fillStyle = '#0e172c';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#38e8ff';
+    ctx.fillRect(0, 0, w, 12);
+    ctx.fillStyle = '#ff4ab3';
+    ctx.fillRect(0, h - 12, w, 12);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const cx of [256, 768]) {
+      ctx.fillStyle = '#ff369e';
+      ctx.font = '900 104px sans-serif';
+      ctx.fillText('109', cx - 95, h / 2 + 4);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 56px sans-serif';
+      ctx.fillText('SHIBUYA', cx + 108, h / 2 - 20);
+      ctx.fillStyle = '#38e8ff';
+      ctx.font = 'bold 38px sans-serif';
+      ctx.fillText('渋谷 センター街', cx + 108, h / 2 + 34);
+    }
   });
 }
 
@@ -227,6 +402,7 @@ function createRoomAtlas() {
 
 export function createTownTextures(theme, seed, language = 'en') {
   const facadeStyle = theme.windowStyle === 'shutters' ? 'panel' : theme.windowStyle;
+  const isModernGlass = theme.windowStyle === 'curtain';
   const periodic = { repeat: true };
   const data = { srgb: false, repeat: true };
   const facade = surface(256, 288, (ctx, w, h) => masonry(ctx, w, h, seed, facadeStyle, false), periodic);
@@ -252,8 +428,8 @@ export function createTownTextures(theme, seed, language = 'en') {
       ctx.fillRect(x - size, y - size, size * 2, size * 2);
     }
   }, data);
-  const skyline = surface(192, 160, (ctx, w, h) => towerWindows(ctx, w, h, seed, false), periodic);
-  const skylineLit = surface(192, 160, (ctx, w, h) => towerWindows(ctx, w, h, seed, true), periodic);
+  const skyline = surface(192, 160, (ctx, w, h) => towerWindows(ctx, w, h, seed, false, isModernGlass), periodic);
+  const skylineLit = surface(192, 160, (ctx, w, h) => towerWindows(ctx, w, h, seed, true, isModernGlass), periodic);
   const hasCoast = theme.landmark === 'coastal_pier';
   const oceanNormal = hasCoast ? surface(256, 256, seaNormal, data) : null;
   const foam = hasCoast ? surface(384, 64, (ctx, w, h) => shoreFoam(ctx, w, h, seed)) : null;
@@ -284,10 +460,10 @@ export function createTownTextures(theme, seed, language = 'en') {
   }, periodic);
   const crossing = surface(256, 40, (ctx, w, h) => {
     const random = townRandom(seed ^ 92);
-    ctx.fillStyle = '#e2ded5';
+    ctx.fillStyle = isModernGlass ? '#f6f9fe' : '#e2ded5';
     ctx.fillRect(0, 0, w, h);
     for (let index = 0; index < 48; index += 1) {
-      ctx.fillStyle = 'rgba(98,96,102,.19)';
+      ctx.fillStyle = isModernGlass ? 'rgba(120,136,162,.11)' : 'rgba(98,96,102,.19)';
       ctx.fillRect(random() * w, random() * h, 2 + random() * 6, 1 + random() * 2);
     }
   });
@@ -313,43 +489,72 @@ export function createTownTextures(theme, seed, language = 'en') {
   const signs = createSigns(theme, language);
   const roomAtlas = createRoomAtlas();
   const landmarkScreen = theme.landmark === 'scramble_jumbo' ? createJumboScreen() : null;
-  const knifeSign = ['scramble_jumbo', 'chinatown_arch'].includes(theme.landmark) ? createKnifeSign(theme.landmark) : null;
+  const shibuyaCrown = theme.landmark === 'scramble_jumbo' ? createShibuya109Crown() : null;
+  const knifeSigns = theme.landmark === 'scramble_jumbo' ? createShibuyaBladeSigns() : [];
+  const knifeSign = theme.landmark === 'scramble_jumbo'
+    ? (knifeSigns[0] ?? null)
+    : theme.landmark === 'chinatown_arch'
+      ? createKnifeSign('chinatown_arch')
+      : null;
   const arch = theme.landmark === 'chinatown_arch' ? createArch() : null;
   const lantern = theme.landmark === 'chinatown_arch' ? createLantern() : null;
-  const all = [facade, facadeRoughness, concrete, concreteRoughness, shutters, shutterRoughness, asphalt,
-    asphaltRoughness, wetAsphaltRoughness, skyline, skylineLit, oceanNormal, foam, deck, crossing, contact, lampPool, ...signs, roomAtlas,
-    landmarkScreen, knifeSign, arch, lantern].filter(Boolean);
-  return { facade, facadeRoughness, concrete, concreteRoughness, shutters, shutterRoughness, asphalt,
-    asphaltRoughness, wetAsphaltRoughness, skyline, skylineLit, oceanNormal, foam, deck, crossing, contact, lampPool, signs, roomAtlas,
-    landmarkScreen, knifeSign, arch, lantern, dispose: () => all.forEach(item => item.dispose()) };
+  const all = [
+    facade, facadeRoughness, concrete, concreteRoughness, shutters, shutterRoughness, asphalt,
+    asphaltRoughness, wetAsphaltRoughness, skyline, skylineLit, oceanNormal, foam, deck,
+    crossing, contact, lampPool, ...signs, roomAtlas,
+    landmarkScreen, shibuyaCrown, ...knifeSigns,
+    ...(theme.landmark === 'chinatown_arch' && knifeSign ? [knifeSign] : []),
+    arch, lantern,
+  ].filter(Boolean);
+  return {
+    facade, facadeRoughness, concrete, concreteRoughness, shutters, shutterRoughness, asphalt,
+    asphaltRoughness, wetAsphaltRoughness, skyline, skylineLit, oceanNormal, foam, deck,
+    crossing, contact, lampPool, signs, roomAtlas,
+    landmarkScreen, shibuyaCrown, knifeSigns, knifeSign, arch, lantern,
+    dispose: () => all.forEach(item => item.dispose()),
+  };
 }
 
 function createJumboScreen() {
   return surface(1024, 512, (ctx, w, h) => {
-    ctx.fillStyle = '#14213b';
+    const grad = ctx.createLinearGradient(0, 0, w, h);
+    grad.addColorStop(0, '#091833');
+    grad.addColorStop(0.55, '#122c56');
+    grad.addColorStop(1, '#261042');
+    ctx.fillStyle = grad;
     ctx.fillRect(0, 0, w, h);
-    ctx.fillStyle = '#8fe9dd';
+    ctx.fillStyle = '#38e8ff';
     ctx.beginPath();
-    ctx.arc(230, 228, 154, 0, Math.PI * 2);
+    ctx.arc(215, 224, 152, 0, Math.PI * 2);
     ctx.fill();
+    ctx.fillStyle = '#ff4ab3';
+    ctx.beginPath();
+    ctx.arc(248, 248, 108, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 96px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('109', 232, 268);
+    ctx.textAlign = 'left';
     for (let index = 0; index < 7; index++) {
-      ctx.strokeStyle = index % 2 ? '#ff8ba4' : '#d06bb6';
-      ctx.lineWidth = 11;
+      ctx.strokeStyle = index % 2 ? '#38e8ff' : '#ff4ab3';
+      ctx.lineWidth = 10;
       ctx.beginPath();
-      ctx.moveTo(0, 325 + index * 24);
-      ctx.bezierCurveTo(211, 266 + index * 24, 323, 516 + index * 22, 608, 357 + index * 22);
+      ctx.moveTo(0, 355 + index * 20);
+      ctx.bezierCurveTo(211, 296 + index * 20, 360, 500 + index * 18, 1024, 340 + index * 18);
       ctx.stroke();
     }
-    ctx.fillStyle = '#effdf5';
-    ctx.font = 'bold 113px sans-serif';
-    ctx.fillText('渋谷', 493, 195);
-    ctx.font = 'bold 44px sans-serif';
-    ctx.fillText('SHIBUYA AFTER DARK', 494, 268, 485);
-    ctx.fillStyle = '#8fe9dd';
-    ctx.font = '28px sans-serif';
-    ctx.fillText('TOKYO  •  CROSSING LIVE', 495, 315);
-    ctx.fillStyle = '#10132060';
-    for (let y = 0; y < h; y += 5) ctx.fillRect(0, y, w, 1);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 124px sans-serif';
+    ctx.fillText('渋谷 109', 435, 195);
+    ctx.fillStyle = '#ffe45e';
+    ctx.font = '900 48px sans-serif';
+    ctx.fillText('SHIBUYA SCRAMBLE', 440, 272, 540);
+    ctx.fillStyle = '#38e8ff';
+    ctx.font = 'bold 30px sans-serif';
+    ctx.fillText('TOKYO  •  CROSSING VISION LIVE', 442, 322);
+    ctx.fillStyle = '#0a102055';
+    for (let y = 0; y < h; y += 5) ctx.fillRect(0, y, w, 1.2);
   });
 }
 

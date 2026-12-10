@@ -65,7 +65,7 @@ const MERCER_ROOMS = new Map(ROOM_SLOT_IDS.map(id => [
 const DEFAULT_SEED = 42;
 const OPEN_ROOM = 'procedural';
 const BASE_LAYOUTS = ['generated', 'mercer_flagship'];
-const PROP_TYPES = ['streetlight', 'lamp', 'bench', 'vending_machine', 'police_car', 'sports_car', 'hydrant', 'tree', 'npc_spawn'];
+const PROP_TYPES = ['streetlight', 'lamp', 'bench', 'vending_machine', 'police_car', 'sports_car', 'yellow_taxi', 'hydrant', 'tree', 'npc_spawn'];
 const MAX_COLLECTION = 64;
 const MAX_HASH_LENGTH = 64000;
 const CATALOG_ID = /^[a-z0-9][a-z0-9_-]{0,89}$/iu;

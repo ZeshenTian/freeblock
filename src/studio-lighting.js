@@ -5,45 +5,202 @@ import {
   PointLight, Points, RepeatWrapping, RGBAFormat, ShaderMaterial, SphereGeometry, Vector3,
 } from 'three';
 import { TOWN_THEMES } from '../client/world/town-themes.js';
+import {
+  WORLD_TIMES,
+  WORLD_WEATHERS_KIND,
+  composeWeatherPreset,
+  splitWeatherPreset,
+} from '../client/world/world-blueprint.js';
 import { createWeatherField } from './studio-weather.js';
 
-export const STUDIO_WEATHER_PRESETS = Object.freeze({
-  day_clear: {
-    zenith: 0x438cca, horizon: 0xc3e2f3, ground: 0x7a8682, light: 0xffefd7, fill: 0xc2dffa,
-    direction: [-0.48, 0.76, 0.55], direct: 3.1, ambient: 0.91, environment: 0.56, exposure: 1.04,
-    wetness: 0, daylight: 1, cloud: 0.19, haze: 0.0021, lamps: 0, precipitation: 'none', particles: 0,
+export const STUDIO_TIME_BASE = Object.freeze({
+  day: {
+    zenith: 0x3b86ca,
+    horizon: 0xc3e3f5,
+    ground: 0x7b8683,
+    light: 0xffefd7,
+    fill: 0xc2dffa,
+    direction: [-0.48, 0.78, 0.54],
+    direct: 3.1,
+    ambient: 0.91,
+    environment: 0.58,
+    exposure: 1.04,
+    daylight: 1.0,
+    lamps: 0,
+    sunPower: 0.7,
+    haze: 0.0021,
   },
-  golden_afternoon: {
-    zenith: 0x5889b8, horizon: 0xf4c69e, ground: 0x6f6772, light: 0xffca91, fill: 0xa3c3f0,
-    direction: [-0.82, 0.35, 0.45], direct: 3.0, ambient: 0.72, environment: 0.61, exposure: 1.08,
-    wetness: 0, daylight: 0.81, cloud: 0.25, haze: 0.0033, lamps: 0, precipitation: 'none', particles: 0,
+  dusk: {
+    zenith: 0x455382,
+    horizon: 0xf0a384,
+    ground: 0x5c4f5d,
+    light: 0xffb376,
+    fill: 0x9cb0e2,
+    direction: [-0.8, 0.24, 0.56],
+    direct: 2.35,
+    ambient: 0.58,
+    environment: 0.74,
+    exposure: 1.09,
+    daylight: 0.36,
+    lamps: 48,
+    sunPower: 0.46,
+    haze: 0.0034,
   },
-  dusk_wet: {
-    zenith: 0x485981, horizon: 0xe8a18b, ground: 0x5d505d, light: 0xffb37a, fill: 0x9daede,
-    direction: [-0.75, 0.24, 0.62], direct: 2.15, ambient: 0.57, environment: 0.75, exposure: 1.09,
-    wetness: 0.83, daylight: 0.40, cloud: 0.39, haze: 0.0042, lamps: 42, precipitation: 'rain', particles: 0.47,
-  },
-  night_rain: {
-    zenith: 0x17264e, horizon: 0x55577f, ground: 0x40465f, light: 0x9cb8f3, fill: 0x819bdc,
-    direction: [-0.28, 0.72, 0.63], direct: 0.82, ambient: 0.52, environment: 0.82, exposure: 1.14,
-    wetness: 1, daylight: 0.06, cloud: 0.50, haze: 0.0056, lamps: 78, precipitation: 'rain', particles: 0.88,
-  },
-  neon_blaze: {
-    zenith: 0x2b254c, horizon: 0x775079, ground: 0x514252, light: 0xbbabd9, fill: 0x929bd1,
-    direction: [-0.37, 0.62, 0.69], direct: 0.88, ambient: 0.48, environment: 0.87, exposure: 1.2,
-    wetness: 0.74, daylight: 0.08, cloud: 0.37, haze: 0.0051, lamps: 94, precipitation: 'none', particles: 0,
-  },
-  snow_blizzard: {
-    zenith: 0x77889f, horizon: 0xb9c6d4, ground: 0x9da7af, light: 0xc3d9f3, fill: 0xe2e9f2,
-    direction: [-0.49, 0.66, 0.58], direct: 1.12, ambient: 1.15, environment: 0.59, exposure: 1.16,
-    wetness: 0.37, daylight: 0.74, cloud: 0.62, haze: 0.014, lamps: 20, precipitation: 'snow', particles: 0.96,
+  night: {
+    zenith: 0x132046,
+    horizon: 0x40476e,
+    ground: 0x353b54,
+    light: 0x9cb8f3,
+    fill: 0x7e97da,
+    direction: [-0.31, 0.68, 0.66],
+    direct: 0.8,
+    ambient: 0.48,
+    environment: 0.86,
+    exposure: 1.16,
+    daylight: 0.06,
+    lamps: 94,
+    sunPower: 0.2,
+    haze: 0.0042,
   },
 });
 
-const LEGACY_WEATHER = {
-  sunny_day: 'day_clear', overcast_day: 'golden_afternoon', full_moon: 'night_rain',
-  snow_storm: 'snow_blizzard', winter_snow: 'snow_blizzard', blizzard: 'snow_blizzard',
-};
+export const STUDIO_WEATHER_MODS = Object.freeze({
+  clear: {
+    cloud: 0.16,
+    wetness: 0,
+    snowCover: 0,
+    precipitation: 'none',
+    particles: 0,
+    hazeAdd: 0,
+    directScale: 1,
+    ambientScale: 1,
+    sunPowerScale: 1,
+    skyTint: 0xffffff,
+    skyMix: 0,
+  },
+  overcast: {
+    cloud: 0.86,
+    wetness: 0.14,
+    snowCover: 0,
+    precipitation: 'none',
+    particles: 0,
+    hazeAdd: 0.0038,
+    directScale: 0.36,
+    ambientScale: 1.18,
+    sunPowerScale: 0.22,
+    skyTint: 0x8f9aa8,
+    skyMix: 0.44,
+  },
+  rain: {
+    cloud: 0.72,
+    wetness: 0.92,
+    snowCover: 0,
+    precipitation: 'rain',
+    particles: 0.88,
+    hazeAdd: 0.0044,
+    directScale: 0.62,
+    ambientScale: 0.96,
+    sunPowerScale: 0.34,
+    skyTint: 0x5d6c84,
+    skyMix: 0.34,
+  },
+  snow: {
+    cloud: 0.8,
+    wetness: 0.32,
+    snowCover: 1,
+    precipitation: 'snow',
+    particles: 0.96,
+    hazeAdd: 0.0088,
+    directScale: 0.48,
+    ambientScale: 1.24,
+    sunPowerScale: 0.28,
+    skyTint: 0xb2c0d2,
+    skyMix: 0.42,
+  },
+});
+
+export const STUDIO_WEATHER_PRESETS = Object.freeze({
+  day_clear: { timeOfDay: 'day', weather: 'clear' },
+  overcast_day: { timeOfDay: 'day', weather: 'overcast' },
+  day_rain: { timeOfDay: 'day', weather: 'rain' },
+  snow_blizzard: { timeOfDay: 'day', weather: 'snow' },
+  golden_afternoon: { timeOfDay: 'dusk', weather: 'clear' },
+  dusk_overcast: { timeOfDay: 'dusk', weather: 'overcast' },
+  dusk_wet: { timeOfDay: 'dusk', weather: 'rain' },
+  dusk_snow: { timeOfDay: 'dusk', weather: 'snow' },
+  neon_blaze: { timeOfDay: 'night', weather: 'clear' },
+  night_overcast: { timeOfDay: 'night', weather: 'overcast' },
+  night_rain: { timeOfDay: 'night', weather: 'rain' },
+  night_snow: { timeOfDay: 'night', weather: 'snow' },
+});
+
+export function resolveTimeAndWeather(world, requested) {
+  const theme = TOWN_THEMES[world?.blueprint?.theme] ?? TOWN_THEMES.ny_neon_dusk;
+  const fallback = splitWeatherPreset(world?.blueprint?.weatherPreset ?? theme.weatherPreset);
+  if (typeof requested === 'string' && requested) {
+    const split = splitWeatherPreset(requested);
+    return {
+      timeOfDay: split.timeOfDay,
+      weather: split.weather,
+      preset: composeWeatherPreset(split.timeOfDay, split.weather),
+    };
+  }
+  if (requested && typeof requested === 'object') {
+    const timeOfDay = WORLD_TIMES.includes(requested.timeOfDay)
+      ? requested.timeOfDay
+      : (WORLD_TIMES.includes(world?.blueprint?.timeOfDay) ? world.blueprint.timeOfDay : fallback.timeOfDay);
+    const weather = WORLD_WEATHERS_KIND.includes(requested.weather)
+      ? requested.weather
+      : (WORLD_WEATHERS_KIND.includes(world?.blueprint?.weather) ? world.blueprint.weather : fallback.weather);
+    return { timeOfDay, weather, preset: composeWeatherPreset(timeOfDay, weather) };
+  }
+  const timeOfDay = WORLD_TIMES.includes(world?.blueprint?.timeOfDay) ? world.blueprint.timeOfDay : fallback.timeOfDay;
+  const weather = WORLD_WEATHERS_KIND.includes(world?.blueprint?.weather) ? world.blueprint.weather : fallback.weather;
+  return { timeOfDay, weather, preset: composeWeatherPreset(timeOfDay, weather) };
+}
+
+export function composeLightingParameters(themeId, requested) {
+  const theme = TOWN_THEMES[themeId] ?? TOWN_THEMES.ny_neon_dusk;
+  const { timeOfDay, weather, preset } = resolveTimeAndWeather({ blueprint: { theme: themeId } }, requested);
+  const base = STUDIO_TIME_BASE[timeOfDay];
+  const mod = STUDIO_WEATHER_MODS[weather];
+  const weatherTint = new Color(mod.skyTint);
+  if (timeOfDay === 'night') weatherTint.multiplyScalar(0.42);
+  else if (timeOfDay === 'dusk') weatherTint.multiplyScalar(0.76);
+
+  const zenith = new Color(base.zenith).lerp(weatherTint, mod.skyMix * 0.72);
+  const horizon = new Color(base.horizon)
+    .lerp(new Color(theme.skyTint), (1 - base.daylight) * 0.14)
+    .lerp(weatherTint, mod.skyMix);
+  const ground = new Color(base.ground).lerp(weatherTint, mod.skyMix * 0.5);
+  const light = new Color(base.light).lerp(new Color(0xdbe7f6), mod.skyMix * 0.35);
+  const fill = new Color(base.fill).lerp(weatherTint, mod.skyMix * 0.38);
+
+  return {
+    preset,
+    timeOfDay,
+    weather,
+    zenith: zenith.getHex(),
+    horizon: horizon.getHex(),
+    ground: ground.getHex(),
+    light: light.getHex(),
+    fill: fill.getHex(),
+    direction: base.direction,
+    direct: Number((base.direct * mod.directScale).toFixed(3)),
+    ambient: Number((base.ambient * mod.ambientScale).toFixed(3)),
+    environment: base.environment,
+    exposure: base.exposure + (weather === 'snow' ? 0.05 : 0),
+    daylight: base.daylight,
+    wetness: mod.wetness,
+    snowCover: mod.snowCover,
+    cloud: mod.cloud,
+    haze: Number((base.haze + mod.hazeAdd).toFixed(5)),
+    lamps: base.lamps,
+    sunPower: Number((base.sunPower * mod.sunPowerScale).toFixed(3)),
+    precipitation: mod.precipitation,
+    particles: mod.particles,
+  };
+}
 
 const skyVertex = /* glsl */ `
   varying vec3 direction;
@@ -229,7 +386,7 @@ export function createStudioLighting(renderer, scene) {
   sun.shadow.radius = 2;
   scene.add(hemi, sun, sun.target);
   scene.fog = new FogExp2();
-  const weather = createWeatherField(scene);
+  const weatherField = createWeatherField(scene);
   const pmrem = new PMREMGenerator(renderer);
   const pool = Array.from({ length: 6 }, () => {
     const light = new PointLight(0xffffff, 0, 14, 2);
@@ -247,46 +404,50 @@ export function createStudioLighting(renderer, scene) {
   let generatedLamps = false;
   let activeLights = 0;
   let elapsed = 0;
-  let presetId = 'day_clear';
-  let preset = STUDIO_WEATHER_PRESETS[presetId];
+  let currentParams = composeLightingParameters('ny_neon_dusk', { timeOfDay: 'day', weather: 'clear' });
 
-  function set(world, requested = world.blueprint.weatherPreset) {
-    const theme = TOWN_THEMES[world.blueprint.theme];
-    presetId = LEGACY_WEATHER[requested] ?? requested;
-    if (!Object.hasOwn(STUDIO_WEATHER_PRESETS, presetId)) presetId = theme.weatherPreset;
-    preset = STUDIO_WEATHER_PRESETS[presetId];
-    const moon = requested === 'full_moon';
-    const cloudy = requested === 'overcast_day';
-    const daylight = cloudy ? 0.58 : preset.daylight;
-    const wetness = moon ? 0.19 : preset.wetness;
-    lampIntensity = moon ? 32 : preset.lamps;
+  function set(world, requested) {
+    const themeId = world.blueprint.theme;
+    const theme = TOWN_THEMES[themeId] ?? TOWN_THEMES.ny_neon_dusk;
+    const resolved = resolveTimeAndWeather(world, requested);
+    currentParams = composeLightingParameters(themeId, resolved);
+    const {
+      preset, timeOfDay, weather, zenith, horizon, ground, light, fill,
+      direction, direct, ambient, environment: envIntensity, exposure,
+      daylight, wetness, snowCover, cloud, haze, lamps: baseLamps, sunPower,
+      precipitation, particles,
+    } = currentParams;
+
+    lampIntensity = baseLamps;
     const uniforms = sky.material.uniforms;
-    uniforms.zenith.value.set(preset.zenith);
-    uniforms.horizon.value.set(preset.horizon);
-    uniforms.ground.value.set(preset.ground);
-    uniforms.horizon.value.lerp(new Color(theme.skyTint), (1 - daylight) * 0.15);
-    uniforms.sunColor.value.set(preset.light);
-    uniforms.sunDir.value.set(...preset.direction).normalize();
-    uniforms.sunPower.value = cloudy ? 0.14 : (0.25 + daylight * 0.45);
-    uniforms.cloudCover.value = cloudy ? 0.85 : preset.cloud;
-    renderer.toneMappingExposure = preset.exposure;
+    uniforms.zenith.value.set(zenith);
+    uniforms.horizon.value.set(horizon);
+    uniforms.ground.value.set(ground);
+    uniforms.sunColor.value.set(light);
+    uniforms.sunDir.value.set(...direction).normalize();
+    uniforms.sunPower.value = sunPower;
+    uniforms.cloudCover.value = cloud;
+
+    renderer.toneMappingExposure = exposure;
     scene.fog.color.copy(uniforms.horizon.value);
-    scene.fog.density = preset.haze;
-    hemi.color.set(preset.fill);
+    scene.fog.density = haze;
+    hemi.color.set(fill);
     hemi.groundColor.set(theme.shadowTint).lerp(uniforms.ground.value, 0.61);
-    hemi.intensity = cloudy ? 1.02 : preset.ambient;
-    sun.color.set(preset.light);
-    sun.intensity = cloudy ? 0.7 : preset.direct;
-    scene.environmentIntensity = preset.environment;
-    const key = `${world.blueprint.theme}/${requested}`;
+    hemi.intensity = ambient;
+    sun.color.set(light);
+    sun.intensity = direct;
+    scene.environmentIntensity = envIntensity;
+
+    const key = `${themeId}/${timeOfDay}/${weather}`;
     if (key !== environmentKey) {
-      const next = createEnvironment(pmrem, uniforms, theme.signColors, { ...preset, lamps: lampIntensity });
+      const next = createEnvironment(pmrem, uniforms, theme.signColors, { direct, lamps: lampIntensity });
       next.texture.name = 'Studio procedural sky PMREM';
       scene.environment = next.texture;
       environment?.dispose();
       environment = next;
       environmentKey = key;
     }
+
     const bounds = world.walkBounds;
     const span = Math.max(bounds.maxX - bounds.minX, bounds.maxZ - bounds.minZ);
     const extent = span * 0.79 + 10;
@@ -300,29 +461,39 @@ export function createStudioLighting(renderer, scene) {
     });
     sun.shadow.camera.updateProjectionMatrix();
     sun.shadow.needsUpdate = true;
-    world.setSurfaceWeather?.({ wetness, daylight });
+
+    world.setSurfaceWeather?.({ wetness, daylight, snowCover });
     if (world.blueprint.baseLayout === 'mercer_flagship') {
+      const snowColor = new Color(0xebf2fa);
       world.root.traverse(object => {
-        if (object.material?.name === 'mat_road_asphalt') {
-          object.material.roughness = MathUtils.lerp(0.92, 0.28, wetness);
-          object.material.metalness = wetness * 0.29;
+        const mat = object.material;
+        if (!mat) return;
+        if (mat.name === 'mat_road_asphalt') {
+          mat.roughness = MathUtils.lerp(0.92, 0.28, wetness * (1 - snowCover * 0.6));
+          mat.metalness = wetness * (1 - snowCover * 0.7) * 0.29;
+        }
+        if (mat.color && /asphalt|sidewalk|curb|roof/i.test(mat.name || '')) {
+          if (mat.userData.baseColorHex === undefined) mat.userData.baseColorHex = mat.color.getHex();
+          mat.color.setHex(mat.userData.baseColorHex).lerp(snowColor, snowCover * 0.52);
         }
       });
     }
-    lamps = lampIntensity === 0 ? [] :
-      world.blueprint.baseLayout === 'mercer_flagship' ? MERCER_LAMPS : world.lampSpecs ?? [];
+
+    lamps = lampIntensity === 0
+      ? []
+      : world.blueprint.baseLayout === 'mercer_flagship' ? MERCER_LAMPS : world.lampSpecs ?? [];
     generatedLamps = world.blueprint.baseLayout !== 'mercer_flagship';
     activeLights = 0;
     halos.points.visible = false;
-    for (const light of pool) light.intensity = 0;
+    for (const pointLight of pool) pointLight.intensity = 0;
     elapsed = 1;
-    weather.set(moon ? 'none' : preset.precipitation, moon ? 0 : preset.particles,
-      world.dryShelters, renderer.getPixelRatio());
+    weatherField.set(precipitation, particles, world.dryShelters, renderer.getPixelRatio());
+    return preset;
   }
 
   function step(dt, camera) {
     sky.position.copy(camera.position);
-    weather.step(dt, camera);
+    weatherField.step(dt, camera);
     if (!lamps.length) return;
     elapsed += dt;
     if (elapsed < 0.22 && lastCameraPosition.distanceToSquared(camera.position) < 1.5) return;
@@ -360,21 +531,37 @@ export function createStudioLighting(renderer, scene) {
   return {
     set,
     step,
-    getState: () => ({
-      preset: presetId,
-      shadowEnabled: renderer.shadowMap.enabled,
-      shadowMapEnabled: renderer.shadowMap.enabled,
-      sunCastsShadow: sun.castShadow,
-      shadowMapType: renderer.shadowMap.type,
-      toneMapping: renderer.toneMapping,
-      exposure: renderer.toneMappingExposure,
-      environment: scene.environment?.name ?? null,
-      pointLights: activeLights,
-      pointLightCapacity: pool.length,
-      weather: weather.getState(),
-    }),
+    getState: () => {
+      const precip = weatherField.getState();
+      return {
+        preset: currentParams.preset,
+        timeOfDay: currentParams.timeOfDay,
+        weather: currentParams.weather,
+        wetness: currentParams.wetness,
+        daylight: currentParams.daylight,
+        snowCover: currentParams.snowCover,
+        cloudCover: currentParams.cloud,
+        fogDensity: scene.fog.density,
+        lampIntensity,
+        sunIntensity: sun.intensity,
+        hemiIntensity: hemi.intensity,
+        zenithColor: sky.material.uniforms.zenith.value.getHex(),
+        horizonColor: sky.material.uniforms.horizon.value.getHex(),
+        shadowEnabled: renderer.shadowMap.enabled,
+        shadowMapEnabled: renderer.shadowMap.enabled,
+        sunCastsShadow: sun.castShadow,
+        shadowMapType: renderer.shadowMap.type,
+        toneMapping: renderer.toneMapping,
+        exposure: renderer.toneMappingExposure,
+        environment: scene.environment?.name ?? null,
+        pointLights: activeLights,
+        pointLightCapacity: pool.length,
+        precipitation: precip,
+        weatherField: precip,
+      };
+    },
     dispose() {
-      weather.dispose();
+      weatherField.dispose();
       scene.remove(sky, hemi, sun, sun.target, halos.points, ...pool);
       sky.geometry.dispose();
       sky.material.dispose();

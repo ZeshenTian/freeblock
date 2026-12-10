@@ -15,8 +15,23 @@ const HALF_PI = Math.PI / 2;
 const CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
 const SEMANTICS = ['convenience_store', 'bank_lobby', 'afterglow_bar'];
 const SHOP_DIMENSIONS = [[8, 7, 3.4], [11, 9.5, 5.2], [8.5, 9, 3.5]];
-const LANDMARKS = { ny_neon_dusk: 'overpass', tokyo_shibuya_rain: 'scramble_jumbo',
-  sunlit_coastal: 'coastal_pier', neon_chinatown: 'chinatown_arch' };
+const PROCEDURAL_SHOP_STYLES = [
+  { fascia: 0xffb36b, booth: 0xa05c59, band: 0xd98a4e, pendant: 0xffdc9b, counter: 0x8b6248 },
+  { fascia: 0x7fd4ff, booth: 0x486a82, band: 0x5aaad4, pendant: 0xd9f2ff, counter: 0x4a5b6d },
+  { fascia: 0xff78b4, booth: 0x7a4264, band: 0xd45b92, pendant: 0xffc8e4, counter: 0x5c3c50 },
+  { fascia: 0xff9f45, booth: 0x9c4e36, band: 0xe07b38, pendant: 0xffd99b, counter: 0x7d4e38 },
+  { fascia: 0xff5959, booth: 0x8d2b35, band: 0xde4545, pendant: 0xffc288, counter: 0x6b2d2d },
+  { fascia: 0x38e8ff, booth: 0x38458a, band: 0x2ec4e8, pendant: 0xa6eeff, counter: 0x2e3b68 },
+  { fascia: 0xffe45e, booth: 0x476b55, band: 0xd4b644, pendant: 0xffeaa6, counter: 0x4e5e48 },
+  { fascia: 0x5ef0b4, booth: 0x356c78, band: 0x3ec896, pendant: 0xd6fff0, counter: 0x365b63 },
+  { fascia: 0xc97bff, booth: 0x643c78, band: 0xa85ce0, pendant: 0xf0d2ff, counter: 0x503563 },
+];
+const LANDMARKS = {
+  ny_neon_dusk: 'overpass',
+  tokyo_shibuya_rain: 'scramble_jumbo',
+  sunlit_coastal: 'coastal_pier',
+  neon_chinatown: 'chinatown_arch',
+};
 const cellId = (x, z) => `${x},${z}`;
 const worldCoordinate = (index, size) => (index - (size - 1) / 2) * TILE;
 
@@ -151,47 +166,70 @@ function oceanMaterial(normalMap) {
 
 function createBatches(root, theme, textures) {
   const geometries = {
-    box: new BoxGeometry(1, 1, 1), plane: new PlaneGeometry(1, 1), sphere: new SphereGeometry(0.5, 9, 7),
-    cylinder: new CylinderGeometry(0.5, 0.5, 1, 10), cone: new ConeGeometry(0.5, 1, 12),
+    box: new BoxGeometry(1, 1, 1), plane: new PlaneGeometry(1, 1), sphere: new SphereGeometry(0.5, 12, 9),
+    cylinder: new CylinderGeometry(0.5, 0.5, 1, 18), cone: new ConeGeometry(0.5, 1, 14),
     cabin: new CylinderGeometry(0.46, Math.SQRT1_2, 1, 4, 1, false, Math.PI / 4),
     hipRoof: new ConeGeometry(0.707107, 1, 4, 1, false, Math.PI / 4),
     frond: palmFrond(),
   };
   const isCoastal = theme.windowStyle === 'shutters';
+  const isCurtain = theme.windowStyle === 'curtain';
   const standard = options => new MeshStandardMaterial({ roughness: 0.87, ...options });
   const basic = options => new MeshBasicMaterial(options);
+  const knifeCount = Math.max(textures.knifeSigns?.length ?? 0, 6);
+  const knifeMaterials = Object.fromEntries(Array.from({ length: knifeCount }, (_, index) => {
+    const tex = textures.knifeSigns?.[index] ?? textures.knifeSign ?? null;
+    const fallback = theme.neon[index % theme.neon.length];
+    return [`knife${index}`, basic({ color: tex ? 0xffffff : fallback, map: tex, side: DoubleSide })];
+  }));
   const materials = {
     asphalt: tileMaterial(new MeshPhysicalMaterial({ color: theme.road, roughness: theme.roadRoughness?.dry ?? 0.91,
       map: textures.asphalt, roughnessMap: textures.asphaltRoughness, bumpMap: textures.asphaltRoughness,
       bumpScale: 0.018, clearcoatRoughnessMap: textures.wetAsphaltRoughness }), 7, 7),
     pavement: tileMaterial(standard({ color: theme.sidewalk, map: textures.concrete, roughnessMap: textures.concreteRoughness }), 5.4, 5.4),
-    facade: tileMaterial(standard({ map: textures.facade, roughnessMap: textures.facadeRoughness }), 4.2, 4.8),
-    trim: standard({ color: theme.trim }),
+    facade: tileMaterial(standard({
+      map: textures.facade,
+      roughnessMap: textures.facadeRoughness,
+      roughness: isCurtain ? 0.52 : 0.87,
+      metalness: isCurtain ? 0.36 : 0.04,
+      envMapIntensity: isCurtain ? 1.48 : 1.0,
+    }), isCurtain ? 5.2 : 4.2, isCurtain ? 5.6 : 4.8),
+    roof: tileMaterial(standard({ color: 0xffffff, map: textures.concrete, roughnessMap: textures.concreteRoughness }), 5.4, 5.4),
+    cornice: standard({ color: theme.cornice ?? theme.trim, roughness: 0.78 }),
+    trim: standard({ color: theme.trim, metalness: isCurtain ? 0.42 : 0.12, roughness: isCurtain ? 0.44 : 0.82 }),
     shutter: standard({ map: textures.shutters, roughnessMap: textures.shutterRoughness }),
     concrete: tileMaterial(standard({ map: textures.concrete, roughnessMap: textures.concreteRoughness }), 5.4, 5.4),
-    fixture: standard({ color: theme.furniture }),
-    wood: standard({ color: 0xa17856 }),
+    fixture: standard({ color: theme.furniture, metalness: isCurtain ? 0.35 : 0.28, roughness: isCurtain ? 0.38 : 0.62 }),
+    wood: standard({ color: 0x9b6e4c }),
     deck: standard({ color: 0xb79a79, map: textures.deck, roughnessMap: textures.concreteRoughness }),
     shrub: standard({ color: theme.foliage }),
     leaf: standard({ color: 0xffffff, side: DoubleSide, roughness: 0.91 }),
-    paint: standard({ color: 0xffffff, metalness: 0.48, roughness: 0.28 }),
-    red: standard({ color: 0x963c43, roughness: 0.7 }),
-    crossing: standard({ color: 0xe2dbd2, map: textures.crossing }),
-    centerline: standard({ color: isCoastal ? 0xdfb96a : 0xc6a078 }),
+    paint: standard({ color: 0xffffff, metalness: 0.48, roughness: 0.26 }),
+    red: standard({ color: 0xc2353d, roughness: 0.58 }),
+    crossing: standard({ color: isCurtain ? 0xf6f9fe : 0xe2dbd2, map: textures.crossing, roughness: 0.72 }),
+    centerline: standard({ color: theme.centerline ?? (isCoastal ? 0xdfb96a : 0xc6a078), roughness: 0.65 }),
     distantGround: standard({ color: 0xffffff, roughness: 0.97 }),
-    skyline: tileMaterial(standard({ map: textures.skyline, emissiveMap: textures.skylineLit, emissive: textures.skylineLit ? 0xf2dacc : 0x000000,
-      emissiveIntensity: 0.48, roughness: 0.84 }), 11, 14.2),
+    skyline: tileMaterial(standard({
+      map: textures.skyline,
+      emissiveMap: textures.skylineLit,
+      emissive: textures.skylineLit ? (isCurtain ? 0xc2ecff : 0xf2dacc) : 0x000000,
+      emissiveIntensity: 0.48,
+      roughness: isCurtain ? 0.48 : 0.84,
+      metalness: isCurtain ? 0.3 : 0.05,
+    }), 11, 14.2),
     contact: basic({ color: 0x352e37, map: textures.contact, transparent: true, opacity: textures.contact ? 0.51 : 0, depthWrite: false }),
-    lampPool: basic({ color: theme.neon[1], map: textures.lampPool, transparent: true, opacity: textures.lampPool && !isCoastal ? 0.21 : 0, depthWrite: false }),
+    lampPool: basic({ color: theme.lanterns?.[0] ?? theme.neon[1], map: textures.lampPool, transparent: true, opacity: textures.lampPool && !isCoastal ? 0.21 : 0, depthWrite: false }),
     glow: basic({ color: 0xffffff }),
     signal: basic({ color: 0xffffff }),
-    unlit_glass: basic({ color: isCoastal ? 0x608797 : 0x455570 }),
-    glass: standard({ color: 0x8ac0d9, transparent: true, opacity: 0.23, roughness: 0.19, metalness: 0.2, depthWrite: false }),
+    unlit_glass: basic({ color: isCoastal ? 0x608797 : isCurtain ? 0x5d88b3 : 0x455570 }),
+    glass: standard({ color: isCurtain ? 0x9bd4f0 : 0x8ac0d9, transparent: true, opacity: isCurtain ? 0.34 : 0.23, roughness: 0.14, metalness: 0.28, depthWrite: false }),
     water: standard({ color: 0x238f9e, roughness: 0.33, metalness: 0.24, roughnessMap: textures.wetAsphaltRoughness }),
     ocean: oceanMaterial(textures.oceanNormal),
     foam: basic({ color: 0xd4f4ee, map: textures.foam, opacity: 0.74, transparent: true, depthWrite: false }),
-    screen: basic({ color: textures.landmarkScreen ? 0xffffff : 0x86e8da, map: textures.landmarkScreen }),
+    screen: basic({ color: textures.landmarkScreen ? 0xffffff : 0x38e8ff, map: textures.landmarkScreen }),
+    shibuyaCrown: basic({ color: textures.shibuyaCrown ? 0xffffff : 0xff4ab3, map: textures.shibuyaCrown }),
     knife: basic({ color: textures.knifeSign ? 0xffffff : theme.neon[0], map: textures.knifeSign, side: DoubleSide }),
+    ...knifeMaterials,
     arch: basic({ color: textures.arch ? 0xffffff : 0xf8bf64, map: textures.arch }),
     lantern: basic({ color: textures.lantern ? 0xffffff : 0xff5353, map: textures.lantern }),
     ...Object.fromEntries(theme.windows.map((shade, index) => [`window${index}`, createWindowMaterial(textures.roomAtlas, shade, theme.sky, isCoastal)])),
@@ -226,19 +264,25 @@ function createBatches(root, theme, textures) {
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       mesh.computeBoundingSphere();
-      mesh.receiveShadow = ['asphalt', 'pavement', 'facade', 'concrete', 'deck', 'water', 'ocean'].includes(material);
-      mesh.castShadow = ['facade', 'shrub', 'leaf', 'deck', 'paint'].includes(material);
+      mesh.receiveShadow = ['asphalt', 'pavement', 'facade', 'roof', 'cornice', 'concrete', 'deck', 'water', 'ocean'].includes(material);
+      mesh.castShadow = ['facade', 'roof', 'cornice', 'shrub', 'leaf', 'deck', 'paint'].includes(material);
       parent.add(mesh);
       group.mesh = mesh;
     }
     const instanceCount = [...groups.values()].reduce((sum, entry) => sum + entry.instances.length, 0);
     return { drawCalls: groups.size, instanceCount };
   }
-  return { add, flush, geometries, materials, dispose() {
-    for (const item of Object.values(geometries)) item.dispose();
-    for (const item of Object.values(materials)) item.dispose();
-    textures.dispose();
-  } };
+  return {
+    add,
+    flush,
+    geometries,
+    materials,
+    dispose() {
+      for (const item of Object.values(geometries)) item.dispose();
+      for (const item of Object.values(materials)) item.dispose();
+      textures.dispose();
+    },
+  };
 }
 
 function landmarkBatch(root, id, batch) {
@@ -260,9 +304,32 @@ function beam(add, material, a, b, width, tint) {
 }
 
 function streetLight(add, theme, x, z, yaw = 0, explicitY = 0) {
+  const aim = (distance, y) => [x + Math.sin(yaw) * distance, explicitY + y, z + Math.cos(yaw) * distance];
+  if (theme.lamp === 'gooseneck') {
+    // Classic NYC cast-iron post + arched gooseneck arm + warm-gold globe lantern
+    const height = 5.05;
+    add('cylinder', 'fixture', ...aim(0, 0.24), 0.44, 0.48, 0.44);
+    add('cylinder', 'fixture', ...aim(0, height / 2), 0.16, height, 0.16);
+    beam(add, 'fixture', aim(0, height - 0.35), aim(0.58, height + 0.32), 0.1);
+    beam(add, 'fixture', aim(0.58, height + 0.32), aim(1.06, height - 0.02), 0.09);
+    add('cone', 'fixture', ...aim(1.06, height - 0.06), 0.48, 0.22, 0.48);
+    add('sphere', 'glow', ...aim(1.06, height - 0.34), 0.48, 0.48, 0.48, yaw, 0xffca78);
+    add('plane', 'lampPool', ...aim(0.88, 0.014), 4.5, 5.2, 1, yaw, undefined, -HALF_PI);
+    return;
+  }
+  if (theme.lamp === 'straight') {
+    // Modern Tokyo sleek silver single-arm cantilever LED street pole
+    const height = 6.1;
+    add('cylinder', 'fixture', ...aim(0, 0.16), 0.3, 0.32, 0.3);
+    add('cylinder', 'fixture', ...aim(0, height / 2), 0.13, height, 0.13);
+    beam(add, 'fixture', aim(0, height - 0.18), aim(1.28, height + 0.14), 0.095);
+    add('box', 'trim', ...aim(1.12, height + 0.06), 0.24, 0.09, 0.88, yaw);
+    add('box', 'glow', ...aim(1.12, height - 0.01), 0.19, 0.045, 0.82, yaw, 0xdcf4ff);
+    add('plane', 'lampPool', ...aim(0.95, 0.014), 4.4, 5.4, 1, yaw, undefined, -HALF_PI);
+    return;
+  }
   const lantern = theme.lamp === 'lantern';
   const height = lantern ? 4.1 : 5.8;
-  const aim = (distance, y) => [x + Math.sin(yaw) * distance, explicitY + y, z + Math.cos(yaw) * distance];
   add('cylinder', 'fixture', ...aim(0, height / 2), 0.15, height, 0.15);
   add('cylinder', 'fixture', ...aim(0, 0.19), 0.36, 0.38, 0.36);
   add('box', 'fixture', ...aim(0.52, height - 0.1), 0.11, 0.11, 1.1, yaw);
@@ -286,8 +353,10 @@ function registerBench(output, add, x, z, yaw, y = 0, id = `bench-${output.inter
 
 function registerShop(output, slot) {
   const type = { bank_lobby: 'bank_alarm', afterglow_bar: 'bar_music', convenience_store: 'shop_bell' }[slot.semantic] ?? 'shop_bell';
-  output.interactables.push({ id: slot.id, slotId: slot.id, type, position: slot.entryPoint, point: slot.entryPoint,
-    yaw: slot.yaw, sign: position(slot.x, slot.y + slot.height + 0.32, slot.z) });
+  output.interactables.push({
+    id: slot.id, slotId: slot.id, type, position: slot.entryPoint, point: slot.entryPoint,
+    yaw: slot.yaw, sign: position(slot.x, slot.y + slot.height + 0.32, slot.z),
+  });
 }
 
 function tree(add, x, z, theme, random, y = 0) {
@@ -328,6 +397,22 @@ function hydrant(add, x, z, y = 0) {
   add('box', 'red', x, y + 0.43, z, 0.51, 0.15, 0.15);
 }
 
+function vendingBank(add, output, x, y, z, rotation, count, idPrefix) {
+  const cabinets = [0xe03546, 0x2478e6, 0xeef3f9];
+  const glows = [0xfff2d6, 0x9cf0ff, 0xffd2ec];
+  const cos = Math.cos(rotation);
+  const sin = Math.sin(rotation);
+  for (let idx = 0; idx < count; idx += 1) {
+    const shift = (idx - (count - 1) / 2) * 1.16;
+    const vx = x + cos * shift;
+    const vz = z - sin * shift;
+    add('box', 'paint', vx, y + 1.06, vz, 1.08, 2.12, 0.78, rotation, cabinets[idx % cabinets.length]);
+    add('box', 'glow', vx + sin * 0.4, y + 1.38, vz + cos * 0.4, 0.86, 1.02, 0.03, rotation, glows[idx % glows.length]);
+    add('box', 'trim', vx + sin * 0.4, y + 0.52, vz + cos * 0.4, 0.72, 0.26, 0.04, rotation);
+    output.buildingColliders.push(box(vx, y + 1.06, vz, 1.08, 2.12, 1.08, { propId: `${idPrefix}-${idx}` }));
+  }
+}
+
 function roadTile(tile, graphNode, output, batches, theme, nodes, landmarkRoad) {
   const { groundSurfaces, signalMeshes } = output;
   const { add } = batches;
@@ -336,6 +421,8 @@ function roadTile(tile, graphNode, output, batches, theme, nodes, landmarkRoad) 
   const center = width / 2;
   const armLength = TILE / 2 - center;
   const roadCenter = Math.abs(ROAD_Y) + 0.35;
+  const isNy = theme.doubleYellowCenterline;
+  const isShibuya = theme.windowStyle === 'curtain';
   const street = (material, dx, dz, w, d, y, depth) => {
     add('box', material, x + dx, y - depth / 2, z + dz, w, depth, d);
     groundSurfaces.push(box(x + dx, y - depth / 2, z + dz, w, depth, d, { tileId: tile.id, surface: material === 'asphalt' ? 'road' : 'sidewalk' }));
@@ -368,18 +455,41 @@ function roadTile(tile, graphNode, output, batches, theme, nodes, landmarkRoad) 
   for (const direction of directions) {
     const [dx, dz] = GRID_DIRECTIONS[direction];
     if (crossing) {
-      for (let index = -4; index <= 4; index += 1) {
-        add('box', 'crossing', x + dx * 5.55 + dz * index * 0.87, ROAD_Y + 0.006, z + dz * 5.55 + dx * index * 0.87,
-          dx ? 1.78 : 0.46, 0.012, dz ? 1.78 : 0.46);
+      const stripeCount = isShibuya ? 5 : 4;
+      const spacing = isShibuya ? 0.76 : 0.87;
+      for (let index = -stripeCount; index <= stripeCount; index += 1) {
+        add('box', 'crossing', x + dx * 5.55 + dz * index * spacing, ROAD_Y + 0.006, z + dz * 5.55 + dx * index * spacing,
+          dx ? (isShibuya ? 2.25 : 1.78) : 0.46, 0.012, dz ? (isShibuya ? 2.25 : 1.78) : 0.46);
       }
       add('box', 'crossing', x + dx * 7.45 + dz * 1.92, ROAD_Y + 0.008, z + dz * 7.45 - dx * 1.92,
-        dx ? 0.15 : 3.72, 0.014, dz ? 0.15 : 3.72);
+        dx ? 0.16 : 3.72, 0.014, dz ? 0.16 : 3.72);
       continue;
     }
-    for (const distance of [3, 6.55]) {
-      add('box', 'centerline', x + dx * distance, ROAD_Y + 0.005, z + dz * distance,
-        dx ? 1.8 : 0.115, 0.01, dz ? 1.8 : 0.115);
+    if (isNy) {
+      // American continuous double solid yellow centerline
+      for (const lineSide of [-0.14, 0.14]) {
+        const span = TILE / 2;
+        add('box', 'centerline', x + dx * (span / 2) + dz * lineSide, ROAD_Y + 0.006, z + dz * (span / 2) - dx * lineSide,
+          dx ? span : 0.095, 0.012, dz ? span : 0.095);
+      }
+    } else {
+      for (const distance of [2.6, 6.2]) {
+        add('box', 'centerline', x + dx * distance, ROAD_Y + 0.005, z + dz * distance,
+          dx ? (isShibuya ? 2.1 : 1.8) : 0.125, 0.01, dz ? (isShibuya ? 2.1 : 1.8) : 0.125);
+      }
+      if (isShibuya) {
+        // Clean Japanese white roadside edge stripes
+        for (const side of [-1, 1]) {
+          const edgeOffset = side * (curb - 0.35);
+          add('box', 'centerline', x + dx * 4.0 + dz * edgeOffset, ROAD_Y + 0.005, z + dz * 4.0 - dx * edgeOffset,
+            dx ? 7.6 : 0.09, 0.01, dz ? 7.6 : 0.09);
+        }
+      }
     }
+  }
+  if (isNy && !crossing && tile.gridZ % 2 === 1) {
+    // Classic NYC cast-iron manhole cover on asphalt
+    add('cylinder', 'fixture', x + 1.1, ROAD_Y + 0.009, z - 0.8, 0.86, 0.018, 0.86);
   }
   if (signaled) for (const direction of directions) {
     const [dx, dz] = GRID_DIRECTIONS[direction];
@@ -393,15 +503,29 @@ function roadTile(tile, graphNode, output, batches, theme, nodes, landmarkRoad) 
     add('box', 'trim', sx, 3.35, sz, 0.29, 0.65, 0.19, yaw);
   }
   if (signaled || tile.gridZ % 2 === 0) {
+    const lampColor = theme.lanterns?.[0] ?? theme.neon[1];
     streetLight(add, theme, x - 6.55, z - 6.6, HALF_PI);
     streetLight(add, theme, x + 6.55, z + 6.6, -HALF_PI);
-    output.lampSpecs.push({ position: position(x - 5.52, 5.3, z - 6.6), color: theme.neon[1] },
-      { position: position(x + 5.52, 5.3, z + 6.6), color: theme.neon[1] });
-    hydrant(add, x + 6.8, z - 6.55);
+    output.lampSpecs.push(
+      { position: position(x - 5.52, 5.3, z - 6.6), color: lampColor },
+      { position: position(x + 5.52, 5.3, z + 6.6), color: lampColor },
+    );
+    if (!isShibuya) hydrant(add, x + 6.8, z - 6.55);
   }
-  if (crossing) for (const [sx, sz] of CORNERS) {
-    add('cylinder', 'fixture', x + sx * (curb + 0.31), 0.38, z + sz * (curb + 0.6), 0.16, 0.76, 0.16);
-    add('cylinder', 'glow', x + sx * (curb + 0.31), 0.69, z + sz * (curb + 0.6), 0.174, 0.066, 0.174, 0, 0xeace90);
+  if (crossing) {
+    if (isShibuya && graphNode !== landmarkRoad) {
+      // Secondary Shibuya intersections also get white corner pedestrian guardrails
+      for (const [sx, sz] of CORNERS) {
+        add('box', 'fixture', x + sx * (curb + 0.55), 0.78, z + sz * (curb + 1.25), 0.08, 0.06, 1.35);
+        add('box', 'fixture', x + sx * (curb + 1.25), 0.78, z + sz * (curb + 0.55), 1.35, 0.06, 0.08);
+        add('cylinder', 'fixture', x + sx * (curb + 0.55), 0.42, z + sz * (curb + 0.55), 0.09, 0.84, 0.09);
+      }
+    } else if (!isShibuya) {
+      for (const [sx, sz] of CORNERS) {
+        add('cylinder', 'fixture', x + sx * (curb + 0.31), 0.38, z + sz * (curb + 0.6), 0.16, 0.76, 0.16);
+        add('cylinder', 'glow', x + sx * (curb + 0.31), 0.69, z + sz * (curb + 0.6), 0.174, 0.066, 0.174, 0, 0xeace90);
+      }
+    }
   }
 }
 
@@ -444,10 +568,12 @@ function plaza(members, output, { add }, theme, random) {
   const rectangular = (maxX - minX) * (maxZ - minZ) === members.length * TILE ** 2;
   const { x, z } = rectangular ? position((minX + maxX) / 2, 0, (minZ + maxZ) / 2) : members[0];
   const id = `park-${members[0].id}`;
-  output.plazaClusters.push({ id, cells: members.map(({ gridX, gridZ }) => ({ gridX, gridZ })),
-    bounds: { minX, maxX, minZ, maxZ }, position: position(x, 0, z) });
+  output.plazaClusters.push({
+    id, cells: members.map(({ gridX, gridZ }) => ({ gridX, gridZ })),
+    bounds: { minX, maxX, minZ, maxZ }, position: position(x, 0, z),
+  });
   const paving = (px, pz, w, d) =>
-    add('box', 'concrete', px, 0.004, pz, w, 0.01, d, 0, 0xc4b5a5);
+    add('box', 'concrete', px, 0.004, pz, w, 0.01, d, 0, theme.windowStyle === 'curtain' ? 0xb8c6d8 : 0xc4b5a5);
   if (rectangular) paving(x, z, maxX - minX - 0.6, maxZ - minZ - 0.6);
   else for (const tile of members) paving(tile.x, tile.z, TILE - 0.12, TILE - 0.12);
   const fountain = members.length > 1 ? 4.3 : 3.25;
@@ -461,7 +587,7 @@ function plaza(members, output, { add }, theme, random) {
   for (const [dx, dz] of GRID_DIRECTIONS) beam(add, 'water', [x, 1.46, z], [x + dx * 0.58, 1.09, z + dz * 0.58], 0.045);
   output.buildingColliders.push(box(x, 0.25, z, fountain, 0.5, fountain, { plazaId: id }));
   for (const tile of members) {
-    add('box', 'concrete', tile.x, 0.015, tile.z, 2.1, 0.02, TILE, 0, 0xe1c8a8);
+    add('box', 'concrete', tile.x, 0.015, tile.z, 2.1, 0.02, TILE, 0, theme.windowStyle === 'curtain' ? 0xd2dce8 : 0xe1c8a8);
     for (const [sx, sz] of CORNERS) {
       const px = tile.x + sx * 4.95;
       const pz = tile.z + sz * 4.95;
@@ -485,9 +611,11 @@ function plaza(members, output, { add }, theme, random) {
   }
 }
 
-function drawFallbackRoom(slot, output, batches, theme, signIndex) {
+function drawFallbackRoom(slot, output, batches, theme, slotOrdinal) {
   const { position: origin, width, depth, height, yaw, entryWidth, entryHeight } = slot;
   const { geometries, materials } = batches;
+  const style = PROCEDURAL_SHOP_STYLES[slotOrdinal % PROCEDURAL_SHOP_STYLES.length];
+  slot.proceduralStyle = style;
   const group = new Group();
   group.name = `Room fallback · ${slot.id}`;
   group.position.set(origin.x, origin.y, origin.z);
@@ -503,13 +631,16 @@ function drawFallbackRoom(slot, output, batches, theme, signIndex) {
     const swap = Math.abs(Math.sin(yaw)) > 0.5;
     output.buildingColliders.push(box(wx, y + origin.y, wz, swap ? d : w, h, swap ? w : d, { slotId: slot.id }));
   };
-  const exterior = theme.masonry[signIndex % theme.masonry.length];
+  const exterior = theme.masonry[slotOrdinal % theme.masonry.length];
   props('concrete', 0, -0.046, -depth / 2, width, 0.092, depth, false, theme.sidewalk);
   props('trim', 0, height + 0.035, -depth / 2, width, 0.15, depth);
   props('facade', 0, height / 2, -depth + 0.08, width, height, 0.19, true, exterior);
+  // Distinct interior accent color band along the back & side walls per slot ordinal
+  props('facade', 0, 2.25, -depth + 0.21, width - 0.42, 0.34, 0.05, false, style.band);
   const side = (width - entryWidth) / 2;
   for (const direction of [-1, 1]) {
     props('facade', direction * (width / 2 - 0.09), height / 2, -depth / 2, 0.18, height, depth, true, exterior);
+    props('facade', direction * (width / 2 - 0.21), 2.25, -depth / 2, 0.05, 0.32, depth - 0.5, false, style.band);
     props('facade', direction * (entryWidth / 2 + side / 2), 0.41, -0.13, side, 0.82, 0.25, true, exterior);
     props('glass', direction * (entryWidth / 2 + side / 2), (entryHeight + 0.82) / 2, -0.18,
       side - 0.15, entryHeight - 0.82, 0.04, true);
@@ -518,33 +649,40 @@ function drawFallbackRoom(slot, output, batches, theme, signIndex) {
     props('trim', direction * (entryWidth / 2), entryHeight / 2, 0.02, 0.15, entryHeight, 0.18);
   }
   props('facade', 0, (height + entryHeight) / 2, -0.08, width, height - entryHeight, 0.23, true, exterior);
-  props('deck', -width * 0.29, 0.44, -depth * 0.53, 2.0, 0.88, 0.78, true);
+  // Distinct doorway header lightbox per slot ordinal so each procedural shop (#4..#9) is immediately identifiable
+  props('trim', 0, entryHeight + 0.26, 0.12, Math.min(width - 0.6, entryWidth + 1.6), 0.36, 0.16);
+  props('glow', 0, entryHeight + 0.26, 0.21, Math.min(width - 0.76, entryWidth + 1.42), 0.24, 0.04, false, style.fascia);
+  // Counter with distinct front color
+  props('facade', -width * 0.29, 0.44, -depth * 0.53, 2.0, 0.88, 0.78, true, style.counter);
   props('trim', -width * 0.29, 0.89, -depth * 0.53, 2.08, 0.09, 0.84);
   props('trim', -width * 0.29, 1.08, -depth * 0.53, 0.4, 0.3, 0.23);
+  // Booth seating with distinct upholstery tint
   props('wood', width * 0.3, 0.34, -depth * 0.72, 1.62, 0.68, 1.65, true);
-  props('facade', width * 0.3, 0.71, -depth * 0.72, 1.68, 0.19, 1.66, false, 0xa05c59);
-  props('facade', width * 0.3, 0.99, -depth * 0.815, 1.68, 0.63, 0.18, false, 0xa05c59);
+  props('facade', width * 0.3, 0.71, -depth * 0.72, 1.68, 0.19, 1.66, false, style.booth);
+  props('facade', width * 0.3, 0.99, -depth * 0.815, 1.68, 0.63, 0.18, false, style.booth);
   props('wood', width * 0.3, 0.82, -depth * 0.48, 1.24, 0.08, 0.66, true);
   props('trim', width * 0.3, 0.41, -depth * 0.48, 0.12, 0.82, 0.12);
   const toWorld = (x, y, z) => position(origin.x + Math.cos(yaw) * x + Math.sin(yaw) * z, origin.y + y,
     origin.z - Math.sin(yaw) * x + Math.cos(yaw) * z);
   const boothPoint = toWorld(width * 0.3 - 1.19, 0, -depth * 0.67);
-  output.interactables.push({ id: `${slot.id}-booth`, slotId: slot.id, type: 'bench',
-    position: boothPoint, point: boothPoint, seat: toWorld(width * 0.3, 0.81, -depth * 0.72), yaw, fallback: group });
+  output.interactables.push({
+    id: `${slot.id}-booth`, slotId: slot.id, type: 'bench',
+    position: boothPoint, point: boothPoint, seat: toWorld(width * 0.3, 0.81, -depth * 0.72), yaw, fallback: group,
+  });
   const shelfZ = -depth + 0.43;
   props('wood', -width * 0.16, 1.04, shelfZ, width * 0.55, 2.08, 0.11, true);
   for (const level of [0.41, 0.84, 1.27, 1.70]) {
     props('wood', -width * 0.16, level, shelfZ + 0.14, width * 0.56, 0.07, 0.33);
     for (let column = -6; column <= 3; column++) {
       props('facade', column * width * 0.052, level + 0.15, shelfZ + 0.19, width * 0.041, 0.23, 0.18,
-        false, theme.neon[(column + 9 + Math.round(level * 10)) % theme.neon.length]);
+        false, theme.neon[(column + 9 + slotOrdinal + Math.round(level * 10)) % theme.neon.length]);
     }
   }
   const pendantY = Math.min(height - 0.55, 2.78);
   for (const x of [-width * 0.28, width * 0.28]) {
     props('trim', x, (height + pendantY) / 2, -depth * 0.38, 0.039, height - pendantY, 0.039);
     props('trim', x, pendantY, -depth * 0.38, 0.53, 0.16, 0.41);
-    props('glow', x, pendantY - 0.095, -depth * 0.38, 0.44, 0.065, 0.36, false, 0xffdc9b);
+    props('glow', x, pendantY - 0.095, -depth * 0.38, 0.44, 0.065, 0.36, false, style.pendant);
     props('lampPool', x, 0.013, -depth * 0.38, 2.7, 0.014, 2.7);
   }
   const dummy = new Object3D();
@@ -569,6 +707,61 @@ function drawFallbackRoom(slot, output, batches, theme, signIndex) {
   output.roomDrawCalls += byMaterial.size;
 }
 
+function drawFireEscape(add, lotPosition, side, yawSide, faceWidth, outward, facadeY, stepFloor, floorHeight) {
+  const across = -faceWidth * 0.2;
+  const balconyW = Math.min(2.65, faceWidth * 0.48);
+  const balconyD = 0.84;
+  for (let floor = 0; floor < stepFloor; floor += 1) {
+    const base = facadeY + floor * floorHeight + 0.08;
+    // Wrought-iron slatted balcony deck + end brackets
+    add('box', 'fixture', ...lotPosition(side, across, base, outward + balconyD / 2), balconyW, 0.09, balconyD, yawSide);
+    beam(add, 'fixture', lotPosition(side, across - balconyW * 0.42, base - 0.48, outward + 0.04),
+      lotPosition(side, across - balconyW * 0.42, base, outward + balconyD * 0.9), 0.065);
+    beam(add, 'fixture', lotPosition(side, across + balconyW * 0.42, base - 0.48, outward + 0.04),
+      lotPosition(side, across + balconyW * 0.42, base, outward + balconyD * 0.9), 0.065);
+    // Front & side iron handrail + vertical balusters
+    add('box', 'fixture', ...lotPosition(side, across, base + 0.78, outward + balconyD), balconyW, 0.058, 0.058, yawSide);
+    for (const end of [-1, 1]) {
+      add('box', 'fixture', ...lotPosition(side, across + end * balconyW / 2, base + 0.78, outward + balconyD / 2), 0.055, 0.058, balconyD, yawSide);
+    }
+    for (let bar = -3; bar <= 3; bar += 1) {
+      add('box', 'fixture', ...lotPosition(side, across + (bar / 3) * (balconyW * 0.46), base + 0.39, outward + balconyD), 0.042, 0.76, 0.045, yawSide);
+    }
+    // Alternating zig-zag diagonal iron stairs between floors
+    if (floor + 1 < stepFloor) {
+      const dir = floor % 2 === 0 ? 1 : -1;
+      const startX = across - dir * balconyW * 0.36;
+      const endX = across + dir * balconyW * 0.36;
+      for (const railOut of [outward + 0.56, outward + 0.76]) {
+        beam(add, 'fixture', lotPosition(side, startX, base + 0.04, railOut),
+          lotPosition(side, endX, base + floorHeight + 0.04, railOut), 0.068);
+      }
+    } else if (floor === 0 || stepFloor >= 2) {
+      // Vertical drop ladder at bottom balcony
+      const ladderX = across - balconyW * 0.44;
+      const dropBottom = Math.max(1.55, facadeY - 1.6);
+      add('box', 'fixture', ...lotPosition(side, ladderX - 0.16, (facadeY + dropBottom) / 2, outward + 0.72), 0.045, facadeY - dropBottom + 0.6, 0.045, yawSide);
+      add('box', 'fixture', ...lotPosition(side, ladderX + 0.16, (facadeY + dropBottom) / 2, outward + 0.72), 0.045, facadeY - dropBottom + 0.6, 0.045, yawSide);
+    }
+  }
+}
+
+function drawWaterTower(add, wx, roofY, wz, output) {
+  // 4-leg crossed timber/iron trestle + cedar barrel with iron hoops + dark conical roof
+  const legH = 1.05;
+  for (const [lx, lz] of [[-0.56, -0.56], [0.56, -0.56], [0.56, 0.56], [-0.56, 0.56]]) {
+    beam(add, 'fixture', [wx + lx * 1.18, roofY + 0.1, wz + lz * 1.18], [wx + lx * 0.85, roofY + legH, wz + lz * 0.85], 0.09);
+  }
+  beam(add, 'fixture', [wx - 0.62, roofY + 0.18, wz - 0.62], [wx + 0.52, roofY + legH, wz + 0.52], 0.055);
+  add('cylinder', 'fixture', wx, roofY + legH + 0.05, wz, 1.96, 0.12, 1.96);
+  add('cylinder', 'wood', wx, roofY + legH + 1.06, wz, 1.82, 1.92, 1.82);
+  for (const hoopY of [0.52, 1.12, 1.66]) {
+    add('cylinder', 'fixture', wx, roofY + legH + hoopY, wz, 1.87, 0.07, 1.87);
+  }
+  add('cone', 'trim', wx, roofY + legH + 2.38, wz, 2.06, 0.76, 2.06);
+  output.themeStats.waterTowers += 1;
+}
+
 function building(tile, output, batches, theme, random, slotSpec, roadAt) {
   const { add } = batches;
   const direction = lotDirection(tile, roadAt);
@@ -576,20 +769,22 @@ function building(tile, output, batches, theme, random, slotSpec, roadAt) {
   const yaw = Math.atan2(nx, nz);
   const { x, z } = tile;
   const short = theme.windowStyle === 'shutters';
-  const shopIndex = slotSpec ? ROOM_SLOT_IDS.indexOf(slotSpec.id) : -1;
-  const authored = SHOP_DIMENSIONS[shopIndex];
+  const isCurtain = theme.windowStyle === 'curtain';
+  const isNy = Boolean(theme.hasFireEscapes);
+  const mercerIndex = slotSpec ? ROOM_SLOT_IDS.indexOf(slotSpec.id) : -1;
+  const authored = SHOP_DIMENSIONS[mercerIndex];
   const width = authored?.[0] ?? 8.65 + random() * 3;
   const depth = authored?.[1] ?? 8.5 + random() * 2.7;
   const size = [width, depth];
   if (Math.abs(nx) === 1) size.reverse();
-  const facadeY = authored?.[2] ?? 3.1;
+  const facadeY = authored?.[2] ?? (isCurtain ? 3.45 : 3.1);
   const distance = Math.hypot(x - output.center.x, z - output.center.z);
   const centrality = Math.max(0, 1 - distance / (TILE * output.blueprint.grid.width * 0.62));
   const [low, high] = theme.floors;
   const centralBoost = theme.building?.centerHeight ?? (short ? 1.1 : 1.45);
   const floors = Math.max(1, Math.round(low + (high - low) * (centrality * 0.78 + random() * 0.45)
     + (centralBoost - 1) * centrality * low));
-  const floorHeight = short ? 2.68 : 2.85;
+  const floorHeight = short ? 2.68 : isCurtain ? 2.98 : 2.85;
   const height = facadeY + floors * floorHeight;
   const colorIndex = Math.floor(random() * theme.masonry.length);
   const tint = theme.masonry[colorIndex];
@@ -599,158 +794,233 @@ function building(tile, output, batches, theme, random, slotSpec, roadAt) {
     const [dx, dz] = GRID_DIRECTIONS[side];
     return [x + dx * outward + dz * sideways, y, z + dz * outward - dx * sideways];
   };
+  let slotOrdinal = -1;
   if (slotSpec) {
-    const semantic = SEMANTICS[ROOM_SLOT_IDS.indexOf(slotSpec.id)] ?? 'shop';
+    slotOrdinal = output.roomSlots.length;
+    const semantic = SEMANTICS[mercerIndex] ?? 'shop';
     const threshold = position(x + nx * depth / 2, 0, z + nz * depth / 2);
     const bounds = box(x, facadeY / 2, z, size[0], facadeY, size[1]);
     const slot = {
-      ...slotSpec, semantic, tileId: tile.id, position: threshold, x: threshold.x, y: threshold.y, z: threshold.z, yaw,
+      ...slotSpec, ordinal: slotOrdinal, semantic, tileId: tile.id, position: threshold,
+      x: threshold.x, y: threshold.y, z: threshold.z, yaw,
       width, depth, height: facadeY, entryWidth: 2.15, entryHeight: 2.3,
       bounds, world: bounds, center: position(x, 0, z), entryPoint: position(threshold.x + nx * 0.95, 0, threshold.z + nz * 0.95),
     };
     output.roomSlots.push(slot);
     output.dryShelters.push({ id: slot.id, ...bounds });
     registerShop(output, slot);
-    drawFallbackRoom(slot, output, batches, theme, Math.max(0, ROOM_SLOT_IDS.indexOf(slot.id)));
+    drawFallbackRoom(slot, output, batches, theme, slotOrdinal);
   } else {
-    add('box', 'concrete', ...lotPosition(direction, 0, facadeY / 2, -0.16),
+    add('box', isCurtain ? 'facade' : 'concrete', ...lotPosition(direction, 0, facadeY / 2, -0.16),
       width, facadeY, depth - 0.32, yaw, tint);
-    for (const offset of [-0.38, -0.12, 0.12, 0.38]) {
-      add('plane', 'window1', ...lotPosition(direction, width * offset, 1.65, depth / 2 - 0.26), width * 0.17, 1.8, 1, yaw);
+    for (const offset of [-0.36, -0.12, 0.12, 0.36]) {
+      add('plane', isCurtain ? 'window0' : 'window1', ...lotPosition(direction, width * offset, 1.72, depth / 2 - 0.25),
+        width * (isCurtain ? 0.2 : 0.17), isCurtain ? 2.15 : 1.8, 1, yaw);
     }
     for (const offset of [-0.46, -0.24, 0, 0.24, 0.46]) {
-      add('box', 'trim', ...lotPosition(direction, width * offset, facadeY / 2, depth / 2 + 0.035), 0.15, facadeY, 0.36, yaw);
+      add('box', isCurtain ? 'fixture' : 'trim', ...lotPosition(direction, width * offset, facadeY / 2, depth / 2 + 0.035),
+        0.15, facadeY, 0.36, yaw);
     }
     output.buildingColliders.push(box(x, facadeY / 2, z, size[0], facadeY, size[1], { tileId: tile.id }));
   }
-  const stepFloor = floors > 3 && random() < (theme.building?.setbacks ?? 0.7) ? Math.ceil(floors * 0.65) : floors;
-  const setback = stepFloor < floors ? 0.63 + random() * 0.35 : 1;
+
+  const stepFloor = floors > 3 && random() < (theme.building?.setbacks ?? 0.7) ? Math.ceil(floors * 0.68) : floors;
+  const setback = stepFloor < floors ? 0.66 + random() * 0.3 : 1;
   const stepY = facadeY + stepFloor * floorHeight;
   const body = (bottom, top, factor) =>
     add('box', 'facade', x, (bottom + top) / 2, z, size[0] * factor, top - bottom, size[1] * factor, 0, tint);
   body(facadeY, stepY, 1);
   if (stepFloor < floors) {
     body(stepY, height, setback);
-    add('box', 'trim', x, stepY + 0.135, z, size[0] + 0.2, 0.27, size[1] + 0.2);
+    add('box', isNy ? 'cornice' : 'trim', x, stepY + 0.14, z, size[0] + 0.28, 0.28, size[1] + 0.28);
   }
   output.buildingColliders.push(box(x, (height + facadeY) / 2, z, size[0], height - facadeY, size[1], { tileId: tile.id }));
-  add('box', 'trim', x, facadeY + 0.05, z, size[0] + 0.48, 0.18, size[1] + 0.48);
+  add('box', isNy ? 'cornice' : 'trim', x, facadeY + 0.06, z, size[0] + 0.52, 0.22, size[1] + 0.52);
+
+  // Shibuya modern glass towers get sleek corner silver-aluminum vertical mullions & optional corner rotunda drum
+  if (isCurtain) {
+    output.themeStats.curtainTowers += 1;
+    for (const [cx, cz] of CORNERS) {
+      add('box', 'fixture', x + cx * (size[0] / 2 + 0.05), (facadeY + stepY) / 2, z + cz * (size[1] / 2 + 0.05),
+        0.22, stepY - facadeY, 0.22);
+    }
+    if (!slotSpec && centrality > 0.42 && floors >= 5) {
+      const drumX = x + nx * (size[1] * 0.26);
+      const drumZ = z + nz * (size[0] * 0.26);
+      const drumH = height + 2.8;
+      add('cylinder', 'facade', drumX, (facadeY + drumH) / 2, drumZ, 4.4, drumH - facadeY, 4.4, 0, 0xdbe5f2);
+      add('cylinder', 'glow', drumX, drumH - 0.45, drumZ, 4.54, 0.22, 4.54, 0, 0x38e8ff);
+      add('cylinder', 'shibuyaCrown', drumX, drumH - 1.4, drumZ, 4.5, 1.35, 4.5, yaw);
+      output.themeStats.shibuyaRotundas += 1;
+    }
+  }
+
   const roofWidth = size[0] * setback;
   const roofDepth = size[1] * setback;
-  add('box', 'concrete', x, height + 0.12, z, roofWidth + 0.4, 0.25, roofDepth + 0.4, 0, tint);
+  add('box', 'roof', x, height + 0.12, z, roofWidth + 0.42, 0.25, roofDepth + 0.42);
   if (short) {
     add('hipRoof', 'facade', x, height + 0.85, z, roofWidth + 0.7, 1.5, roofDepth + 0.7, 0, 0xb45b49);
     for (const side of [-1, 1]) {
       add('box', 'trim', x, height + 0.22, z + side * (roofDepth / 2 + 0.25), roofWidth + 0.66, 0.15, 0.14);
     }
   } else {
+    const parapetMat = isNy ? 'cornice' : 'trim';
+    const overhang = isNy ? 0.68 : 0.42;
     for (const side of [-1, 1]) {
-      add('box', 'trim', x, height + 0.36, z + side * roofDepth / 2, roofWidth + 0.42, 0.38, 0.2);
-      add('box', 'trim', x + side * roofWidth / 2, height + 0.36, z, 0.2, 0.38, roofDepth + 0.42);
+      add('box', parapetMat, x, height + 0.36, z + side * roofDepth / 2, roofWidth + overhang, 0.42, isNy ? 0.32 : 0.2);
+      add('box', parapetMat, x + side * roofWidth / 2, height + 0.36, z, isNy ? 0.32 : 0.2, 0.42, roofDepth + overhang);
     }
   }
-  const roofUnit = short ? 0.56 : 1.2;
-  if (!short) add('box', 'concrete', x + roofWidth * 0.24, height + roofUnit / 2, z - roofDepth * 0.22,
-    roofWidth * 0.39, roofUnit, roofDepth * 0.36, 0, tint);
-  if (!short && random() > 0.57) {
-    add('cylinder', 'wood', x - size[0] * 0.27, height + 1.18, z + size[1] * 0.2, 1.6, 1.7, 1.6);
-    add('cone', 'trim', x - size[0] * 0.27, height + 2.06, z + size[1] * 0.2, 1.73, 0.4, 1.73);
-    add('box', 'trim', x - size[0] * 0.27, height + 0.27, z + size[1] * 0.2, 0.38, 0.58, 0.38);
+  const roofUnit = short ? 0.56 : 1.25;
+  if (!short) {
+    add('box', isCurtain ? 'trim' : 'concrete', x + roofWidth * 0.24, height + roofUnit / 2, z - roofDepth * 0.22,
+      roofWidth * 0.38, roofUnit, roofDepth * 0.35, 0, isCurtain ? undefined : tint);
   }
+  if (theme.hasWaterTowers && floors >= 2 && random() > 0.22) {
+    drawWaterTower(add, x - roofWidth * 0.24, height + 0.14, z + roofDepth * 0.18, output);
+  }
+  if (theme.hasRooftopBillboards && floors >= 4) {
+    // Shibuya rooftop steel lattice billboard frame + glowing crown neon board
+    const frameW = Math.min(6.4, roofWidth * 0.78);
+    const frameH = 2.45;
+    const roofEdge = (direction % 2 ? roofWidth : roofDepth) / 2 - 0.32;
+    for (const post of [-0.42, 0, 0.42]) {
+      add('box', 'fixture', ...lotPosition(direction, post * frameW, height + frameH / 2 + 0.25, roofEdge), 0.12, frameH, 0.12, yaw);
+      beam(add, 'fixture', lotPosition(direction, post * frameW, height + frameH + 0.1, roofEdge),
+        lotPosition(direction, post * frameW, height + 0.3, roofEdge - 1.45), 0.09);
+    }
+    add('box', 'trim', ...lotPosition(direction, 0, height + frameH * 0.62 + 0.35, roofEdge + 0.08), frameW + 0.2, frameH * 0.74, 0.16, yaw);
+    const roofSignIdx = Math.floor(random() * theme.signs.length);
+    add('plane', `sign${roofSignIdx}`, ...lotPosition(direction, 0, height + frameH * 0.62 + 0.35, roofEdge + 0.18),
+      frameW, frameH * 0.66, 1, yaw);
+    add('box', 'glow', ...lotPosition(direction, 0, height + frameH + 0.16, roofEdge + 0.16),
+      frameW + 0.22, 0.09, 0.09, yaw, theme.neon[roofSignIdx % theme.neon.length]);
+    output.themeStats.rooftopBillboards += 1;
+  }
+
   for (let side = 0; side < GRID_DIRECTIONS.length; side += 1) {
-    const yawSide = Math.atan2(...GRID_DIRECTIONS[side]);
+    const [sdx, sdz] = GRID_DIRECTIONS[side];
+    const facesRoad = roadAt(tile.gridX + sdx, tile.gridZ + sdz);
+    const yawSide = Math.atan2(sdx, sdz);
     const fullFace = side % 2 ? size[1] : size[0];
     const fullOutward = (side % 2 ? size[0] : size[1]) * front;
     const bays = theme.bays[0] + Math.floor(random() * (theme.bays[1] - theme.bays[0] + 1));
     if (!slotSpec && side !== direction) {
       const outward = fullOutward;
       add('box', 'trim', ...lotPosition(side, 0, facadeY - 1.61, outward + 0.045), 1.56, 2.24, 0.16, yawSide);
-      for (const offset of [-0.28, 0.28]) add('plane', 'unlit_glass', ...lotPosition(side, offset, facadeY - 1.55, outward + 0.14), 0.46, 1.52, 1, yawSide);
+      for (const offset of [-0.28, 0.28]) {
+        add('plane', 'unlit_glass', ...lotPosition(side, offset, facadeY - 1.55, outward + 0.14), 0.46, 1.52, 1, yawSide);
+      }
     }
     for (let floor = 0; floor < floors; floor += 1) {
       const tier = floor < stepFloor ? 1 : setback;
       const faceWidth = fullFace * tier;
       const outward = fullOutward * tier;
-      const cell = faceWidth / (bays + 0.35);
+      const cell = faceWidth / (bays + (isCurtain ? 0.18 : 0.35));
       const y = facadeY + (floor + 0.52) * floorHeight;
       for (let column = 0; column < bays; column += 1) {
         const across = (column - (bays - 1) / 2) * cell;
-        const windowWidth = cell * (short ? 0.51 : 0.68);
-        const windowHeight = floorHeight * (short ? 0.6 : 0.67);
-        const opening = random() < 0.65;
+        const windowWidth = cell * (short ? 0.51 : isCurtain ? 0.84 : 0.64);
+        const windowHeight = floorHeight * (short ? 0.6 : isCurtain ? 0.78 : 0.65);
+        const opening = random() < (isCurtain ? 0.78 : 0.65);
         const variant = Math.floor(random() * theme.windows.length);
-        add('box', 'trim', ...lotPosition(side, across, y, outward + 0.018), windowWidth + 0.17, windowHeight + 0.16, 0.102, yawSide);
+        add('box', isCurtain ? 'fixture' : 'trim', ...lotPosition(side, across, y, outward + 0.018),
+          windowWidth + (isCurtain ? 0.12 : 0.17), windowHeight + 0.16, 0.102, yawSide);
         add('plane', opening || short ? `window${variant}` : 'unlit_glass', ...lotPosition(side, across, y, outward + 0.082),
           windowWidth, windowHeight, 1, yawSide);
-        add('box', 'concrete', ...lotPosition(side, across, y - windowHeight / 2 - 0.035, outward + 0.12),
-          windowWidth + 0.31, 0.106, 0.27, yawSide, tint);
+        if (isNy) {
+          // Cream limestone window sill & upper lintel cap on red-brick NY brownstones
+          add('box', 'cornice', ...lotPosition(side, across, y - windowHeight / 2 - 0.05, outward + 0.13),
+            windowWidth + 0.34, 0.12, 0.28, yawSide);
+          add('box', 'cornice', ...lotPosition(side, across, y + windowHeight / 2 + 0.06, outward + 0.11),
+            windowWidth + 0.3, 0.14, 0.22, yawSide);
+        } else if (!isCurtain) {
+          add('box', 'concrete', ...lotPosition(side, across, y - windowHeight / 2 - 0.035, outward + 0.12),
+            windowWidth + 0.31, 0.106, 0.27, yawSide, tint);
+        }
         if (short) for (const edge of [-1, 1]) {
           add('box', 'shutter', ...lotPosition(side, across + edge * windowWidth * 0.69, y, outward + 0.07),
             windowWidth * 0.34, windowHeight + 0.04, 0.105, yawSide, column % 2 ? 0x5d979b : 0x73a171);
         }
       }
-      if (floor % 2 === 0) add('box', 'trim', ...lotPosition(side, 0, y + floorHeight * 0.48, outward + 0.05), faceWidth, 0.105, 0.21, yawSide);
-      if (side === direction && floor < stepFloor && floor % 2 === 0) {
-        const balcony = short || theme.landmark === 'overpass';
-        const across = -faceWidth * 0.24;
-        const base = y - floorHeight * 0.46;
-        add('box', 'trim', ...lotPosition(side, across, base, outward + 0.42), balcony ? 2.45 : 0.81, 0.13, 0.82, yawSide);
-        if (balcony) {
-          add('box', 'fixture', ...lotPosition(side, across, base + 0.74, outward + 0.78), 2.42, 0.07, 0.071, yawSide);
-          for (const bar of [-1, -0.5, 0, 0.5, 1]) {
-            add('box', 'fixture', ...lotPosition(side, across + bar, base + 0.37, outward + 0.78), 0.049, 0.74, 0.054, yawSide);
-          }
-          if (!short && floor + 1 < stepFloor) {
-            beam(add, 'fixture', lotPosition(side, across, base, outward + 0.73),
-              lotPosition(side, across + 2.28, base + floorHeight, outward + 0.73), 0.072);
-          }
-        } else {
-          add('box', 'concrete', ...lotPosition(side, across, base + 0.26, outward + 0.28), 0.76, 0.45, 0.54, yawSide, 0x8a8b8a);
-          for (const vent of [-0.2, 0.2]) add('box', 'trim', ...lotPosition(side, across + vent, base + 0.27, outward + 0.556),
-            0.22, 0.23, 0.025, yawSide);
+      if (floor % 2 === 0) {
+        add('box', isNy ? 'cornice' : isCurtain ? 'fixture' : 'trim',
+          ...lotPosition(side, 0, y + floorHeight * 0.48, outward + 0.05), faceWidth, 0.12, 0.22, yawSide);
+      }
+    }
+
+    // NY wrought-iron zig-zag exterior fire escapes on street-facing brick elevations
+    if (isNy && stepFloor >= 2 && (side === direction || (facesRoad && random() > 0.45))) {
+      drawFireEscape(add, lotPosition, side, yawSide, fullFace, fullOutward, facadeY, stepFloor, floorHeight);
+      output.themeStats.fireEscapes += 1;
+    }
+
+    // Shibuya dense 3-5 staggered vertical Japanese neon blade signs climbing commercial facades
+    if (isCurtain && (side === direction || facesRoad)) {
+      const bladeCount = side === direction ? Math.min(5, Math.max(3, Math.round(stepFloor * 0.75))) : 2;
+      const slotsAcross = [-0.41, 0.41, -0.22, 0.24, 0.02];
+      for (let bIdx = 0; bIdx < bladeCount; bIdx += 1) {
+        const across = slotsAcross[bIdx % slotsAcross.length] * fullFace;
+        const bladeH = 2.6 + (bIdx % 3) * 0.72;
+        const bladeD = 0.88 + (bIdx % 2) * 0.22;
+        const minCenterY = facadeY + 1.85;
+        const maxCenterY = Math.max(minCenterY + 0.4, stepY - bladeH / 2 - 0.35);
+        const fraction = bladeCount > 1 ? bIdx / (bladeCount - 1) : 0.4;
+        const bladeY = minCenterY + (maxCenterY - minCenterY) * fraction;
+        const standoff = fullOutward + bladeD / 2 + 0.18;
+        const knifeIdx = (tile.gridX * 3 + tile.gridZ * 5 + bIdx + side) % 6;
+        const neonColor = theme.neon[(knifeIdx + bIdx) % theme.neon.length];
+        // Projecting steel brackets
+        for (const bracketShift of [-bladeH * 0.34, bladeH * 0.34]) {
+          add('box', 'fixture', ...lotPosition(side, across, bladeY + bracketShift, fullOutward + 0.12), 0.09, 0.09, 0.3, yawSide);
         }
+        // Lightbox housing + glowing neon front edge + double-sided vertical Japanese sign faces
+        add('box', 'trim', ...lotPosition(side, across, bladeY, standoff), 0.18, bladeH, bladeD, yawSide);
+        add('box', 'glow', ...lotPosition(side, across, bladeY, standoff + bladeD / 2 + 0.02),
+          0.13, bladeH - 0.08, 0.04, yawSide, neonColor);
+        for (const faceSign of [-1, 1]) {
+          add('plane', `knife${knifeIdx}`, ...lotPosition(side, across + faceSign * 0.096, bladeY, standoff),
+            bladeD - 0.08, bladeH - 0.12, 1, yawSide + faceSign * HALF_PI);
+        }
+        output.themeStats.verticalNeonBlades += 1;
       }
     }
   }
-  const signIndex = slotSpec ? Math.max(0, ROOM_SLOT_IDS.indexOf(slotSpec.id)) : 3;
+
+  const signIndex = slotSpec ? (slotOrdinal % theme.signs.length) : ((tile.gridX + tile.gridZ + 3) % theme.signs.length);
   const faceDistance = depth / 2;
-  const signWidth = theme.shopStyle === 'billboard' ? 4.2 : 4.4;
-  const signHeight = theme.shopStyle === 'billboard' ? 1.14 : 0.78;
-  const signY = slotSpec ? facadeY + 0.32 : 3.05;
-  add('box', 'trim', ...lotPosition(direction, 0, signY, faceDistance + 0.17), signWidth + 0.14, signHeight + 0.16, 0.18, yaw);
+  const signWidth = theme.shopStyle === 'billboard' ? 4.4 : 4.5;
+  const signHeight = theme.shopStyle === 'billboard' ? 1.18 : 0.82;
+  const signY = slotSpec ? facadeY + 0.34 : 3.08;
+  add('box', 'trim', ...lotPosition(direction, 0, signY, faceDistance + 0.17), signWidth + 0.16, signHeight + 0.16, 0.18, yaw);
   add('plane', `sign${signIndex}`, ...lotPosition(direction, 0, signY, faceDistance + 0.275), signWidth, signHeight, 1, yaw);
-  if (theme.shopStyle === 'billboard') {
-    const standoff = faceDistance + 0.83;
-    for (const offset of [-1, 1]) {
-      const across = offset * width * 0.37;
-      add('box', 'trim', ...lotPosition(direction, across, 5.82, standoff), 0.16, 4.65, 0.92, yaw);
-      add('box', 'glow', ...lotPosition(direction, across, 5.82, standoff + 0.471), 0.112, 4.43, 0.024, yaw, theme.neon[(offset + 2) % 3]);
-      add('plane', `sign${(signIndex + offset + 4) % 4}`, ...lotPosition(direction, across + offset * 0.087, 6.16, standoff),
-        0.72, 1.58, 1, yaw + offset * HALF_PI);
-      for (const y of [5.29, 7.45]) add('plane', 'knife',
-        ...lotPosition(direction, across + offset * 0.089, y, standoff), 0.72, 1.79, 1, yaw + offset * HALF_PI);
-    }
-  } else if (theme.shopStyle === 'lanterns') {
+  if (theme.shopStyle === 'lanterns') {
     for (const offset of [-1, 1]) {
       const across = offset * width * 0.33;
       add('sphere', 'glow', ...lotPosition(direction, across, 2.7, faceDistance + 0.55), 0.57, 0.64, 0.57, yaw, theme.neon[0]);
       add('box', 'trim', ...lotPosition(direction, across, 3.03, faceDistance + 0.55), 0.07, 0.21, 0.07);
     }
     add('box', 'trim', ...lotPosition(direction, 0, 3.24, faceDistance + 0.46), width, 0.1, 1.08, yaw);
-    for (const x of [-0.46, 0.46]) {
-      add('box', 'facade', ...lotPosition(direction, x * width, 1.64, faceDistance + 0.73), 0.27, 3.28, 0.29, yaw, 0x853849);
-      add('box', 'trim', ...lotPosition(direction, x * width, 0.17, faceDistance + 0.73), 0.35, 0.34, 0.38, yaw);
+    for (const colX of [-0.46, 0.46]) {
+      add('box', 'facade', ...lotPosition(direction, colX * width, 1.64, faceDistance + 0.73), 0.27, 3.28, 0.29, yaw, 0x853849);
+      add('box', 'trim', ...lotPosition(direction, colX * width, 0.17, faceDistance + 0.73), 0.35, 0.34, 0.38, yaw);
     }
     add('plane', 'knife', ...lotPosition(direction, width * 0.375, 5.5, faceDistance + 0.91), 0.74, 2.04, 1, yaw + HALF_PI);
-  } else {
-    const y = facadeY - 0.4;
+  } else if (theme.shopStyle === 'awning') {
+    const y = facadeY - 0.38;
+    const stripeA = isNy ? 0xb8382c : theme.neon[0];
+    const stripeB = isNy ? 0xf5ecd9 : tint;
     for (let stripe = -4; stripe <= 4; stripe++) {
-      add('box', 'facade', ...lotPosition(direction, stripe * width / 10, y, faceDistance + 0.49), width / 10,
-        0.097, 1.13, yaw, stripe % 2 ? theme.neon[0] : tint, 0.21);
+      add('box', 'facade', ...lotPosition(direction, stripe * width / 10, y, faceDistance + 0.52), width / 10,
+        0.105, 1.18, yaw, stripe % 2 ? stripeA : stripeB, 0.22);
+      if (isNy) {
+        add('box', 'facade', ...lotPosition(direction, stripe * width / 10, y - 0.17, faceDistance + 1.08), width / 10,
+          0.18, 0.06, yaw, stripe % 2 ? stripeA : stripeB);
+      }
     }
-    if (!short && centrality > 0.68) {
-      add('plane', 'sign3', ...lotPosition(direction, 0, height + 0.9, (direction % 2 ? roofWidth : roofDepth) / 2 + 0.18),
-        roofWidth * 0.61, 0.74, 1, yaw);
+    if (!short && centrality > 0.62) {
+      add('plane', 'sign3', ...lotPosition(direction, 0, height + 0.85, (direction % 2 ? roofWidth : roofDepth) / 2 + 0.2),
+        roofWidth * 0.62, 0.78, 1, yaw);
     }
   }
   if (slotSpec) {
@@ -804,12 +1074,12 @@ function outerDistrict(output, add, theme, random, boundary) {
       }
       for (const offset of [-3.35, 3.5]) {
         const [x, z] = station(across + offset, 5.9 + random() * 2.7);
-        const height = 3.7 + random() * (coastal ? 3.9 : 9);
+        const height = 3.7 + random() * (coastal ? 3.9 : theme.windowStyle === 'curtain' ? 14 : 9);
         const w = 5.4 + random();
         const d = 6.9 + random() * 2.8;
-        const tint = new Color(theme.masonry[(index + side + 5) % theme.masonry.length]).lerp(new Color(theme.skyline[side % 3]), 0.38);
+        const tint = new Color(theme.masonry[(index + side + 5) % theme.masonry.length]).lerp(new Color(theme.skyline[side % 3]), 0.32);
         add('box', 'facade', x, height / 2 - 0.075, z, dx ? d : w, height, dx ? w : d, 0, tint);
-        add('box', 'trim', x, height + 0.045, z, dx ? d + 0.5 : w + 0.5, 0.27, dx ? w + 0.5 : d + 0.5);
+        add('box', 'roof', x, height + 0.045, z, dx ? d + 0.5 : w + 0.5, 0.27, dx ? w + 0.5 : d + 0.5);
         if (random() > 0.28) {
           add('box', 'concrete', x + 0.9, height + 0.43, z - 0.55, 2.25, 0.7, 2.15, 0, tint);
         }
@@ -829,6 +1099,7 @@ function outerDistrict(output, add, theme, random, boundary) {
 function skyline(add, theme, random, boundary, coastSide) {
   // Separate near massing and distant silhouette so the horizontal boundary reads as a city.
   const coastal = theme.windowStyle === 'shutters';
+  const modern = theme.windowStyle === 'curtain';
   for (let side = 0; side < GRID_DIRECTIONS.length; side += 1) {
     if (coastSide === 'south' && side === 2 || coastSide === 'east' && side === 1) continue;
     const [dx, dz] = GRID_DIRECTIONS[side];
@@ -839,18 +1110,18 @@ function skyline(add, theme, random, boundary, coastSide) {
         const x = dx * distance + dz * across;
         const z = dz * distance - dx * across;
         if (coastSide === 'south' && z > boundary - 10 || coastSide === 'east' && x > boundary - 10) continue;
-        const height = (coastal ? 5.5 : 9) + random() * (coastal ? 9 : 19) + band * (coastal ? 2 : 7);
+        const height = (coastal ? 5.5 : modern ? 14 : 9) + random() * (coastal ? 9 : modern ? 26 : 19) + band * (coastal ? 2 : 7);
         const w = 7.25 + random() * 5.4;
         const d = 8.3 + random() * 5.3;
         const tint = new Color(theme.skyline[(side + index + 9 + band) % theme.skyline.length])
-          .lerp(new Color(theme.masonry[(index + 8) % theme.masonry.length]), 0.28);
+          .lerp(new Color(theme.masonry[(index + 8) % theme.masonry.length]), 0.34);
         const yaw = Math.atan2(dx, dz);
         add('box', 'skyline', x, height / 2 - 0.3, z, w, height + 0.6, d, yaw, tint);
-        add('box', 'trim', x, height + 0.05, z, w + 0.16, 0.22, d + 0.16, yaw);
+        add('box', 'roof', x, height + 0.05, z, w + 0.16, 0.22, d + 0.16, yaw);
         if (height > 13 && random() < 0.72) {
           const tier = height * (0.13 + random() * 0.17);
           add('box', 'skyline', x, height + tier / 2, z, w * 0.61, tier, d * 0.63, yaw, tint);
-          add('box', 'trim', x, height + tier, z, w * 0.64, 0.29, d * 0.66, yaw);
+          add('box', 'roof', x, height + tier, z, w * 0.64, 0.29, d * 0.66, yaw);
           if (random() < 0.31 && !coastal) {
             const spire = 2.1 + random() * 4;
             add('cylinder', 'trim', x, height + tier + spire / 2, z, 0.17, spire, 0.17);
@@ -871,17 +1142,26 @@ function authoredProp(prop, batches, theme, random, output) {
   else if (type === 'hydrant') hydrant(add, x, z, y);
   else if (type === 'tree') tree(add, x, z, theme, random, y);
   else if (type === 'vending_machine') {
-    add('box', 'red', x, y + 1.03, z, 1.12, 2.06, 0.78, rotation);
-    add('plane', 'sign3', x + Math.sin(rotation) * 0.4, y + 1.38, z + Math.cos(rotation) * 0.4, 0.86, 0.82, 1, rotation);
-    output.buildingColliders.push(box(x, y + 1.03, z, 1.12, 2.06, 1.12, { propId: prop.id }));
-  } else if (type === 'police_car' || type === 'sports_car') {
+    vendingBank(add, output, x, y, z, rotation, 1, prop.id ?? 'vending');
+    output.themeStats.vendingMachines += 1;
+  } else if (type === 'police_car' || type === 'sports_car' || type === 'yellow_taxi') {
     const police = type === 'police_car';
-    const paint = police ? 0x8591a6 : 0xb93943;
+    const taxi = type === 'yellow_taxi';
+    const paint = taxi ? 0xf7b616 : police ? 0x8591a6 : theme.windowStyle === 'curtain' ? 0xe4ebf4 : 0xb93943;
     const cos = Math.cos(rotation);
     const sin = Math.sin(rotation);
     const at = (side, height, along) => [x + side * cos + along * sin, y + height, z - side * sin + along * cos];
     add('box', 'trim', ...at(0, 0.39, 0), 1.82, 0.16, 3.84, rotation);
     add('box', 'paint', ...at(0, 0.6, 0), 1.87, 0.36, 3.9, rotation, paint);
+    if (taxi) {
+      // NYC Taxi black side racing/checker trim band + glowing rooftop TAXI medallion
+      for (const side of [-1, 1]) {
+        add('box', 'fixture', ...at(side * 0.94, 0.62, 0), 0.03, 0.09, 3.45, rotation);
+      }
+      add('box', 'fixture', ...at(0, 1.27, -0.08), 0.68, 0.08, 0.34, rotation);
+      add('box', 'glow', ...at(0, 1.35, -0.08), 0.56, 0.15, 0.24, rotation, 0xfff0b5);
+      output.themeStats.yellowTaxis += 1;
+    }
     add('cabin', 'glass', ...at(0, 0.98, -0.13), 1.62, 0.44, 2.25, rotation);
     add('box', 'paint', ...at(0, 1.21, -0.13), 1.06, 0.06, 1.48, rotation, paint);
     for (const side of [-1, 1]) {
@@ -900,6 +1180,27 @@ function authoredProp(prop, batches, theme, random, output) {
   }
 }
 
+function drawSubwayEntrance(add, output, frame, yaw, side) {
+  // Classic NYC dark-green wrought-iron Subway stairwell railing + overhead portal + glowing green globe orb
+  const edge = side * 6.85;
+  const [sx, , sz] = frame(edge, 0, 0);
+  const subwayGreen = 0x214a39;
+  add('box', 'concrete', sx, 0.06, sz, 1.56, 0.12, 3.6, yaw, 0x7c7975);
+  add('box', 'unlit_glass', ...frame(edge, 0.13, -0.2), 1.16, 0.03, 2.6, yaw);
+  for (const railSide of [-0.7, 0.7]) {
+    add('box', 'facade', ...frame(edge + railSide, 0.52, -0.15), 0.09, 0.92, 3.3, yaw, subwayGreen);
+    add('box', 'fixture', ...frame(edge + railSide, 0.99, -0.15), 0.12, 0.06, 3.38, yaw);
+    add('cylinder', 'fixture', ...frame(edge + railSide, 1.38, 1.48), 0.11, 2.76, 0.11);
+  }
+  // Overhead NYC Subway portal sign bar + iconic green/white globe marker
+  add('box', 'facade', ...frame(edge, 2.52, 1.48), 1.56, 0.34, 0.16, yaw, subwayGreen);
+  add('box', 'glow', ...frame(edge, 2.52, 1.57), 1.28, 0.16, 0.04, yaw, 0xf5f5ee);
+  add('sphere', 'glow', ...frame(edge - side * 0.7, 2.95, 1.48), 0.42, 0.42, 0.42, yaw, 0x4ee68a);
+  const dx = Math.abs(Math.sin(yaw)) > 0.5;
+  output.buildingColliders.push(box(sx, 0.85, sz, dx ? 3.6 : 1.56, 1.7, dx ? 1.56 : 3.6, { id: 'nyc-subway-entrance' }));
+  output.themeStats.subwayEntrances += 1;
+}
+
 function streetFurniture(output, batches, theme, nodes, primary, landmarkId) {
   const { add } = batches;
   const candidates = nodes.filter(node => node !== primary || landmarkId !== 'scramble_jumbo');
@@ -907,8 +1208,9 @@ function streetFurniture(output, batches, theme, nodes, primary, landmarkId) {
   const clearsRoad = (x, z, w, d) => roads.every(road => x + w / 2 < road.minX ||
     x - w / 2 > road.maxX || z + d / 2 < road.minZ || z - d / 2 > road.maxZ);
   let installedShelter = false;
+  let installedSubway = false;
   for (const [index, node] of candidates.entries()) {
-    if (index % 3 !== 0) continue;
+    if (index % 2 !== 0 && index !== 0) continue;
     const neighbor = nodes.find(candidate => node.neighbors.includes(candidate.id)) ?? primary;
     const dx = Math.sign(neighbor.x - node.x);
     const dz = Math.sign(neighbor.z - node.z);
@@ -923,7 +1225,10 @@ function streetFurniture(output, batches, theme, nodes, primary, landmarkId) {
     const edge = side * 6.9;
     const [x, , z] = frame(edge, 0, 0);
     const facing = yaw + (side < 0 ? Math.PI : 0);
-    if (!installedShelter) {
+    if (theme.hasSubwayEntrance && !installedSubway) {
+      installedSubway = true;
+      drawSubwayEntrance(add, output, frame, yaw, side);
+    } else if (!installedShelter) {
       installedShelter = true;
       add('box', 'trim', ...frame(edge, 2.62, 0), 3.8, 0.16, 1.49, yaw);
       add('box', 'glass', ...frame(edge + side * 0.68, 1.43, 0), 3.66, 2.2, 0.078, yaw);
@@ -934,29 +1239,38 @@ function streetFurniture(output, batches, theme, nodes, primary, landmarkId) {
       registerBench(output, add, x, z, facing);
       output.dryShelters.push(box(x, 1.35, z, dx ? 3.8 : 1.49, 2.7, dx ? 1.49 : 3.8, { id: 'bus-shelter' }));
       const [kx, , kz] = frame(-edge, 0, -1.85);
-      if (clearsRoad(kx, kz, dx ? 2.43 : 1.61, dx ? 1.61 : 2.43)) {
-        add('box', 'fixture', kx, 0.91, kz, dx ? 2.2 : 1.4, 1.82, dx ? 1.4 : 2.2);
-        add('box', 'red', kx, 1.9, kz, dx ? 2.43 : 1.61, 0.19, dx ? 1.61 : 2.43);
-        add('plane', 'sign3', ...frame(-edge + side * 0.71, 1.12, -1.85), 1.63, 0.79, 1, facing + Math.PI);
+      if (clearsRoad(kx, kz, dx ? 3.6 : 1.6, dx ? 1.6 : 3.6)) {
+        if (theme.hasVendingClusters) {
+          vendingBank(add, output, kx, 0, kz, facing + Math.PI, 3, `vending-cluster-${node.id}`);
+          output.themeStats.vendingMachines += 3;
+        } else {
+          add('box', 'fixture', kx, 0.91, kz, dx ? 2.2 : 1.4, 1.82, dx ? 1.4 : 2.2);
+          add('box', 'red', kx, 1.9, kz, dx ? 2.43 : 1.61, 0.19, dx ? 1.61 : 2.43);
+          add('plane', 'sign3', ...frame(-edge + side * 0.71, 1.12, -1.85), 1.63, 0.79, 1, facing + Math.PI);
+        }
       }
-    } else registerBench(output, add, x, z, facing);
+    } else if (theme.hasVendingClusters && index % 4 === 2) {
+      vendingBank(add, output, x, 0, z, facing, 2, `vending-pair-${node.id}`);
+      output.themeStats.vendingMachines += 2;
+    } else {
+      registerBench(output, add, x, z, facing);
+    }
     add('cylinder', 'fixture', ...frame(edge, 0.48, 2.35), 0.47, 0.96, 0.47);
     add('cylinder', 'trim', ...frame(edge, 0.96, 2.35), 0.53, 0.07, 0.53);
-    add('box', 'facade', ...frame(edge, 0.69, -2.63), 0.62, 1.38, 0.48, yaw, 0x32577f);
-    add('box', 'trim', ...frame(edge - side * 0.25, 0.98, -2.63), 0.38, 0.1, 0.08, yaw);
-    if (node.neighbors.length >= 3 || index % 2 === 0 && installedShelter && index > 0) continue;
-    const carYaw = Math.atan2(dx, dz);
-    const parkingSide = [-side, side].find(sign => {
-      const [cx, , cz] = frame(sign * 6.06, 0, 3.15);
-      return clearsRoad(cx, cz, dx ? 5.35 : 2.25, dx ? 2.25 : 5.35);
-    });
-    if (parkingSide === undefined) continue;
-    const [cx, , cz] = frame(parkingSide * 6.06, 0, 3.15);
-    add('box', 'concrete', cx, 0.008, cz, dx ? 5.3 : 2.25, 0.022, dx ? 2.25 : 5.3, 0, 0x9a9292);
-    for (const ahead of [0.54, 5.8]) {
-      add('box', 'crossing', ...frame(parkingSide * 6.06, 0.024, ahead), 2.2, 0.014, 0.09, carYaw);
+    if (!theme.hasSubwayEntrance || index > 0) {
+      add('box', 'facade', ...frame(edge, 0.69, -2.63), 0.62, 1.38, 0.48, yaw, 0x32577f);
+      add('box', 'trim', ...frame(edge - side * 0.25, 0.98, -2.63), 0.38, 0.1, 0.08, yaw);
     }
-    authoredProp({ id: `parking-${node.id}`, type: 'sports_car', x: cx, y: 0.02, z: cz, rotation: carYaw }, batches, theme, () => 0, output);
+    if (node.neighbors.length >= 3) continue;
+    const carYaw = Math.atan2(dx, dz);
+    const [oppX, , oppZ] = frame(-side * 6.06, 0, 2.4);
+    if (!clearsRoad(oppX, oppZ, dx ? 5.35 : 2.25, dx ? 2.25 : 5.35)) continue;
+    add('box', 'concrete', oppX, 0.008, oppZ, dx ? 5.3 : 2.25, 0.022, dx ? 2.25 : 5.3, 0, 0x9a9292);
+    for (const ahead of [-0.2, 5.0]) {
+      add('box', 'crossing', ...frame(-side * 6.06, 0.024, ahead), 2.2, 0.014, 0.09, carYaw);
+    }
+    const carType = theme.hasYellowTaxis ? 'yellow_taxi' : 'sports_car';
+    authoredProp({ id: `parking-${node.id}`, type: carType, x: oppX, y: 0.02, z: oppZ, rotation: carYaw }, batches, theme, () => 0, output);
   }
 }
 
@@ -973,9 +1287,11 @@ function roadStation(output, primary, id) {
   const dx = Math.sign(target.x - origin.x);
   const dz = Math.sign(target.z - origin.z);
   const yaw = Math.atan2(dx, dz);
-  return { x, z, dx, dz, yaw, width: Math.min(origin.width, target.width),
+  return {
+    x, z, dx, dz, yaw, width: Math.min(origin.width, target.width),
     point: (across, y, along = 0) => [x + dz * across + dx * along, y, z - dx * across + dz * along],
-    size: (width, depth) => dx ? [depth, width] : [width, depth] };
+    size: (width, depth) => dx ? [depth, width] : [width, depth],
+  };
 }
 
 function support(output, landmark, x, z, w, height, d) {
@@ -983,34 +1299,44 @@ function support(output, landmark, x, z, w, height, d) {
   output.buildingColliders.push(box(x, height / 2, z, w, height, d, { landmarkId: landmark.id }));
 }
 
-function overpass(output, add, station, landmark) {
+function overpass(output, add, station, landmark, theme) {
   const { point, size, yaw } = station;
-  const span = 16.4;
-  const length = 4.1;
-  const deckY = 6.05;
-  add('box', 'facade', ...point(0, deckY, 0), span, 0.62, length, yaw, 0x647d77);
-  add('box', 'deck', ...point(0, deckY + 0.37, 0), span, 0.13, length, yaw);
+  const span = 17.2;
+  const length = 4.5;
+  const deckY = 6.08;
+  const steelGreen = theme.overpassColor ?? 0x2b4a3c;
+  // Classic NYC dark-green riveted steel elevated railway girder & timber tie track bed
+  add('box', 'facade', ...point(0, deckY, 0), span, 0.72, length, yaw, steelGreen);
+  add('box', 'deck', ...point(0, deckY + 0.41, 0), span, 0.14, length - 0.35, yaw);
+  for (const railZ of [-1.15, -0.42, 0.42, 1.15]) {
+    add('box', 'fixture', ...point(0, deckY + 0.51, railZ), span, 0.08, 0.09, yaw);
+  }
   for (const offset of [-1, 1]) {
-    const across = offset * (station.width / 2 + 1.75);
-    for (const along of [-1.63, 1.63]) {
+    const across = offset * (station.width / 2 + 1.78);
+    for (const along of [-1.72, 1.72]) {
       const [x, , z] = point(across, 0, along);
       add('box', 'concrete', x, 0.28, z, 0.74, 0.56, 0.74, yaw, 0x8a8b84);
-      add('box', 'facade', x, 3.07, z, 0.42, 5.68, 0.42, yaw, 0x66817c);
-      add('box', 'fixture', x, 3.12, z, 0.49, 5.36, 0.16, yaw);
+      add('box', 'facade', x, 3.08, z, 0.46, 5.7, 0.46, yaw, steelGreen);
+      add('box', 'fixture', x, 3.12, z, 0.52, 5.4, 0.18, yaw);
       support(output, landmark, x, z, 0.74, 6.0, 0.74);
     }
-    const along = offset * 1.94;
-    add('box', 'fixture', ...point(0, deckY + 1.47, along), span, 0.17, 0.2, yaw);
-    add('box', 'fixture', ...point(0, deckY - 0.33, along), span, 0.28, 0.2, yaw);
+    // Cross-bracing between overpass bent columns
+    beam(add, 'facade', point(across, 2.2, -1.72), point(across, 5.5, 1.72), 0.14, steelGreen);
+    beam(add, 'facade', point(across, 5.5, -1.72), point(across, 2.2, 1.72), 0.14, steelGreen);
+    const along = offset * 2.12;
+    add('box', 'facade', ...point(0, deckY + 1.54, along), span, 0.2, 0.22, yaw, steelGreen);
+    add('box', 'facade', ...point(0, deckY - 0.36, along), span, 0.32, 0.24, yaw, steelGreen);
     for (const pos of [-8, -6, -4, -2, 0, 2, 4, 6, 8]) {
-      add('box', 'fixture', ...point(pos, deckY + 0.65, along), 0.15, 1.73, 0.18, yaw);
-      if (pos < 8) beam(add, 'fixture', point(pos, deckY - 0.27, along), point(pos + 2, deckY + 1.46, along), 0.14);
+      add('box', 'facade', ...point(pos, deckY + 0.68, along), 0.17, 1.8, 0.2, yaw, steelGreen);
+      if (pos < 8) beam(add, 'facade', point(pos, deckY - 0.28, along), point(pos + 2, deckY + 1.52, along), 0.15, steelGreen);
     }
   }
-  for (const x of [-4.4, 0, 4.4]) {
-    add('box', 'glow', ...point(x, deckY - 0.37), 0.74, 0.07, 0.13, yaw, 0xf5c691);
-    const [lx, ly, lz] = point(x, deckY - 0.59);
-    output.lampSpecs.push({ position: position(lx, ly, lz), color: 0xffc991 });
+  // Warm amber sodium under-bridge lights
+  for (const x of [-4.8, 0, 4.8]) {
+    add('box', 'fixture', ...point(x, deckY - 0.34, 0), 0.9, 0.1, 0.28, yaw);
+    add('box', 'glow', ...point(x, deckY - 0.41, 0), 0.78, 0.08, 0.18, yaw, 0xffb861);
+    const [lx, ly, lz] = point(x, deckY - 0.62, 0);
+    output.lampSpecs.push({ position: position(lx, ly, lz), color: 0xffba66 });
   }
   const [w, d] = size(span, length);
   output.dryShelters.push(box(station.x, deckY / 2, station.z, w, deckY, d, { id: landmark.id }));
@@ -1065,12 +1391,13 @@ function chinatown(output, add, station, landmark, theme) {
 
 function scramble(output, add, node, landmark, theme) {
   const { x, z, width } = node;
+  // High-contrast diagonal Scramble X-Crossing across the entire intersection
   for (const direction of [-1, 1]) {
     const yaw = direction * Math.PI / 4;
-    for (let index = -4; index <= 4; index++) {
-      const length = index * 1.02;
-      add('box', 'crossing', x + Math.sin(yaw) * length, ROAD_Y + 0.011 + direction * 0.001,
-        z + Math.cos(yaw) * length, 1.71, 0.015, 0.52, yaw);
+    for (let index = -5; index <= 5; index++) {
+      const length = index * 0.96;
+      add('box', 'crossing', x + Math.sin(yaw) * length, ROAD_Y + 0.012 + direction * 0.001,
+        z + Math.cos(yaw) * length, 2.35, 0.016, 0.54, yaw);
     }
   }
   const corner = [...CORNERS].sort((a, b) => {
@@ -1078,32 +1405,72 @@ function scramble(output, add, node, landmark, theme) {
     return Number(rank(b)) - Number(rank(a));
   })[0];
   const [sx, sz] = corner;
-  const screenX = x + sx * 7.37;
-  const screenZ = z + sz * 7.37;
   const facing = Math.atan2(-sx, -sz);
-  add('box', 'trim', screenX, 7.4, screenZ, 7.25, 4.04, 0.49, facing);
-  add('plane', 'screen', screenX - sx * 0.184, 7.4, screenZ - sz * 0.184, 6.94, 3.71, 1, facing);
-  const mastX = x + sx * 7.42;
-  const mastZ = z + sz * 7.42;
-  add('box', 'facade', mastX, 2.8, mastZ, 0.54, 5.6, 0.54, facing, 0x646e88);
-  support(output, landmark, mastX, mastZ, 0.68, 5.6, 0.68);
-  output.lampSpecs.push({ position: position(screenX - sx * 0.49, 6.6, screenZ - sz * 0.49), color: theme.neon[0] });
+
+  // Iconic Shibuya 109 Cylindrical Corner Tower rising above colonnade piloti (preserving >= 2.7m sidewalk clearance)
+  const mastX = x + sx * 7.45;
+  const mastZ = z + sz * 7.45;
+  add('cylinder', 'fixture', mastX, 2.25, mastZ, 0.72, 4.5, 0.72);
+  support(output, landmark, mastX, mastZ, 0.76, 4.5, 0.76);
+
+  const drumX = x + sx * 8.15;
+  const drumZ = z + sz * 8.15;
+  const drumBaseY = 4.4;
+  const drumTopY = 21.2;
+  const drumH = drumTopY - drumBaseY;
+  add('cylinder', 'facade', drumX, (drumBaseY + drumTopY) / 2, drumZ, 5.2, drumH, 5.2, facing, 0xdde6f2);
+  add('cylinder', 'trim', drumX, drumBaseY + 0.12, drumZ, 5.42, 0.26, 5.42);
+  for (const bandY of [6.4, 12.2, 15.2, 18.0, 21.1]) {
+    add('cylinder', 'glow', drumX, bandY, drumZ, 5.34, 0.12, 5.34, 0, bandY > 17 ? 0xff4ab3 : 0x38e8ff);
+  }
+  // Glowing SHIBUYA 109 circular crown band + rooftop beacon spire
+  add('cylinder', 'shibuyaCrown', drumX, 19.55, drumZ, 5.38, 2.55, 5.38, facing);
+  add('cylinder', 'fixture', drumX, 22.8, drumZ, 0.18, 3.2, 0.18);
+  add('sphere', 'glow', drumX, 24.45, drumZ, 0.42, 0.42, 0.42, 0, 0xff4ab3);
+  output.themeStats.shibuyaRotundas += 1;
+
+  // Giant L-shaped / dual-wing wrap-around Jumbo LED Advertising Screens facing the Scramble
+  const wingAngles = [Math.atan2(-sx, 0), Math.atan2(0, -sz)];
+  wingAngles.forEach((wingYaw, idx) => {
+    const wx = drumX + Math.sin(wingYaw) * 2.74;
+    const wz = drumZ + Math.cos(wingYaw) * 2.74;
+    add('box', 'trim', wx, 9.2, wz, 5.15, 4.15, 0.34, wingYaw);
+    add('box', 'glow', wx, 11.34, wz, 5.22, 0.11, 0.38, wingYaw, idx === 0 ? 0x38e8ff : 0xff4ab3);
+    add('plane', 'screen', wx + Math.sin(wingYaw) * 0.185, 9.2, wz + Math.cos(wingYaw) * 0.185, 4.92, 3.88, 1, wingYaw);
+  });
+  output.lampSpecs.push(
+    { position: position(drumX - sx * 1.9, 8.2, drumZ - sz * 1.9), color: 0x38e8ff },
+    { position: position(drumX - sx * 1.2, 18.8, drumZ - sz * 1.2), color: 0xff4ab3 },
+  );
+
+  // White metallic Japanese pedestrian guardrails around all 4 crossing corners
   for (const [east, south] of CORNERS) {
     for (const xOrZ of [0, 1]) {
       const dx = xOrZ ? east : 0;
       const dz = xOrZ ? 0 : south;
-      const railX = x + east * (width / 2 + 0.52) + dx * 1.44;
-      const railZ = z + south * (width / 2 + 0.52) + dz * 1.44;
+      const railX = x + east * (width / 2 + 0.54) + dx * 1.58;
+      const railZ = z + south * (width / 2 + 0.54) + dz * 1.58;
       const railYaw = Math.atan2(dx, dz) + HALF_PI;
-      add('box', 'fixture', railX, 0.82, railZ, 1.34, 0.064, 0.069, railYaw);
-      for (const side of [-1, 1]) add('cylinder', 'fixture', railX + dx * side * 0.65, 0.44,
-        railZ + dz * side * 0.65, 0.082, 0.88, 0.082);
+      add('box', 'fixture', railX, 0.86, railZ, 1.68, 0.068, 0.072, railYaw);
+      add('box', 'fixture', railX, 0.48, railZ, 1.62, 0.052, 0.056, railYaw);
+      for (const side of [-1, 0, 1]) {
+        add('cylinder', 'fixture', railX + dx * side * 0.78, 0.44, railZ + dz * side * 0.78, 0.084, 0.88, 0.084);
+      }
     }
   }
-  for (const offset of [-0.6, 0.6]) {
-    authoredProp({ id: `scramble-vending-${offset}`, type: 'vending_machine', x: x - sx * (6.8 + offset), y: 0,
-      z: z - sz * 7.35, rotation: Math.atan2(sx, sz) }, { add }, theme, () => 0, output);
-  }
+
+  // Colorful glowing Japanese vending machine cluster at opposite crossing corner
+  vendingBank(
+    add,
+    output,
+    x - sx * 7.25,
+    0,
+    z - sz * 7.35,
+    Math.atan2(sx, sz),
+    3,
+    'scramble-vending-bank',
+  );
+  output.themeStats.vendingMachines += 3;
 }
 
 function coast(output, add, theme, random, boundary, landmark) {
@@ -1181,6 +1548,7 @@ function coast(output, add, theme, random, boundary, landmark) {
   }
   landmark.position = position(...frame(0, 0, strip / 2));
 }
+
 function nativeStreet(blueprint, output, batches, theme) {
   const nativeZ = [-32, -22, -12, -2, 8];
   const nodes = nativeZ.map((z, index) => ({
@@ -1196,10 +1564,13 @@ function nativeStreet(blueprint, output, batches, theme) {
     const max = entry.worldBounds.max;
     const bounds = { minX: min[0], minY: min[1], minZ: min[2], maxX: max[0], maxY: max[1], maxZ: max[2] };
     const url = spec?.profile === 'procedural' ? undefined : spec?.url ?? `.${entry.moduleUrl}`;
-    return { ...spec, id: entry.id, native: true, moduleId: entry.moduleId, url, position: position(x, y, z), x, y, z, yaw, width, depth, height, entryWidth: 2, entryHeight: 2.35,
+    return {
+      ...spec, id: entry.id, ordinal: index, native: true, moduleId: entry.moduleId, url,
+      position: position(x, y, z), x, y, z, yaw, width, depth, height, entryWidth: 2, entryHeight: 2.35,
       center: position((min[0] + max[0]) / 2, y, (min[2] + max[2]) / 2),
       entryPoint: position(x + Math.sin(yaw) * 0.95, y, z + Math.cos(yaw) * 0.95),
-      bounds, world: bounds, semantic: SEMANTICS[index] };
+      bounds, world: bounds, semantic: SEMANTICS[index],
+    };
   });
   output.dryShelters = [...mercer.dryShelters];
   output.walkBounds = { minX: -19, maxX: 19, minZ: -40, maxZ: 12, minY: ROAD_Y, maxY: 32 };
@@ -1208,7 +1579,7 @@ function nativeStreet(blueprint, output, batches, theme) {
     registerShop(output, slot);
     drawFallbackRoom(slot, output, batches, theme, index);
     const x = slot.x - Math.sign(slot.x) * 0.11;
-    batches.add('plane', `sign${index}`, x, slot.height - 0.48, slot.z, Math.min(4.1, slot.width * 0.64), 0.72, 1, slot.yaw);
+    batches.add('plane', `sign${index % theme.signs.length}`, x, slot.height - 0.48, slot.z, Math.min(4.1, slot.width * 0.64), 0.72, 1, slot.yaw);
     if (theme.shopStyle === 'lanterns') {
       batches.add('sphere', 'glow', slot.x - Math.sign(slot.x) * 0.42, slot.height - 0.86, slot.z - 2.8, 0.44, 0.57, 0.44, slot.yaw, theme.neon[0]);
       batches.add('sphere', 'glow', slot.x - Math.sign(slot.x) * 0.42, slot.height - 0.86, slot.z + 2.8, 0.44, 0.57, 0.44, slot.yaw, theme.neon[1]);
@@ -1218,7 +1589,7 @@ function nativeStreet(blueprint, output, batches, theme) {
 }
 
 function generatedStreet(blueprint, output, batches, theme, random) {
-  const { width, height } = blueprint.grid;
+  const { width } = blueprint.grid;
   const { add } = batches;
   const boundary = TILE * width / 2;
   output.groundBounds = { minX: -boundary, maxX: boundary, minZ: -boundary, maxZ: boundary, minY: ROAD_Y, maxY: 38 };
@@ -1250,12 +1621,12 @@ function generatedStreet(blueprint, output, batches, theme, random) {
   if (landmarkId === 'coastal_pier') {
     batches.materials.ocean.userData.setCoast(output.coastSide === 'east', boundary);
     coast(output, addLandmark, theme, random, boundary, landmark);
-  }
-  else if (landmarkId === 'scramble_jumbo') scramble(output, addLandmark, primaryRoad, landmark, theme);
-  else {
+  } else if (landmarkId === 'scramble_jumbo') {
+    scramble(output, addLandmark, primaryRoad, landmark, theme);
+  } else {
     const station = roadStation(output, primaryRoad, landmarkId);
     landmark.position = position(station.x, 0, station.z);
-    if (landmarkId === 'overpass') overpass(output, addLandmark, station, landmark);
+    if (landmarkId === 'overpass') overpass(output, addLandmark, station, landmark, theme);
     else chinatown(output, addLandmark, station, landmark, theme);
   }
   output.landmarks.push(landmark);
@@ -1277,8 +1648,22 @@ export function generateTown(raw, options = {}) {
     ...tile, id: cellId(tile.x, tile.z), gridX: tile.x, gridZ: tile.z,
     x: worldCoordinate(tile.x, blueprint.grid.width), z: worldCoordinate(tile.z, blueprint.grid.height),
   }));
-  const output = { root, blueprint, warnings, tiles, roomSlots: [], dryShelters: [], buildingColliders: [],
-    groundSurfaces: [], signalMeshes: [], roomDrawCalls: 0, landmarks: [], plazaClusters: [], interactables: [], lampSpecs: [] };
+  const output = {
+    root, blueprint, warnings, tiles, roomSlots: [], dryShelters: [], buildingColliders: [],
+    groundSurfaces: [], signalMeshes: [], roomDrawCalls: 0, landmarks: [], plazaClusters: [],
+    interactables: [], lampSpecs: [],
+    themeStats: {
+      fireEscapes: 0,
+      waterTowers: 0,
+      yellowTaxis: 0,
+      subwayEntrances: 0,
+      curtainTowers: 0,
+      verticalNeonBlades: 0,
+      shibuyaRotundas: 0,
+      rooftopBillboards: 0,
+      vendingMachines: 0,
+    },
+  };
   if (blueprint.baseLayout === 'mercer_flagship') nativeStreet(blueprint, output, batches, theme);
   else generatedStreet(blueprint, output, batches, theme, random);
   for (const prop of blueprint.props) authoredProp(prop, batches, theme, random, output);
@@ -1293,19 +1678,39 @@ export function generateTown(raw, options = {}) {
     intersectionCount: output.roadGraph.nodes.filter(node => node.neighbors.length >= 3).length,
   };
   const signalColor = new Color();
-  output.setSurfaceWeather = ({ wetness = theme.wetness ?? 0, daylight } = {}) => {
+  const snowTint = new Color(0xf0f5fc);
+  const roadSnowTint = new Color(0xc7d2e0);
+  const surfaceState = { wetness: theme.wetness ?? 0, daylight: theme.windowStyle === 'shutters' ? 1 : 0, snowCover: 0 };
+
+  output.setSurfaceWeather = ({ wetness = surfaceState.wetness, daylight = surfaceState.daylight, snowCover = 0 } = {}) => {
+    const snow = Math.max(0, Math.min(1, Number.isFinite(snowCover) ? snowCover : 0));
+    surfaceState.wetness = wetness;
+    surfaceState.daylight = daylight;
+    surfaceState.snowCover = snow;
+
     const road = batches.materials.asphalt;
-    const roughnessMap = wetness > 0.35 ? textures.wetAsphaltRoughness : textures.asphaltRoughness;
+    const roughnessMap = wetness > 0.35 && snow < 0.5 ? textures.wetAsphaltRoughness : textures.asphaltRoughness;
     if ((road.roughnessMap === null) !== (roughnessMap === null) || (road.clearcoat > 0) !== (wetness > 0)) {
       road.needsUpdate = true;
     }
     road.roughnessMap = roughnessMap;
-    road.roughness = (theme.roadRoughness?.dry ?? 0.91) * (1 - wetness) + (theme.roadRoughness?.wet ?? 0.32) * wetness;
-    road.color.set(theme.road).multiplyScalar(1 - wetness * 0.25);
-    road.metalness = wetness * 0.19;
-    road.clearcoat = wetness * 0.81;
-    road.clearcoatRoughness = 0.48 - wetness * 0.24;
+    const baseRoadRough = (theme.roadRoughness?.dry ?? 0.91) * (1 - wetness) + (theme.roadRoughness?.wet ?? 0.32) * wetness;
+    road.roughness = baseRoadRough * (1 - snow * 0.55) + 0.92 * (snow * 0.55);
+    road.color.set(theme.road).multiplyScalar(1 - wetness * (1 - snow * 0.6) * 0.25).lerp(roadSnowTint, snow * 0.48);
+    road.metalness = wetness * (1 - snow * 0.7) * 0.19;
+    road.clearcoat = wetness * (1 - snow * 0.75) * 0.81;
+    road.clearcoatRoughness = 0.48 - wetness * 0.24 + snow * 0.28;
     road.envMapIntensity = 1 + wetness * 0.22;
+
+    // Soft snow accumulation across sidewalks, rooftops, cornices, decks, shrubs & distant ground; exact restore when snow === 0.
+    batches.materials.pavement.color.set(theme.sidewalk).lerp(snowTint, snow * 0.72);
+    batches.materials.pavement.roughness = 0.87 + snow * 0.08;
+    batches.materials.roof.color.set(0xd8dde4).lerp(snowTint, snow * 0.88);
+    batches.materials.cornice.color.set(theme.cornice ?? theme.trim).lerp(snowTint, snow * 0.52);
+    batches.materials.shrub.color.set(theme.foliage).lerp(snowTint, snow * 0.62);
+    batches.materials.deck.color.set(0xb79a79).lerp(snowTint, snow * 0.58);
+    batches.materials.distantGround.color.set(0xffffff).lerp(snowTint, snow * 0.75);
+
     batches.materials.lampPool.opacity = textures.lampPool ? (1 - (daylight ?? 0)) * 0.25 : 0;
     if (daylight !== undefined) {
       batches.materials.skyline.emissiveIntensity = 0.78 * (1 - daylight);
@@ -1314,7 +1719,14 @@ export function generateTown(raw, options = {}) {
       }
     }
   };
-  output.setSurfaceWeather({ daylight: theme.windowStyle === 'shutters' ? 1 : 0 });
+  output.getSurfaceWeather = () => ({
+    ...surfaceState,
+    pavementColor: batches.materials.pavement.color.getHex(),
+    roadColor: batches.materials.asphalt.color.getHex(),
+    roofColor: batches.materials.roof.color.getHex(),
+    roadRoughness: batches.materials.asphalt.roughness,
+  });
+  output.setSurfaceWeather({ daylight: theme.windowStyle === 'shutters' ? 1 : 0, snowCover: 0 });
   output.updateSignals = signalMap => {
     for (const signal of output.signalMeshes) {
       const axis = signalMap instanceof Map ? signalMap.get(signal.nodeId) : signalMap?.[signal.nodeId];

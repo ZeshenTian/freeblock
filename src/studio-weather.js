@@ -97,8 +97,12 @@ export function createWeatherField(scene) {
       material.uniforms.snow.value = Number(snow);
       material.uniforms.strength.value = strength;
       material.uniforms.pixelRatio.value = pixelRatio;
-      if (!field.visible) visibleCount = suppressed = 0;
-      if (field.visible && !previous) field.position.set(Infinity, Infinity, Infinity);
+      if (!field.visible) {
+        visibleCount = suppressed = 0;
+      } else if (!previous) {
+        visibleCount = PARTICLES;
+        field.position.set(Infinity, Infinity, Infinity);
+      }
     },
     step(dt, camera) {
       if (!field.visible) return;
