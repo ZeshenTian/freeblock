@@ -4,7 +4,7 @@
   "world": {
     "id": "mercer-flagship-district",
     "name": "FreeBlock 旗舰街区",
-    "description": "在紧凑的 45 米 FreeBlock 主街穿行于 24/7 便利店、First Reserve 银行与 Afterglow 霓虹酒吧之间。"
+    "description": "在紧凑的 45 米 FreeBlock 主街穿行于 24/7 Store、Bank Lobby与 Afterglow Bar之间。"
   },
   "zones": [
     {
@@ -15,17 +15,17 @@
     {
       "id": "zone_convenience_store",
       "node": "assembly_mod_convenience_store",
-      "name": "24/7 便利店"
+      "name": "24/7 Store"
     },
     {
       "id": "zone_bank_lobby",
       "node": "assembly_mod_bank_lobby",
-      "name": "First Reserve 银行大厅"
+      "name": "Bank Lobby"
     },
     {
       "id": "zone_afterglow_bar",
       "node": "assembly_mod_afterglow_bar",
-      "name": "Afterglow 霓虹酒吧"
+      "name": "Afterglow Bar"
     }
   ],
   "landmarks": [
@@ -130,7 +130,7 @@
       "node": "convenience_entrance",
       "name": "便利店入口",
       "category": "entrance",
-      "description": "24/7 便利店两扇玻璃门之间的入口。",
+      "description": "24/7 Store两扇玻璃门之间的入口。",
       "aliases": [
         "24/7 大门",
         "store entrance"
@@ -209,7 +209,7 @@
       "node": "bank_entrance",
       "name": "银行入口",
       "category": "entrance",
-      "description": "First Reserve 银行的内嵌青铜双开门。",
+      "description": "Bank Lobby的内嵌青铜双开门。",
       "aliases": [
         "银行大门",
         "bank entrance"

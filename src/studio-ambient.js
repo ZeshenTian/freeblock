@@ -17,7 +17,7 @@ const CUES = {
   stand: { en: 'Back on your feet', zh: '起身继续走' },
   alarmOn: { en: 'Bank alarm active', zh: '银行警报已开启' },
   alarmOff: { en: 'Bank alarm reset', zh: '银行警报已重置' },
-  musicOn: { en: 'Afterglow jazz is playing', zh: '余晖酒吧正在播放爵士乐' },
+  musicOn: { en: 'Afterglow jazz is playing', zh: 'Afterglow Bar正在播放爵士乐' },
   musicOff: { en: 'Jukebox switched off', zh: '点唱机已关闭' },
   bell: { en: 'Shop bell rang', zh: '便利店门铃响了' },
 };
