@@ -1,6 +1,6 @@
 # Day 9 · FreeBlock 世界工作台（v0.3.9）
 
-选规模、皮肤和种子，就能生成一座可步行、可开车的街区。可以从四个主题场景或 Mercer 原版街区起步，再把自己的房间和整城布局加入预设。工作台使用本站的 GLB 资源，无需服务器 API 或 API Key。
+选规模、皮肤和种子，就能生成一座可步行、可开车的街区。右侧九格提供四个主题世界，追加配置后会自动点亮更多格子。可以把自己的房间和整城布局加入目录。工作台使用本站的 GLB 资源，无需服务器 API 或 API Key。
 
 ## 快速开始
 
@@ -32,7 +32,7 @@ npm run dev
 | --- | --- |
 | `schema` | 固定为 `world.blueprint.v1` |
 | `meta` | `seed` 为 0 至 4294967295 的整数，`name` 可选 |
-| `baseLayout` | `generated` 生成街区，`mercer_flagship` 使用 Mercer 原版街景 |
+| `baseLayout` | `generated` 生成街区，`mercer_flagship` 使用原版街景 |
 | `scale` | `single_street`、`crossroads` 对应 3×3 瓦片，`district_2x2` 对应 5×5，`town_3x3` 对应 7×7 |
 | `theme` | 选择下表中的四种皮肤之一 |
 | `weatherPreset` | 六种工作台天气为 `day_clear`、`golden_afternoon`、`dusk_wet`、`night_rain`、`neon_blaze`、`snow_blizzard` |
@@ -131,7 +131,7 @@ JS
 }
 ```
 
-`footprintHint` 用米记录资产尺寸，实际摆放按所选槽位和 GLB 边界计算。`defaultSlot` 可填建议槽位或 `null`，在工作台仍可另选槽位。`mercer_shop` 用于仓库内的 Mercer 真店，`baked_room` 用于自制 GLB，`procedural` 使用生成店铺，这时把目录的 `url` 填成 `null`。全部目录 ID 从字母或数字开头，后续可以用字母、数字、下划线和连字符，最长 90 字符。
+`footprintHint` 用米记录资产尺寸，实际摆放按所选槽位和 GLB 边界计算。`defaultSlot` 可填建议槽位或 `null`，在工作台仍可另选槽位。`mercer_shop` 用于仓库内的原版店铺，`baked_room` 用于自制 GLB，`procedural` 使用生成店铺，这时把目录的 `url` 填成 `null`。全部目录 ID 从字母或数字开头，后续可以用字母、数字、下划线和连字符，最长 90 字符。
 
 | 内置房间 ID | 预设用途 |
 | --- | --- |

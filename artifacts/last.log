@@ -1,0 +1,53 @@
+
+> freeblock@0.3.9 build
+> node scripts/build.mjs
+
+[FreeBlock] Built play and studio entries
+
+> freeblock@0.3.9 build:pages
+> node scripts/build-pages.mjs
+
+[FreeBlock] Built play and studio entries
+[FreeBlock] Static GitHub Pages bundle ready at dist-pages/
+✔ 10-citizen cast starts with Riley holding coffee and chains >= 3 relay interceptions (6.254625ms)
+✔ Blocked coffee runner gets caught after >1.5s, spills coffee on pavement, and street auto-refills (2.486209ms)
+✔ Shove and scare stampede push pedestrians onto lanes, triggering emergency car brakes and horns (3.179ms)
+✔ 30-second Chaos Rush generates a bilingual Mercer Tabloid and reset restores clean baseline (8.037208ms)
+✔ reproducible buildings and connected roads · single_street · ny_neon_dusk (23.530875ms)
+✔ reproducible buildings and connected roads · single_street · tokyo_shibuya_rain (7.404667ms)
+✔ reproducible buildings and connected roads · single_street · sunlit_coastal (8.156792ms)
+✔ reproducible buildings and connected roads · single_street · neon_chinatown (8.424041ms)
+✔ reproducible buildings and connected roads · crossroads · ny_neon_dusk (5.710666ms)
+✔ reproducible buildings and connected roads · crossroads · tokyo_shibuya_rain (5.500458ms)
+✔ reproducible buildings and connected roads · crossroads · sunlit_coastal (6.114166ms)
+✔ reproducible buildings and connected roads · crossroads · neon_chinatown (6.184042ms)
+✔ reproducible buildings and connected roads · district_2x2 · ny_neon_dusk (8.825875ms)
+✔ reproducible buildings and connected roads · district_2x2 · tokyo_shibuya_rain (10.193209ms)
+✔ reproducible buildings and connected roads · district_2x2 · sunlit_coastal (6.664667ms)
+✔ reproducible buildings and connected roads · district_2x2 · neon_chinatown (7.988292ms)
+✔ reproducible buildings and connected roads · town_3x3 · ny_neon_dusk (11.58875ms)
+✔ reproducible buildings and connected roads · town_3x3 · tokyo_shibuya_rain (13.952833ms)
+✔ reproducible buildings and connected roads · town_3x3 · sunlit_coastal (12.45975ms)
+✔ reproducible buildings and connected roads · town_3x3 · neon_chinatown (9.658083ms)
+✔ repair oversized and malformed imports, preserve edited hash (0.655917ms)
+✔ seeds change the road topology while all streets and shop frontages remain connected (0.526416ms)
+✔ loop roads enclose one merged park across 2×1 or 2×2 cells (6.48175ms)
+✔ the coastal plan turns the boardwalk towards either open shore (0.5525ms)
+✔ Mercer room defaults bind the actual three local GLBs and allow a procedural replacement (5.750375ms)
+✔ compact pre-upgrade share links retain their original tile placements and shop profiles (0.778833ms)
+✔ both world catalogs load locally and recover from invalid browser responses (1.568625ms)
+✔ preset landmarks preserve two-way lanes and leave pedestrian clearance alongside them (16.359916ms)
+✔ two-way traffic keeps clearing intersections after multiple complete cycles (24.733958ms)
+✔ reject a malformed replacement without tearing down the playable room (20.915541ms)
+✔ steering eases in and returns to center with either keyboard layout (2.642875ms)
+✔ the chase camera holds a manual angle until moving and idle, then recenters gradually (0.322125ms)
+using deprecated parameters for the initialization function; pass a single object instead
+✔ 10 3D citizens relay-snatch coffee across Mercer Street and stampede live street traffic (439.490958ms)
+ℹ tests 33
+ℹ suites 0
+ℹ pass 33
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 544.401417

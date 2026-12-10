@@ -1,0 +1,348 @@
+{
+  "verdict": "pass",
+  "browser": "158.0.8127.108",
+  "gpu": [
+    {
+      "vendorId": 4203,
+      "deviceId": 0,
+      "vendorString": "Google Inc. (Apple)",
+      "deviceString": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Version 15.6 (Build 24G84))",
+      "driverVendor": "Apple",
+      "driverVersion": "15.6"
+    }
+  ],
+  "servedAfter": [
+    [
+      "/",
+      200,
+      "3d75f6aeac6abc22c40ba7beb5c29e6a750af502061d4a4ceec096f78663b42b"
+    ],
+    [
+      "style.css",
+      200,
+      "0fa7e77ce6ac9fbc1d90e121876ce846c501225b088954d3b2d113abe4f34027"
+    ],
+    [
+      "dist/studio.js",
+      200,
+      "4d9eb8ff1cf69c477e14354017a51fdcb917c12f155a7fbd371d0d91120fd113"
+    ],
+    [
+      "dist/app.js",
+      200,
+      "db94c4ebd0ccffb6dab55d7d47cb899a87e5d9a17168dad31ef50197f4f0c130"
+    ],
+    [
+      "worlds/scene-presets.json",
+      200,
+      "6f6b4ed704049df2605c21cdfff3fcfe18b1a0c68940c607c50a496bb6e8c943"
+    ],
+    [
+      "worlds/room-catalog.json",
+      200,
+      "1c0559bb7218f1becf11fa64b63eab2b7ad7d2740c3924b379c7aa2448135155"
+    ],
+    [
+      "worlds/assets/mercer/mod_base_street.glb",
+      200,
+      "a36e1265abf59c9b4ff0668989d7c5251f0b9cfb928dc7d196fc510556f74410"
+    ]
+  ],
+  "checked": 10,
+  "checks": [
+    {
+      "id": 1,
+      "status": "pass",
+      "detail": {
+        "domMatches": [],
+        "oldRoomTextMatches": [],
+        "checkedRenderedSigns": [
+          "PARK AVE",
+          "PARK ST · SUBWAY",
+          "METRO TIMES"
+        ]
+      }
+    },
+    {
+      "id": 2,
+      "status": "pass",
+      "detail": {
+        "studio": [
+          {
+            "id": "slot",
+            "text": "Afterglow Bar24/7 StoreBank Lobby",
+            "title": "房间槽位",
+            "aria": "房间槽位",
+            "value": "slot_afterglow_bar",
+            "expanded": null,
+            "pressed": null,
+            "options": [
+              "Afterglow Bar",
+              "24/7 Store",
+              "Bank Lobby"
+            ]
+          },
+          {
+            "id": "catalog",
+            "text": "房间库24/7 StoreBank LobbyAfterglow BarProcedural Shop",
+            "title": "房间库",
+            "aria": "房间库",
+            "value": "mercer_afterglow_bar",
+            "expanded": null,
+            "pressed": null,
+            "options": [
+              "房间库",
+              "24/7 Store",
+              "Bank Lobby",
+              "Afterglow Bar",
+              "Procedural Shop"
+            ]
+          }
+        ],
+        "legacy": [
+          {
+            "title": "",
+            "aria": "槽位 1",
+            "options": [
+              "空槽位（全息框）",
+              "24/7 Store",
+              "Bank Lobby",
+              "Afterglow Bar",
+              "发光赛博魔方馆（彩蛋）",
+              "霓虹贩卖机小站（彩蛋）"
+            ]
+          },
+          {
+            "title": "",
+            "aria": "槽位 2",
+            "options": [
+              "空槽位（全息框）",
+              "24/7 Store",
+              "Bank Lobby",
+              "Afterglow Bar",
+              "发光赛博魔方馆（彩蛋）",
+              "霓虹贩卖机小站（彩蛋）"
+            ]
+          },
+          {
+            "title": "",
+            "aria": "槽位 3",
+            "options": [
+              "空槽位（全息框）",
+              "24/7 Store",
+              "Bank Lobby",
+              "Afterglow Bar",
+              "发光赛博魔方馆（彩蛋）",
+              "霓虹贩卖机小站（彩蛋）"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 3,
+      "status": "pass",
+      "detail": {
+        "studioPresetButtons": [
+          "ny_overpass_dusk",
+          "shibuya_scramble_rain",
+          "coastal_boardwalk_sun",
+          "chinatown_arch_neon"
+        ],
+        "studioSelectorIds": [
+          "weather",
+          "slot",
+          "catalog"
+        ]
+      }
+    },
+    {
+      "id": 4,
+      "status": "pass",
+      "detail": {
+        "before": 42,
+        "after": 3633
+      }
+    },
+    {
+      "id": 5,
+      "status": "pass",
+      "detail": {
+        "enabledInitially": 4,
+        "grid": [
+          "85.3281px 85.3281px 85.3438px",
+          "32px 32px 32px"
+        ],
+        "addedPreset": "independent_fifth_world",
+        "seed": 91827
+      }
+    },
+    {
+      "id": 6,
+      "status": "pass",
+      "detail": {
+        "top": [
+          "FreeBlock ↗",
+          "Play ▸",
+          "中文"
+        ],
+        "inDock": [
+          "Upload .glb",
+          "Export"
+        ]
+      }
+    },
+    {
+      "id": 7,
+      "status": "pass",
+      "detail": {
+        "invalidStates": [],
+        "clippedControls": [],
+        "blockedClicks": []
+      }
+    },
+    {
+      "id": 8,
+      "status": "pass",
+      "detail": {
+        "samples": 70,
+        "violations": [],
+        "legacyWorkbench": {
+          "audit": {
+            "offGrid": 0,
+            "gradients": 0,
+            "heavyShadows": 0,
+            "nestedBoxes": 0,
+            "pureBlackText": 0,
+            "wrappedControls": 0,
+            "iconBoxesChecked": 16,
+            "iconMismatch": 0
+          },
+          "client": 678,
+          "scroll": 678
+        }
+      }
+    },
+    {
+      "id": 9,
+      "status": "pass",
+      "detail": {
+        "mouseDelta": 0.45599999999999985,
+        "mouseHold": 0,
+        "legacyCameraChangeMeters": 4.758070942801787,
+        "turns": [
+          {
+            "key": "a",
+            "headingChange": 0.6168789426322498,
+            "steeringSamples": [
+              0.5652569012763884,
+              0.8400669517884166,
+              0.9411639195990774,
+              0.9783554156213906,
+              0.9905995714469932,
+              0.9965383156430563
+            ],
+            "speedAfter": 4.8579799999999995
+          },
+          {
+            "key": "d",
+            "headingChange": -0.6144111663676552,
+            "steeringSamples": [
+              -0.6321205588285577,
+              -0.8400669517884166,
+              -0.9411050540908276,
+              -0.9783337602111113,
+              -0.992037402394409,
+              -0.9965383156430562
+            ],
+            "speedAfter": 4.769999999999999
+          },
+          {
+            "key": "ArrowLeft",
+            "headingChange": 0.6356927224731455,
+            "steeringSamples": [
+              0.6324882543913077,
+              0.8402268048967564,
+              0.9412227262712429,
+              0.9783770493870839,
+              0.9920374023944091,
+              0.9970736518543897
+            ],
+            "speedAfter": 4.85798
+          },
+          {
+            "key": "ArrowRight",
+            "headingChange": -0.6144009219398752,
+            "steeringSamples": [
+              -0.6321205588285577,
+              -0.8402268048967506,
+              -0.9412227262712407,
+              -0.9783770493870831,
+              -0.992037402394409,
+              -0.9965383156430562
+            ],
+            "speedAfter": 4.769469999999998
+          }
+        ],
+        "legacyTurns": [
+          {
+            "key": "a",
+            "yawChange": 0.12031687919207457
+          },
+          {
+            "key": "d",
+            "yawChange": -0.1786177157977007
+          },
+          {
+            "key": "ArrowLeft",
+            "yawChange": 0.1713218855626435
+          },
+          {
+            "key": "ArrowRight",
+            "yawChange": -0.18145880547419768
+          }
+        ],
+        "headlessEscapeReleased": false
+      }
+    },
+    {
+      "id": 10,
+      "status": "pass",
+      "detail": {
+        "rooms": [
+          {
+            "label": "24/7 Store",
+            "status": 200,
+            "floors": 11
+          },
+          {
+            "label": "Bank Lobby",
+            "status": 200,
+            "floors": 11
+          },
+          {
+            "label": "Afterglow Bar",
+            "status": 200,
+            "floors": 3
+          }
+        ],
+        "old": [
+          {
+            "mode": "play",
+            "backend": "WebGPU",
+            "citizens": 10,
+            "traffic": 6
+          },
+          {
+            "mode": "play",
+            "backend": "WebGPU",
+            "citizens": 10,
+            "traffic": 6
+          }
+        ],
+        "browserErrors": [],
+        "supplementalErrors": []
+      }
+    }
+  ]
+}

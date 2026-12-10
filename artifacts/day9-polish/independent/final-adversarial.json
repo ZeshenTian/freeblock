@@ -1,0 +1,7020 @@
+{
+  "servedBefore": [
+    [
+      "/",
+      200,
+      "3d75f6aeac6abc22c40ba7beb5c29e6a750af502061d4a4ceec096f78663b42b"
+    ],
+    [
+      "style.css",
+      200,
+      "0fa7e77ce6ac9fbc1d90e121876ce846c501225b088954d3b2d113abe4f34027"
+    ],
+    [
+      "dist/studio.js",
+      200,
+      "4d9eb8ff1cf69c477e14354017a51fdcb917c12f155a7fbd371d0d91120fd113"
+    ],
+    [
+      "dist/app.js",
+      200,
+      "db94c4ebd0ccffb6dab55d7d47cb899a87e5d9a17168dad31ef50197f4f0c130"
+    ],
+    [
+      "worlds/scene-presets.json",
+      200,
+      "6f6b4ed704049df2605c21cdfff3fcfe18b1a0c68940c607c50a496bb6e8c943"
+    ],
+    [
+      "worlds/room-catalog.json",
+      200,
+      "1c0559bb7218f1becf11fa64b63eab2b7ad7d2740c3924b379c7aa2448135155"
+    ],
+    [
+      "worlds/assets/mercer/mod_base_street.glb",
+      200,
+      "a36e1265abf59c9b4ff0668989d7c5251f0b9cfb928dc7d196fc510556f74410"
+    ]
+  ],
+  "short-390x568": {
+    "errors": [],
+    "en-entry": {
+      "viewport": [
+        390,
+        568
+      ],
+      "height": 360,
+      "scrollHeight": 360,
+      "dockBottom": 423.59375,
+      "mode": "visible",
+      "documentHeight": 568,
+      "controls": [
+        {
+          "id": "fold",
+          "text": "",
+          "bottom": 104,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "seed",
+          "text": "Shuffle · 42",
+          "bottom": 140,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "New York",
+          "bottom": 176,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "Shibuya",
+          "bottom": 176,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "Coast",
+          "bottom": 176,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "Chinatown",
+          "bottom": 212,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "5",
+          "bottom": 212,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "6",
+          "bottom": 212,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "7",
+          "bottom": 248,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "8",
+          "bottom": 248,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "9",
+          "bottom": 248,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "1×",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "Cross",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "2×2",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "3×3",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "weather",
+          "text": "Clear dayGolden hourWet duskNight rainNeon nightBlizzard",
+          "bottom": 343.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "rooms",
+          "text": "Rooms · Afterglow Bar",
+          "bottom": 379.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "export",
+          "text": "Export",
+          "bottom": 415.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        }
+      ],
+      "audit": {
+        "viewport": {
+          "width": 390,
+          "height": 568
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 5,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "zh-switch": {
+      "viewport": [
+        390,
+        568
+      ],
+      "height": 360,
+      "scrollHeight": 360,
+      "dockBottom": 423.59375,
+      "mode": "visible",
+      "documentHeight": 568,
+      "controls": [
+        {
+          "id": "fold",
+          "text": "",
+          "bottom": 104,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "seed",
+          "text": "换种子 · 42",
+          "bottom": 140,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "纽约",
+          "bottom": 176,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "涩谷",
+          "bottom": 176,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "滨海",
+          "bottom": 176,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "唐人街",
+          "bottom": 212,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "5",
+          "bottom": 212,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "6",
+          "bottom": 212,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "7",
+          "bottom": 248,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "8",
+          "bottom": 248,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "9",
+          "bottom": 248,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "单街",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "十字",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "2×2",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "3×3",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "weather",
+          "text": "晴天金色午后湿路黄昏雨夜霓虹夜暴雪",
+          "bottom": 343.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "rooms",
+          "text": "房间 · Afterglow Bar",
+          "bottom": 379.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "export",
+          "text": "导出",
+          "bottom": 415.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        }
+      ],
+      "audit": {
+        "viewport": {
+          "width": 390,
+          "height": 568
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 5,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "zh-folded": {
+      "viewport": [
+        390,
+        568
+      ],
+      "height": 0,
+      "scrollHeight": 0,
+      "dockBottom": 0,
+      "mode": "visible",
+      "documentHeight": 568,
+      "controls": [],
+      "audit": {
+        "viewport": {
+          "width": 390,
+          "height": 568
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 2,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "en-folded": {
+      "viewport": [
+        390,
+        568
+      ],
+      "height": 0,
+      "scrollHeight": 0,
+      "dockBottom": 0,
+      "mode": "visible",
+      "documentHeight": 568,
+      "controls": [],
+      "audit": {
+        "viewport": {
+          "width": 390,
+          "height": 568
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 2,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "en-reopened": {
+      "viewport": [
+        390,
+        568
+      ],
+      "height": 360,
+      "scrollHeight": 360,
+      "dockBottom": 423.59375,
+      "mode": "visible",
+      "documentHeight": 568,
+      "controls": [
+        {
+          "id": "fold",
+          "text": "",
+          "bottom": 104,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "seed",
+          "text": "Shuffle · 42",
+          "bottom": 140,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "New York",
+          "bottom": 176,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "Shibuya",
+          "bottom": 176,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "Coast",
+          "bottom": 176,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "Chinatown",
+          "bottom": 212,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "5",
+          "bottom": 212,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "6",
+          "bottom": 212,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "7",
+          "bottom": 248,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "8",
+          "bottom": 248,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "9",
+          "bottom": 248,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "1×",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "Cross",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "2×2",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "3×3",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "weather",
+          "text": "Clear dayGolden hourWet duskNight rainNeon nightBlizzard",
+          "bottom": 343.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "rooms",
+          "text": "Rooms · Afterglow Bar",
+          "bottom": 379.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "export",
+          "text": "Export",
+          "bottom": 415.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        }
+      ],
+      "audit": {
+        "viewport": {
+          "width": 390,
+          "height": 568
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 5,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "play": {
+      "viewport": [
+        390,
+        568
+      ],
+      "height": 0,
+      "scrollHeight": 0,
+      "dockBottom": 0,
+      "mode": "visible",
+      "documentHeight": 568,
+      "controls": [],
+      "audit": {
+        "viewport": {
+          "width": 390,
+          "height": 568
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 0,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "build": {
+      "viewport": [
+        390,
+        568
+      ],
+      "height": 360,
+      "scrollHeight": 360,
+      "dockBottom": 423.59375,
+      "mode": "visible",
+      "documentHeight": 568,
+      "controls": [
+        {
+          "id": "fold",
+          "text": "",
+          "bottom": 104,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "seed",
+          "text": "Shuffle · 42",
+          "bottom": 140,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "New York",
+          "bottom": 176,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "Shibuya",
+          "bottom": 176,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "Coast",
+          "bottom": 176,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "Chinatown",
+          "bottom": 212,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "5",
+          "bottom": 212,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "6",
+          "bottom": 212,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "7",
+          "bottom": 248,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "8",
+          "bottom": 248,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "9",
+          "bottom": 248,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "1×",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "Cross",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "2×2",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "3×3",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "weather",
+          "text": "Clear dayGolden hourWet duskNight rainNeon nightBlizzard",
+          "bottom": 343.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "rooms",
+          "text": "Rooms · Afterglow Bar",
+          "bottom": 379.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "export",
+          "text": "Export",
+          "bottom": 415.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        }
+      ],
+      "audit": {
+        "viewport": {
+          "width": 390,
+          "height": 568
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 5,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "en-refolded": {
+      "viewport": [
+        390,
+        568
+      ],
+      "height": 0,
+      "scrollHeight": 0,
+      "dockBottom": 0,
+      "mode": "visible",
+      "documentHeight": 568,
+      "controls": [],
+      "audit": {
+        "viewport": {
+          "width": 390,
+          "height": 568
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 2,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "en-unfolded": {
+      "viewport": [
+        390,
+        568
+      ],
+      "height": 360,
+      "scrollHeight": 360,
+      "dockBottom": 423.59375,
+      "mode": "visible",
+      "documentHeight": 568,
+      "controls": [
+        {
+          "id": "fold",
+          "text": "",
+          "bottom": 104,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "seed",
+          "text": "Shuffle · 42",
+          "bottom": 140,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "New York",
+          "bottom": 176,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "Shibuya",
+          "bottom": 176,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "Coast",
+          "bottom": 176,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "Chinatown",
+          "bottom": 212,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "5",
+          "bottom": 212,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "6",
+          "bottom": 212,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "7",
+          "bottom": 248,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "8",
+          "bottom": 248,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "9",
+          "bottom": 248,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "1×",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "Cross",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "2×2",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "3×3",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "weather",
+          "text": "Clear dayGolden hourWet duskNight rainNeon nightBlizzard",
+          "bottom": 343.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "rooms",
+          "text": "Rooms · Afterglow Bar",
+          "bottom": 379.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "export",
+          "text": "Export",
+          "bottom": 415.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        }
+      ],
+      "audit": {
+        "viewport": {
+          "width": 390,
+          "height": 568
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 5,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "rooms": {
+      "viewport": [
+        390,
+        568
+      ],
+      "height": 468,
+      "scrollHeight": 468,
+      "dockBottom": 531.59375,
+      "mode": "visible",
+      "documentHeight": 568,
+      "controls": [
+        {
+          "id": "fold",
+          "text": "",
+          "bottom": 104,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "seed",
+          "text": "Shuffle · 42",
+          "bottom": 140,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "New York",
+          "bottom": 176,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "Shibuya",
+          "bottom": 176,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "Coast",
+          "bottom": 176,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "Chinatown",
+          "bottom": 212,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "5",
+          "bottom": 212,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "6",
+          "bottom": 212,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "7",
+          "bottom": 248,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "8",
+          "bottom": 248,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "9",
+          "bottom": 248,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "1×",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "Cross",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "2×2",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "3×3",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "weather",
+          "text": "Clear dayGolden hourWet duskNight rainNeon nightBlizzard",
+          "bottom": 343.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "rooms",
+          "text": "Rooms · Afterglow Bar",
+          "bottom": 379.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "slot",
+          "text": "Afterglow Bar24/7 StoreBank Lobby",
+          "bottom": 415.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "catalog",
+          "text": "Room library24/7 StoreBank LobbyAfterglow BarProcedural Shop",
+          "bottom": 451.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "room",
+          "text": "Upload .glb",
+          "bottom": 487.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "export",
+          "text": "Export",
+          "bottom": 523.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        }
+      ],
+      "audit": {
+        "viewport": {
+          "width": 390,
+          "height": 568
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 6,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    }
+  },
+  "short-844x390": {
+    "errors": [],
+    "en-entry": {
+      "viewport": [
+        844,
+        390
+      ],
+      "height": 289,
+      "scrollHeight": 289,
+      "dockBottom": 292.78125,
+      "mode": "visible",
+      "documentHeight": 390,
+      "controls": [
+        {
+          "id": "fold",
+          "text": "",
+          "bottom": 36.59375,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "seed",
+          "text": "Shuffle · 42",
+          "bottom": 65.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "New York",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Shibuya",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Coast",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Chinatown",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "5",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "6",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "7",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "8",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "9",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "1×",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Cross",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "2×2",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "3×3",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "weather",
+          "text": "Clear dayGolden hourWet duskNight rainNeon nightBlizzard",
+          "bottom": 228.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "rooms",
+          "text": "Rooms · Afterglow Bar",
+          "bottom": 256.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "export",
+          "text": "Export",
+          "bottom": 284.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        }
+      ],
+      "audit": {
+        "viewport": {
+          "width": 844,
+          "height": 390
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 5,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "zh-switch": {
+      "viewport": [
+        844,
+        390
+      ],
+      "height": 289,
+      "scrollHeight": 289,
+      "dockBottom": 292.78125,
+      "mode": "visible",
+      "documentHeight": 390,
+      "controls": [
+        {
+          "id": "fold",
+          "text": "",
+          "bottom": 36.59375,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "seed",
+          "text": "换种子 · 42",
+          "bottom": 65.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "纽约",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "涩谷",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "滨海",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "唐人街",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "5",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "6",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "7",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "8",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "9",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "单街",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "十字",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "2×2",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "3×3",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "weather",
+          "text": "晴天金色午后湿路黄昏雨夜霓虹夜暴雪",
+          "bottom": 228.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "rooms",
+          "text": "房间 · Afterglow Bar",
+          "bottom": 256.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "export",
+          "text": "导出",
+          "bottom": 284.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        }
+      ],
+      "audit": {
+        "viewport": {
+          "width": 844,
+          "height": 390
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 5,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "zh-folded": {
+      "viewport": [
+        844,
+        390
+      ],
+      "height": 0,
+      "scrollHeight": 0,
+      "dockBottom": 0,
+      "mode": "visible",
+      "documentHeight": 390,
+      "controls": [],
+      "audit": {
+        "viewport": {
+          "width": 844,
+          "height": 390
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 2,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "en-folded": {
+      "viewport": [
+        844,
+        390
+      ],
+      "height": 0,
+      "scrollHeight": 0,
+      "dockBottom": 0,
+      "mode": "visible",
+      "documentHeight": 390,
+      "controls": [],
+      "audit": {
+        "viewport": {
+          "width": 844,
+          "height": 390
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 2,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "en-reopened": {
+      "viewport": [
+        844,
+        390
+      ],
+      "height": 289,
+      "scrollHeight": 289,
+      "dockBottom": 292.78125,
+      "mode": "visible",
+      "documentHeight": 390,
+      "controls": [
+        {
+          "id": "fold",
+          "text": "",
+          "bottom": 36.59375,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "seed",
+          "text": "Shuffle · 42",
+          "bottom": 65.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "New York",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Shibuya",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Coast",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Chinatown",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "5",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "6",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "7",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "8",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "9",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "1×",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Cross",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "2×2",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "3×3",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "weather",
+          "text": "Clear dayGolden hourWet duskNight rainNeon nightBlizzard",
+          "bottom": 228.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "rooms",
+          "text": "Rooms · Afterglow Bar",
+          "bottom": 256.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "export",
+          "text": "Export",
+          "bottom": 284.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        }
+      ],
+      "audit": {
+        "viewport": {
+          "width": 844,
+          "height": 390
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 5,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "play": {
+      "viewport": [
+        844,
+        390
+      ],
+      "height": 0,
+      "scrollHeight": 0,
+      "dockBottom": 0,
+      "mode": "visible",
+      "documentHeight": 390,
+      "controls": [],
+      "audit": {
+        "viewport": {
+          "width": 844,
+          "height": 390
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 0,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "build": {
+      "viewport": [
+        844,
+        390
+      ],
+      "height": 289,
+      "scrollHeight": 289,
+      "dockBottom": 292.78125,
+      "mode": "visible",
+      "documentHeight": 390,
+      "controls": [
+        {
+          "id": "fold",
+          "text": "",
+          "bottom": 36.59375,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "seed",
+          "text": "Shuffle · 42",
+          "bottom": 65.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "New York",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Shibuya",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Coast",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Chinatown",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "5",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "6",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "7",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "8",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "9",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "1×",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Cross",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "2×2",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "3×3",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "weather",
+          "text": "Clear dayGolden hourWet duskNight rainNeon nightBlizzard",
+          "bottom": 228.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "rooms",
+          "text": "Rooms · Afterglow Bar",
+          "bottom": 256.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "export",
+          "text": "Export",
+          "bottom": 284.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        }
+      ],
+      "audit": {
+        "viewport": {
+          "width": 844,
+          "height": 390
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 5,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "en-refolded": {
+      "viewport": [
+        844,
+        390
+      ],
+      "height": 0,
+      "scrollHeight": 0,
+      "dockBottom": 0,
+      "mode": "visible",
+      "documentHeight": 390,
+      "controls": [],
+      "audit": {
+        "viewport": {
+          "width": 844,
+          "height": 390
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 2,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "en-unfolded": {
+      "viewport": [
+        844,
+        390
+      ],
+      "height": 289,
+      "scrollHeight": 289,
+      "dockBottom": 292.78125,
+      "mode": "visible",
+      "documentHeight": 390,
+      "controls": [
+        {
+          "id": "fold",
+          "text": "",
+          "bottom": 36.59375,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "seed",
+          "text": "Shuffle · 42",
+          "bottom": 65.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "New York",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Shibuya",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Coast",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Chinatown",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "5",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "6",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "7",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "8",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "9",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "1×",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Cross",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "2×2",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "3×3",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "weather",
+          "text": "Clear dayGolden hourWet duskNight rainNeon nightBlizzard",
+          "bottom": 228.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "rooms",
+          "text": "Rooms · Afterglow Bar",
+          "bottom": 256.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "export",
+          "text": "Export",
+          "bottom": 284.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        }
+      ],
+      "audit": {
+        "viewport": {
+          "width": 844,
+          "height": 390
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 5,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "rooms": {
+      "viewport": [
+        844,
+        390
+      ],
+      "height": 345,
+      "scrollHeight": 345,
+      "dockBottom": 348.78125,
+      "mode": "visible",
+      "documentHeight": 390,
+      "controls": [
+        {
+          "id": "fold",
+          "text": "",
+          "bottom": 36.59375,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "seed",
+          "text": "Shuffle · 42",
+          "bottom": 65.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "New York",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Shibuya",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Coast",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Chinatown",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "5",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "6",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "7",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "8",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "9",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "1×",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Cross",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "2×2",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "3×3",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "weather",
+          "text": "Clear dayGolden hourWet duskNight rainNeon nightBlizzard",
+          "bottom": 228.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "rooms",
+          "text": "Rooms · Afterglow Bar",
+          "bottom": 256.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "slot",
+          "text": "Afterglow Bar24/7 StoreBank Lobby",
+          "bottom": 284.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "catalog",
+          "text": "Room library24/7 StoreBank LobbyAfterglow BarProcedural Shop",
+          "bottom": 284.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "room",
+          "text": "Upload .glb",
+          "bottom": 312.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "export",
+          "text": "Export",
+          "bottom": 340.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        }
+      ],
+      "audit": {
+        "viewport": {
+          "width": 844,
+          "height": 390
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 6,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    }
+  },
+  "short-667x375": {
+    "errors": [],
+    "en-entry": {
+      "viewport": [
+        667,
+        375
+      ],
+      "height": 289,
+      "scrollHeight": 289,
+      "dockBottom": 292.78125,
+      "mode": "visible",
+      "documentHeight": 375,
+      "controls": [
+        {
+          "id": "fold",
+          "text": "",
+          "bottom": 36.59375,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "seed",
+          "text": "Shuffle · 42",
+          "bottom": 65.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "New York",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Shibuya",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Coast",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Chinatown",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "5",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "6",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "7",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "8",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "9",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "1×",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Cross",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "2×2",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "3×3",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "weather",
+          "text": "Clear dayGolden hourWet duskNight rainNeon nightBlizzard",
+          "bottom": 228.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "rooms",
+          "text": "Rooms · Afterglow Bar",
+          "bottom": 256.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "export",
+          "text": "Export",
+          "bottom": 284.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        }
+      ],
+      "audit": {
+        "viewport": {
+          "width": 667,
+          "height": 375
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 5,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "zh-switch": {
+      "viewport": [
+        667,
+        375
+      ],
+      "height": 289,
+      "scrollHeight": 289,
+      "dockBottom": 292.78125,
+      "mode": "visible",
+      "documentHeight": 375,
+      "controls": [
+        {
+          "id": "fold",
+          "text": "",
+          "bottom": 36.59375,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "seed",
+          "text": "换种子 · 42",
+          "bottom": 65.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "纽约",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "涩谷",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "滨海",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "唐人街",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "5",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "6",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "7",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "8",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "9",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "单街",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "十字",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "2×2",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "3×3",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "weather",
+          "text": "晴天金色午后湿路黄昏雨夜霓虹夜暴雪",
+          "bottom": 228.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "rooms",
+          "text": "房间 · Afterglow Bar",
+          "bottom": 256.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "export",
+          "text": "导出",
+          "bottom": 284.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        }
+      ],
+      "audit": {
+        "viewport": {
+          "width": 667,
+          "height": 375
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 5,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "zh-folded": {
+      "viewport": [
+        667,
+        375
+      ],
+      "height": 0,
+      "scrollHeight": 0,
+      "dockBottom": 0,
+      "mode": "visible",
+      "documentHeight": 375,
+      "controls": [],
+      "audit": {
+        "viewport": {
+          "width": 667,
+          "height": 375
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 2,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "en-folded": {
+      "viewport": [
+        667,
+        375
+      ],
+      "height": 0,
+      "scrollHeight": 0,
+      "dockBottom": 0,
+      "mode": "visible",
+      "documentHeight": 375,
+      "controls": [],
+      "audit": {
+        "viewport": {
+          "width": 667,
+          "height": 375
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 2,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "en-reopened": {
+      "viewport": [
+        667,
+        375
+      ],
+      "height": 289,
+      "scrollHeight": 289,
+      "dockBottom": 292.78125,
+      "mode": "visible",
+      "documentHeight": 375,
+      "controls": [
+        {
+          "id": "fold",
+          "text": "",
+          "bottom": 36.59375,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "seed",
+          "text": "Shuffle · 42",
+          "bottom": 65.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "New York",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Shibuya",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Coast",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Chinatown",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "5",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "6",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "7",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "8",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "9",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "1×",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Cross",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "2×2",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "3×3",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "weather",
+          "text": "Clear dayGolden hourWet duskNight rainNeon nightBlizzard",
+          "bottom": 228.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "rooms",
+          "text": "Rooms · Afterglow Bar",
+          "bottom": 256.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "export",
+          "text": "Export",
+          "bottom": 284.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        }
+      ],
+      "audit": {
+        "viewport": {
+          "width": 667,
+          "height": 375
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 5,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "play": {
+      "viewport": [
+        667,
+        375
+      ],
+      "height": 0,
+      "scrollHeight": 0,
+      "dockBottom": 0,
+      "mode": "visible",
+      "documentHeight": 375,
+      "controls": [],
+      "audit": {
+        "viewport": {
+          "width": 667,
+          "height": 375
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 0,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "build": {
+      "viewport": [
+        667,
+        375
+      ],
+      "height": 289,
+      "scrollHeight": 289,
+      "dockBottom": 292.78125,
+      "mode": "visible",
+      "documentHeight": 375,
+      "controls": [
+        {
+          "id": "fold",
+          "text": "",
+          "bottom": 36.59375,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "seed",
+          "text": "Shuffle · 42",
+          "bottom": 65.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "New York",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Shibuya",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Coast",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Chinatown",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "5",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "6",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "7",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "8",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "9",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "1×",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Cross",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "2×2",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "3×3",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "weather",
+          "text": "Clear dayGolden hourWet duskNight rainNeon nightBlizzard",
+          "bottom": 228.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "rooms",
+          "text": "Rooms · Afterglow Bar",
+          "bottom": 256.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "export",
+          "text": "Export",
+          "bottom": 284.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        }
+      ],
+      "audit": {
+        "viewport": {
+          "width": 667,
+          "height": 375
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 5,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "en-refolded": {
+      "viewport": [
+        667,
+        375
+      ],
+      "height": 0,
+      "scrollHeight": 0,
+      "dockBottom": 0,
+      "mode": "visible",
+      "documentHeight": 375,
+      "controls": [],
+      "audit": {
+        "viewport": {
+          "width": 667,
+          "height": 375
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 2,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "en-unfolded": {
+      "viewport": [
+        667,
+        375
+      ],
+      "height": 289,
+      "scrollHeight": 289,
+      "dockBottom": 292.78125,
+      "mode": "visible",
+      "documentHeight": 375,
+      "controls": [
+        {
+          "id": "fold",
+          "text": "",
+          "bottom": 36.59375,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "seed",
+          "text": "Shuffle · 42",
+          "bottom": 65.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "New York",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Shibuya",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Coast",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Chinatown",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "5",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "6",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "7",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "8",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "9",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "1×",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Cross",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "2×2",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "3×3",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "weather",
+          "text": "Clear dayGolden hourWet duskNight rainNeon nightBlizzard",
+          "bottom": 228.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "rooms",
+          "text": "Rooms · Afterglow Bar",
+          "bottom": 256.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "export",
+          "text": "Export",
+          "bottom": 284.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        }
+      ],
+      "audit": {
+        "viewport": {
+          "width": 667,
+          "height": 375
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 5,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "rooms": {
+      "viewport": [
+        667,
+        375
+      ],
+      "height": 345,
+      "scrollHeight": 345,
+      "dockBottom": 348.78125,
+      "mode": "visible",
+      "documentHeight": 375,
+      "controls": [
+        {
+          "id": "fold",
+          "text": "",
+          "bottom": 36.59375,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "seed",
+          "text": "Shuffle · 42",
+          "bottom": 65.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "New York",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Shibuya",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Coast",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Chinatown",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "5",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "6",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "7",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "8",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "9",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "1×",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Cross",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "2×2",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "3×3",
+          "bottom": 200.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "weather",
+          "text": "Clear dayGolden hourWet duskNight rainNeon nightBlizzard",
+          "bottom": 228.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "rooms",
+          "text": "Rooms · Afterglow Bar",
+          "bottom": 256.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "slot",
+          "text": "Afterglow Bar24/7 StoreBank Lobby",
+          "bottom": 284.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "catalog",
+          "text": "Room library24/7 StoreBank LobbyAfterglow BarProcedural Shop",
+          "bottom": 284.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "room",
+          "text": "Upload .glb",
+          "bottom": 312.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "export",
+          "text": "Export",
+          "bottom": 340.78125,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        }
+      ],
+      "audit": {
+        "viewport": {
+          "width": 667,
+          "height": 375
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 6,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    }
+  },
+  "short-568x320": {
+    "errors": [],
+    "en-entry": {
+      "viewport": [
+        568,
+        320
+      ],
+      "height": 265,
+      "scrollHeight": 265,
+      "dockBottom": 269.1875,
+      "mode": "visible",
+      "documentHeight": 320,
+      "controls": [
+        {
+          "id": "fold",
+          "text": "",
+          "bottom": 36.59375,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "seed",
+          "text": "Shuffle · 42",
+          "bottom": 65.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "New York",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Shibuya",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Coast",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Chinatown",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "5",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "6",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "7",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "8",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "9",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "1×",
+          "bottom": 177.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Cross",
+          "bottom": 177.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "2×2",
+          "bottom": 177.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "3×3",
+          "bottom": 177.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "weather",
+          "text": "Clear dayGolden hourWet duskNight rainNeon nightBlizzard",
+          "bottom": 205.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "rooms",
+          "text": "Rooms · Afterglow Bar",
+          "bottom": 233.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "export",
+          "text": "Export",
+          "bottom": 261.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        }
+      ],
+      "audit": {
+        "viewport": {
+          "width": 568,
+          "height": 320
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 5,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "zh-switch": {
+      "viewport": [
+        568,
+        320
+      ],
+      "height": 265,
+      "scrollHeight": 265,
+      "dockBottom": 269.1875,
+      "mode": "visible",
+      "documentHeight": 320,
+      "controls": [
+        {
+          "id": "fold",
+          "text": "",
+          "bottom": 36.59375,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "seed",
+          "text": "换种子 · 42",
+          "bottom": 65.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "纽约",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "涩谷",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "滨海",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "唐人街",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "5",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "6",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "7",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "8",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "9",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "单街",
+          "bottom": 177.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "十字",
+          "bottom": 177.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "2×2",
+          "bottom": 177.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "3×3",
+          "bottom": 177.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "weather",
+          "text": "晴天金色午后湿路黄昏雨夜霓虹夜暴雪",
+          "bottom": 205.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "rooms",
+          "text": "房间 · Afterglow Bar",
+          "bottom": 233.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "export",
+          "text": "导出",
+          "bottom": 261.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        }
+      ],
+      "audit": {
+        "viewport": {
+          "width": 568,
+          "height": 320
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 5,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "zh-folded": {
+      "viewport": [
+        568,
+        320
+      ],
+      "height": 0,
+      "scrollHeight": 0,
+      "dockBottom": 0,
+      "mode": "visible",
+      "documentHeight": 320,
+      "controls": [],
+      "audit": {
+        "viewport": {
+          "width": 568,
+          "height": 320
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 2,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "en-folded": {
+      "viewport": [
+        568,
+        320
+      ],
+      "height": 0,
+      "scrollHeight": 0,
+      "dockBottom": 0,
+      "mode": "visible",
+      "documentHeight": 320,
+      "controls": [],
+      "audit": {
+        "viewport": {
+          "width": 568,
+          "height": 320
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 2,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "en-reopened": {
+      "viewport": [
+        568,
+        320
+      ],
+      "height": 265,
+      "scrollHeight": 265,
+      "dockBottom": 269.1875,
+      "mode": "visible",
+      "documentHeight": 320,
+      "controls": [
+        {
+          "id": "fold",
+          "text": "",
+          "bottom": 36.59375,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "seed",
+          "text": "Shuffle · 42",
+          "bottom": 65.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "New York",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Shibuya",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Coast",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Chinatown",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "5",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "6",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "7",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "8",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "9",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "1×",
+          "bottom": 177.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Cross",
+          "bottom": 177.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "2×2",
+          "bottom": 177.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "3×3",
+          "bottom": 177.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "weather",
+          "text": "Clear dayGolden hourWet duskNight rainNeon nightBlizzard",
+          "bottom": 205.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "rooms",
+          "text": "Rooms · Afterglow Bar",
+          "bottom": 233.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "export",
+          "text": "Export",
+          "bottom": 261.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        }
+      ],
+      "audit": {
+        "viewport": {
+          "width": 568,
+          "height": 320
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 5,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "play": {
+      "viewport": [
+        568,
+        320
+      ],
+      "height": 0,
+      "scrollHeight": 0,
+      "dockBottom": 0,
+      "mode": "visible",
+      "documentHeight": 320,
+      "controls": [],
+      "audit": {
+        "viewport": {
+          "width": 568,
+          "height": 320
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 0,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "build": {
+      "viewport": [
+        568,
+        320
+      ],
+      "height": 265,
+      "scrollHeight": 265,
+      "dockBottom": 269.1875,
+      "mode": "visible",
+      "documentHeight": 320,
+      "controls": [
+        {
+          "id": "fold",
+          "text": "",
+          "bottom": 36.59375,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "seed",
+          "text": "Shuffle · 42",
+          "bottom": 65.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "New York",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Shibuya",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Coast",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Chinatown",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "5",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "6",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "7",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "8",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "9",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "1×",
+          "bottom": 177.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Cross",
+          "bottom": 177.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "2×2",
+          "bottom": 177.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "3×3",
+          "bottom": 177.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "weather",
+          "text": "Clear dayGolden hourWet duskNight rainNeon nightBlizzard",
+          "bottom": 205.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "rooms",
+          "text": "Rooms · Afterglow Bar",
+          "bottom": 233.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "export",
+          "text": "Export",
+          "bottom": 261.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        }
+      ],
+      "audit": {
+        "viewport": {
+          "width": 568,
+          "height": 320
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 5,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "en-refolded": {
+      "viewport": [
+        568,
+        320
+      ],
+      "height": 0,
+      "scrollHeight": 0,
+      "dockBottom": 0,
+      "mode": "visible",
+      "documentHeight": 320,
+      "controls": [],
+      "audit": {
+        "viewport": {
+          "width": 568,
+          "height": 320
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 2,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "en-unfolded": {
+      "viewport": [
+        568,
+        320
+      ],
+      "height": 265,
+      "scrollHeight": 265,
+      "dockBottom": 269.1875,
+      "mode": "visible",
+      "documentHeight": 320,
+      "controls": [
+        {
+          "id": "fold",
+          "text": "",
+          "bottom": 36.59375,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "seed",
+          "text": "Shuffle · 42",
+          "bottom": 65.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "New York",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Shibuya",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Coast",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Chinatown",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "5",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "6",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "7",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "8",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "9",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "1×",
+          "bottom": 177.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Cross",
+          "bottom": 177.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "2×2",
+          "bottom": 177.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "3×3",
+          "bottom": 177.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "weather",
+          "text": "Clear dayGolden hourWet duskNight rainNeon nightBlizzard",
+          "bottom": 205.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "rooms",
+          "text": "Rooms · Afterglow Bar",
+          "bottom": 233.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "export",
+          "text": "Export",
+          "bottom": 261.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        }
+      ],
+      "audit": {
+        "viewport": {
+          "width": 568,
+          "height": 320
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 5,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "rooms": {
+      "viewport": [
+        568,
+        320
+      ],
+      "height": 293,
+      "scrollHeight": 293,
+      "dockBottom": 297.1875,
+      "mode": "visible",
+      "documentHeight": 320,
+      "controls": [
+        {
+          "id": "fold",
+          "text": "",
+          "bottom": 36.59375,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "seed",
+          "text": "Shuffle · 42",
+          "bottom": 65.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "New York",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Shibuya",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Coast",
+          "bottom": 93.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Chinatown",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "5",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "6",
+          "bottom": 121.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "7",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "8",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "9",
+          "bottom": 149.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "1×",
+          "bottom": 177.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "Cross",
+          "bottom": 177.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "2×2",
+          "bottom": 177.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "text": "3×3",
+          "bottom": 177.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "weather",
+          "text": "Clear dayGolden hourWet duskNight rainNeon nightBlizzard",
+          "bottom": 205.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "rooms",
+          "text": "Rooms · Afterglow Bar",
+          "bottom": 233.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "slot",
+          "text": "Afterglow Bar24/7 StoreBank Lobby",
+          "bottom": 261.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "catalog",
+          "text": "Room library24/7 StoreBank LobbyAfterglow BarProcedural Shop",
+          "bottom": 261.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "room",
+          "text": "Upload .glb",
+          "bottom": 289.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        },
+        {
+          "id": "export",
+          "text": "Export",
+          "bottom": 289.1875,
+          "visibleHeight": 24,
+          "height": 24,
+          "hit": true
+        }
+      ],
+      "audit": {
+        "viewport": {
+          "width": 568,
+          "height": 320
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 6,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    }
+  },
+  "short-320x568": {
+    "errors": [],
+    "en-entry": {
+      "viewport": [
+        320,
+        568
+      ],
+      "height": 360,
+      "scrollHeight": 360,
+      "dockBottom": 423.59375,
+      "mode": "visible",
+      "documentHeight": 568,
+      "controls": [
+        {
+          "id": "fold",
+          "text": "",
+          "bottom": 104,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "seed",
+          "text": "Shuffle · 42",
+          "bottom": 140,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "New York",
+          "bottom": 176,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "Shibuya",
+          "bottom": 176,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "Coast",
+          "bottom": 176,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "Chinatown",
+          "bottom": 212,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "5",
+          "bottom": 212,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "6",
+          "bottom": 212,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "7",
+          "bottom": 248,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "8",
+          "bottom": 248,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "9",
+          "bottom": 248,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "1×",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "Cross",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "2×2",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "3×3",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "weather",
+          "text": "Clear dayGolden hourWet duskNight rainNeon nightBlizzard",
+          "bottom": 343.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "rooms",
+          "text": "Rooms · Afterglow Bar",
+          "bottom": 379.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "export",
+          "text": "Export",
+          "bottom": 415.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        }
+      ],
+      "audit": {
+        "viewport": {
+          "width": 320,
+          "height": 568
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 5,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "zh-switch": {
+      "viewport": [
+        320,
+        568
+      ],
+      "height": 360,
+      "scrollHeight": 360,
+      "dockBottom": 423.59375,
+      "mode": "visible",
+      "documentHeight": 568,
+      "controls": [
+        {
+          "id": "fold",
+          "text": "",
+          "bottom": 104,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "seed",
+          "text": "换种子 · 42",
+          "bottom": 140,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "纽约",
+          "bottom": 176,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "涩谷",
+          "bottom": 176,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "滨海",
+          "bottom": 176,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "唐人街",
+          "bottom": 212,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "5",
+          "bottom": 212,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "6",
+          "bottom": 212,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "7",
+          "bottom": 248,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "8",
+          "bottom": 248,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "9",
+          "bottom": 248,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "单街",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "十字",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "2×2",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "3×3",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "weather",
+          "text": "晴天金色午后湿路黄昏雨夜霓虹夜暴雪",
+          "bottom": 343.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "rooms",
+          "text": "房间 · Afterglow Bar",
+          "bottom": 379.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "export",
+          "text": "导出",
+          "bottom": 415.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        }
+      ],
+      "audit": {
+        "viewport": {
+          "width": 320,
+          "height": 568
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 5,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "zh-folded": {
+      "viewport": [
+        320,
+        568
+      ],
+      "height": 0,
+      "scrollHeight": 0,
+      "dockBottom": 0,
+      "mode": "visible",
+      "documentHeight": 568,
+      "controls": [],
+      "audit": {
+        "viewport": {
+          "width": 320,
+          "height": 568
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 2,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "en-folded": {
+      "viewport": [
+        320,
+        568
+      ],
+      "height": 0,
+      "scrollHeight": 0,
+      "dockBottom": 0,
+      "mode": "visible",
+      "documentHeight": 568,
+      "controls": [],
+      "audit": {
+        "viewport": {
+          "width": 320,
+          "height": 568
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 2,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "en-reopened": {
+      "viewport": [
+        320,
+        568
+      ],
+      "height": 360,
+      "scrollHeight": 360,
+      "dockBottom": 423.59375,
+      "mode": "visible",
+      "documentHeight": 568,
+      "controls": [
+        {
+          "id": "fold",
+          "text": "",
+          "bottom": 104,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "seed",
+          "text": "Shuffle · 42",
+          "bottom": 140,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "New York",
+          "bottom": 176,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "Shibuya",
+          "bottom": 176,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "Coast",
+          "bottom": 176,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "Chinatown",
+          "bottom": 212,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "5",
+          "bottom": 212,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "6",
+          "bottom": 212,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "7",
+          "bottom": 248,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "8",
+          "bottom": 248,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "9",
+          "bottom": 248,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "1×",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "Cross",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "2×2",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "3×3",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "weather",
+          "text": "Clear dayGolden hourWet duskNight rainNeon nightBlizzard",
+          "bottom": 343.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "rooms",
+          "text": "Rooms · Afterglow Bar",
+          "bottom": 379.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "export",
+          "text": "Export",
+          "bottom": 415.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        }
+      ],
+      "audit": {
+        "viewport": {
+          "width": 320,
+          "height": 568
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 5,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "play": {
+      "viewport": [
+        320,
+        568
+      ],
+      "height": 0,
+      "scrollHeight": 0,
+      "dockBottom": 0,
+      "mode": "visible",
+      "documentHeight": 568,
+      "controls": [],
+      "audit": {
+        "viewport": {
+          "width": 320,
+          "height": 568
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 0,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "build": {
+      "viewport": [
+        320,
+        568
+      ],
+      "height": 360,
+      "scrollHeight": 360,
+      "dockBottom": 423.59375,
+      "mode": "visible",
+      "documentHeight": 568,
+      "controls": [
+        {
+          "id": "fold",
+          "text": "",
+          "bottom": 104,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "seed",
+          "text": "Shuffle · 42",
+          "bottom": 140,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "New York",
+          "bottom": 176,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "Shibuya",
+          "bottom": 176,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "Coast",
+          "bottom": 176,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "Chinatown",
+          "bottom": 212,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "5",
+          "bottom": 212,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "6",
+          "bottom": 212,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "7",
+          "bottom": 248,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "8",
+          "bottom": 248,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "9",
+          "bottom": 248,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "1×",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "Cross",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "2×2",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "3×3",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "weather",
+          "text": "Clear dayGolden hourWet duskNight rainNeon nightBlizzard",
+          "bottom": 343.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "rooms",
+          "text": "Rooms · Afterglow Bar",
+          "bottom": 379.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "export",
+          "text": "Export",
+          "bottom": 415.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        }
+      ],
+      "audit": {
+        "viewport": {
+          "width": 320,
+          "height": 568
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 5,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "en-refolded": {
+      "viewport": [
+        320,
+        568
+      ],
+      "height": 0,
+      "scrollHeight": 0,
+      "dockBottom": 0,
+      "mode": "visible",
+      "documentHeight": 568,
+      "controls": [],
+      "audit": {
+        "viewport": {
+          "width": 320,
+          "height": 568
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 2,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "en-unfolded": {
+      "viewport": [
+        320,
+        568
+      ],
+      "height": 360,
+      "scrollHeight": 360,
+      "dockBottom": 423.59375,
+      "mode": "visible",
+      "documentHeight": 568,
+      "controls": [
+        {
+          "id": "fold",
+          "text": "",
+          "bottom": 104,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "seed",
+          "text": "Shuffle · 42",
+          "bottom": 140,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "New York",
+          "bottom": 176,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "Shibuya",
+          "bottom": 176,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "Coast",
+          "bottom": 176,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "Chinatown",
+          "bottom": 212,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "5",
+          "bottom": 212,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "6",
+          "bottom": 212,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "7",
+          "bottom": 248,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "8",
+          "bottom": 248,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "9",
+          "bottom": 248,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "1×",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "Cross",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "2×2",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "3×3",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "weather",
+          "text": "Clear dayGolden hourWet duskNight rainNeon nightBlizzard",
+          "bottom": 343.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "rooms",
+          "text": "Rooms · Afterglow Bar",
+          "bottom": 379.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "export",
+          "text": "Export",
+          "bottom": 415.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        }
+      ],
+      "audit": {
+        "viewport": {
+          "width": 320,
+          "height": 568
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 5,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    },
+    "rooms": {
+      "viewport": [
+        320,
+        568
+      ],
+      "height": 468,
+      "scrollHeight": 468,
+      "dockBottom": 531.59375,
+      "mode": "visible",
+      "documentHeight": 568,
+      "controls": [
+        {
+          "id": "fold",
+          "text": "",
+          "bottom": 104,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "seed",
+          "text": "Shuffle · 42",
+          "bottom": 140,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "New York",
+          "bottom": 176,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "Shibuya",
+          "bottom": 176,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "Coast",
+          "bottom": 176,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "Chinatown",
+          "bottom": 212,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "5",
+          "bottom": 212,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "6",
+          "bottom": 212,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "7",
+          "bottom": 248,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "8",
+          "bottom": 248,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "9",
+          "bottom": 248,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "1×",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "Cross",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "2×2",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "text": "3×3",
+          "bottom": 307.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "weather",
+          "text": "Clear dayGolden hourWet duskNight rainNeon nightBlizzard",
+          "bottom": 343.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "rooms",
+          "text": "Rooms · Afterglow Bar",
+          "bottom": 379.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "slot",
+          "text": "Afterglow Bar24/7 StoreBank Lobby",
+          "bottom": 415.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "catalog",
+          "text": "Room library24/7 StoreBank LobbyAfterglow BarProcedural Shop",
+          "bottom": 451.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "room",
+          "text": "Upload .glb",
+          "bottom": 487.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        },
+        {
+          "id": "export",
+          "text": "Export",
+          "bottom": 523.59375,
+          "visibleHeight": 32,
+          "height": 32,
+          "hit": true
+        }
+      ],
+      "audit": {
+        "viewport": {
+          "width": 320,
+          "height": 568
+        },
+        "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+        "bodyColor": "rgb(24, 24, 24)",
+        "bodyBg": "rgb(105, 120, 135)",
+        "geistLoaded": false,
+        "loadedFontCount": 0,
+        "horizontalOverflow": false,
+        "counts": {
+          "offGrid": 0,
+          "gradients": 0,
+          "heavyShadows": 0,
+          "nestedBoxes": 0,
+          "pureBlackText": 0,
+          "wrappedControls": 0,
+          "iconBoxesChecked": 6,
+          "iconMismatch": 0
+        },
+        "samples": {
+          "offGrid": [],
+          "gradients": [],
+          "heavyShadows": [],
+          "nestedBoxes": [],
+          "pureBlackText": [],
+          "wrappedControls": [],
+          "iconMismatch": []
+        }
+      }
+    }
+  },
+  "room-rebuild-and-shuffle": {
+    "errors": [],
+    "models": [
+      {
+        "label": "24/7 Store",
+        "url": "./worlds/assets/mercer/mod_convenience_store.glb",
+        "status": 200,
+        "selected": "mercer_convenience_store",
+        "loaded": {
+          "id": "slot_convenience_store",
+          "profile": "mercer_shop",
+          "entry": {
+            "position": {
+              "x": -12.5,
+              "y": 0,
+              "z": 17.3
+            },
+            "outside": {
+              "x": -11.700000000000001,
+              "y": 0,
+              "z": 17.3
+            },
+            "inside": {
+              "x": -13.5,
+              "y": 0,
+              "z": 17.3
+            },
+            "width": 2.15,
+            "height": 2.3
+          },
+          "floors": 11,
+          "affordances": {
+            "objectsScanned": 17,
+            "sittableCount": 0,
+            "approachPointCount": 16,
+            "customAffordanceCount": 0
+          }
+        },
+        "output": ""
+      },
+      {
+        "label": "Bank Lobby",
+        "url": "./worlds/assets/mercer/mod_bank_lobby.glb",
+        "status": 200,
+        "selected": "mercer_bank_lobby",
+        "loaded": {
+          "id": "slot_bank_lobby",
+          "profile": "mercer_shop",
+          "entry": {
+            "position": {
+              "x": 11.25,
+              "y": 0,
+              "z": 16
+            },
+            "outside": {
+              "x": 10.45,
+              "y": 0,
+              "z": 16
+            },
+            "inside": {
+              "x": 12.25,
+              "y": 0,
+              "z": 16
+            },
+            "width": 2.15,
+            "height": 2.3
+          },
+          "floors": 11,
+          "affordances": {
+            "objectsScanned": 7,
+            "sittableCount": 0,
+            "approachPointCount": 18,
+            "customAffordanceCount": 0
+          }
+        },
+        "output": ""
+      },
+      {
+        "label": "Afterglow Bar",
+        "url": "./worlds/assets/mercer/mod_afterglow_bar.glb",
+        "status": 200,
+        "selected": "mercer_afterglow_bar",
+        "loaded": {
+          "id": "slot_afterglow_bar",
+          "profile": "mercer_shop",
+          "entry": {
+            "position": {
+              "x": 11.5,
+              "y": 0,
+              "z": -16
+            },
+            "outside": {
+              "x": 10.7,
+              "y": 0,
+              "z": -16
+            },
+            "inside": {
+              "x": 12.5,
+              "y": 0,
+              "z": -16
+            },
+            "width": 2.15,
+            "height": 2.3
+          },
+          "floors": 3,
+          "affordances": {
+            "objectsScanned": 24,
+            "sittableCount": 0,
+            "approachPointCount": 33,
+            "customAffordanceCount": 0
+          }
+        },
+        "output": ""
+      }
+    ],
+    "shuffle": {
+      "before": 42,
+      "after": 3633
+    }
+  },
+  "legacy-drive": {
+    "errors": [],
+    "start": {
+      "active": true,
+      "cameraView": "god",
+      "position": [
+        -3.6,
+        -0.16,
+        -1
+      ],
+      "yaw": 3.141592653589793,
+      "driving": false,
+      "speed": 0,
+      "player": {
+        "x": -5.25,
+        "y": 0.000344490408897391,
+        "z": 1.2999999999999998,
+        "eyeY": 1.6203444904088975,
+        "yaw": -0.12,
+        "pitch": -0.045
+      },
+      "camera": [
+        0,
+        14.5,
+        8.5
+      ]
+    },
+    "afterInitialE": {
+      "active": true,
+      "cameraView": "street",
+      "position": [
+        -3.6,
+        -0.16,
+        -1
+      ],
+      "yaw": 3.141592653589793,
+      "driving": true,
+      "speed": 0,
+      "player": {
+        "x": -5.25,
+        "y": 0.000344490408897391,
+        "z": 1.2999999999999998,
+        "eyeY": 1.6203444904088975,
+        "yaw": -0.12,
+        "pitch": -0.045
+      },
+      "camera": [
+        -3.6000000000000005,
+        2.538659427327036,
+        4.125871257645181
+      ]
+    },
+    "boarded": {
+      "active": true,
+      "cameraView": "street",
+      "position": [
+        -3.6,
+        -0.16,
+        -1
+      ],
+      "yaw": 3.141592653589793,
+      "driving": true,
+      "speed": 0,
+      "player": {
+        "x": -5.25,
+        "y": 0.000344490408897391,
+        "z": 1.2999999999999998,
+        "eyeY": 1.6203444904088975,
+        "yaw": -0.12,
+        "pitch": -0.045
+      },
+      "camera": [
+        -3.6000000000000005,
+        2.538659427327036,
+        4.125871257645181
+      ]
+    },
+    "afterMouseDrag": {
+      "active": true,
+      "cameraView": "street",
+      "position": [
+        -3.6,
+        -0.16,
+        -1
+      ],
+      "yaw": 3.141592653589793,
+      "driving": true,
+      "speed": 0,
+      "player": {
+        "x": -5.25,
+        "y": 0.000344490408897391,
+        "z": 1.2999999999999998,
+        "eyeY": 1.6203444904088975,
+        "yaw": -0.12,
+        "pitch": -0.045
+      },
+      "camera": [
+        -7.389634613741698,
+        3.7369024682574876,
+        1.5101262001276783
+      ]
+    },
+    "afterMouseMove": {
+      "active": true,
+      "cameraView": "street",
+      "position": [
+        -3.6,
+        -0.16,
+        -1
+      ],
+      "yaw": 3.141592653589793,
+      "driving": true,
+      "speed": 0,
+      "player": {
+        "x": -5.25,
+        "y": 0.000344490408897391,
+        "z": 1.2999999999999998,
+        "eyeY": 1.6203444904088975,
+        "yaw": -0.12,
+        "pitch": -0.045
+      },
+      "camera": [
+        -7.405568848210478,
+        3.7448688170563966,
+        1.4977537196819104
+      ]
+    },
+    "pointerLock": null,
+    "turns": [
+      {
+        "key": "a",
+        "before": {
+          "active": true,
+          "cameraView": "street",
+          "position": [
+            -3.6,
+            -0.16,
+            -1
+          ],
+          "yaw": 3.141592653589793,
+          "driving": true,
+          "speed": 0,
+          "player": {
+            "x": -5.25,
+            "y": 0.000344490408897391,
+            "z": 1.2999999999999998,
+            "eyeY": 1.6203444904088975,
+            "yaw": -0.12,
+            "pitch": -0.045
+          },
+          "camera": [
+            -7.405599013006497,
+            3.7448838979996952,
+            1.4977302975746472
+          ]
+        },
+        "after": {
+          "active": true,
+          "cameraView": "street",
+          "position": [
+            -3.6166443914040913,
+            -0.1399046277999878,
+            -1.282284954838385
+          ],
+          "yaw": 3.2619095327818677,
+          "driving": true,
+          "speed": 1.6907,
+          "player": {
+            "x": -5.25,
+            "y": 0.000344490408897391,
+            "z": 1.2999999999999998,
+            "eyeY": 1.6203444904088975,
+            "yaw": -0.12,
+            "pitch": -0.045
+          },
+          "camera": [
+            -7.214407450048435,
+            3.7645988863938338,
+            1.5877522449339996
+          ]
+        }
+      },
+      {
+        "key": "d",
+        "before": {
+          "active": true,
+          "cameraView": "street",
+          "position": [
+            -3.6166443914040913,
+            -0.1399046277999878,
+            -1.282284954838385
+          ],
+          "yaw": 3.2619095327818677,
+          "driving": true,
+          "speed": 1.6907,
+          "player": {
+            "x": -5.25,
+            "y": 0.000344490408897391,
+            "z": 1.2999999999999998,
+            "eyeY": 1.6203444904088975,
+            "yaw": -0.12,
+            "pitch": -0.045
+          },
+          "camera": [
+            -7.214407450048435,
+            3.7645988863938338,
+            1.5877522449339996
+          ]
+        },
+        "after": {
+          "active": true,
+          "cameraView": "street",
+          "position": [
+            -3.6634299605032243,
+            -0.14006007671356202,
+            -2.0350155346536574
+          ],
+          "yaw": 3.083291816984167,
+          "driving": true,
+          "speed": 3.2780499999999995,
+          "player": {
+            "x": -5.25,
+            "y": 0.000344490408897391,
+            "z": 1.2999999999999998,
+            "eyeY": 1.6203444904088975,
+            "yaw": -0.12,
+            "pitch": -0.045
+          },
+          "camera": [
+            -7.424218996994685,
+            3.764847341002926,
+            0.7280784027884784
+          ]
+        }
+      },
+      {
+        "key": "ArrowLeft",
+        "before": {
+          "active": true,
+          "cameraView": "street",
+          "position": [
+            -3.6634299605032243,
+            -0.14006007671356202,
+            -2.0350155346536574
+          ],
+          "yaw": 3.083291816984167,
+          "driving": true,
+          "speed": 3.2780499999999995,
+          "player": {
+            "x": -5.25,
+            "y": 0.000344490408897391,
+            "z": 1.2999999999999998,
+            "eyeY": 1.6203444904088975,
+            "yaw": -0.12,
+            "pitch": -0.045
+          },
+          "camera": [
+            -7.424218996994685,
+            3.764847341002926,
+            0.7280784027884784
+          ]
+        },
+        "after": {
+          "active": true,
+          "cameraView": "street",
+          "position": [
+            -3.652888323699036,
+            -0.14002496957778932,
+            -3.2618889183332165
+          ],
+          "yaw": 3.2546137025468105,
+          "driving": true,
+          "speed": 4.863809999996049,
+          "player": {
+            "x": -5.25,
+            "y": 0.000344490408897391,
+            "z": 1.2999999999999998,
+            "eyeY": 1.6203444904088975,
+            "yaw": -0.12,
+            "pitch": -0.045
+          },
+          "camera": [
+            -7.322456983053593,
+            3.764942078860068,
+            -0.26920015963861554
+          ]
+        }
+      },
+      {
+        "key": "ArrowRight",
+        "before": {
+          "active": true,
+          "cameraView": "street",
+          "position": [
+            -3.652888323699036,
+            -0.14002496957778932,
+            -3.2618889183332165
+          ],
+          "yaw": 3.2546137025468105,
+          "driving": true,
+          "speed": 4.863809999996049,
+          "player": {
+            "x": -5.25,
+            "y": 0.000344490408897391,
+            "z": 1.2999999999999998,
+            "eyeY": 1.6203444904088975,
+            "yaw": -0.12,
+            "pitch": -0.045
+          },
+          "camera": [
+            -7.322456983053593,
+            3.764942078860068,
+            -0.26920015963861554
+          ]
+        },
+        "after": {
+          "active": true,
+          "cameraView": "street",
+          "position": [
+            -3.76043448175741,
+            -0.14038232922554017,
+            -5.075617057762017
+          ],
+          "yaw": 3.073154897072613,
+          "driving": true,
+          "speed": 6.544440000003949,
+          "player": {
+            "x": -5.25,
+            "y": 0.000344490408897391,
+            "z": 1.2999999999999998,
+            "eyeY": 1.6203444904088975,
+            "yaw": -0.12,
+            "pitch": -0.045
+          },
+          "camera": [
+            -5.53546705805857,
+            2.1870252171772266,
+            -3.7691729105720455
+          ]
+        }
+      }
+    ]
+  },
+  "legacy-room-selectors": {
+    "errors": [],
+    "playAudit": {
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+      "bodyColor": "rgb(24, 24, 24)",
+      "bodyBg": "rgb(245, 245, 247)",
+      "geistLoaded": false,
+      "loadedFontCount": 0,
+      "horizontalOverflow": false,
+      "counts": {
+        "offGrid": 0,
+        "gradients": 0,
+        "heavyShadows": 0,
+        "nestedBoxes": 0,
+        "pureBlackText": 0,
+        "wrappedControls": 0,
+        "iconBoxesChecked": 11,
+        "iconMismatch": 0
+      },
+      "samples": {
+        "offGrid": [],
+        "gradients": [],
+        "heavyShadows": [],
+        "nestedBoxes": [],
+        "pureBlackText": [],
+        "wrappedControls": [],
+        "iconMismatch": []
+      }
+    },
+    "zh": {
+      "lang": "zh",
+      "labels": [
+        {
+          "title": "",
+          "aria": "槽位 1",
+          "options": [
+            "空槽位（全息框）",
+            "24/7 Store",
+            "Bank Lobby",
+            "Afterglow Bar",
+            "发光赛博魔方馆（彩蛋）",
+            "霓虹贩卖机小站（彩蛋）"
+          ]
+        },
+        {
+          "title": "",
+          "aria": "槽位 2",
+          "options": [
+            "空槽位（全息框）",
+            "24/7 Store",
+            "Bank Lobby",
+            "Afterglow Bar",
+            "发光赛博魔方馆（彩蛋）",
+            "霓虹贩卖机小站（彩蛋）"
+          ]
+        },
+        {
+          "title": "",
+          "aria": "槽位 3",
+          "options": [
+            "空槽位（全息框）",
+            "24/7 Store",
+            "Bank Lobby",
+            "Afterglow Bar",
+            "发光赛博魔方馆（彩蛋）",
+            "霓虹贩卖机小站（彩蛋）"
+          ]
+        }
+      ],
+      "panelText": "街区槽位\n3D 魔方旋转拼装\n还原\n混搭\n清空\n导出\n槽位 1\n24/7 Store\n8×7m\n空槽位（全息框）\n24/7 Store\nBank Lobby\nAfterglow Bar\n发光赛博魔方馆（彩蛋）\n霓虹贩卖机小站（彩蛋）\n原装\n赛博魔方\n贩卖机\n空\n槽位 2\nBank Lobby\n11×10m\n空槽位（全息框）\n24/7 Store\nBank Lobby\nAfterglow Bar\n发光赛博魔方馆（彩蛋）\n霓虹贩卖机小站（彩蛋）\n原装\n赛博魔方\n贩卖机\n空\n槽位 3\nAfterglow Bar\n9×9m\n空槽位（全息框）\n24/7 Store\nBank Lobby\nAfterglow Bar\n发光赛博魔方馆（彩蛋）\n霓虹贩卖机小站（彩蛋）\n原装\n赛博魔方\n贩卖机\n空\n微调\n槽位 1\nstreet-slots.json (3/3)",
+      "outsideTopControls": [
+        "Play 小镇",
+        "漫步与互动",
+        "自动寻路",
+        "光影",
+        "槽位",
+        "检视",
+        "EN"
+      ],
+      "scrollHeight": 678,
+      "clientHeight": 678,
+      "overflowY": "auto"
+    },
+    "slotsAuditZh": {
+      "viewport": {
+        "width": 1280,
+        "height": 720
+      },
+      "bodyFont": "Geist, system-ui, \"PingFang SC\", \"Hiragino Sans GB\", \"Microsoft YaHei\", sans-serif",
+      "bodyColor": "rgb(24, 24, 24)",
+      "bodyBg": "rgb(245, 245, 247)",
+      "geistLoaded": false,
+      "loadedFontCount": 0,
+      "horizontalOverflow": false,
+      "counts": {
+        "offGrid": 0,
+        "gradients": 0,
+        "heavyShadows": 0,
+        "nestedBoxes": 0,
+        "pureBlackText": 0,
+        "wrappedControls": 0,
+        "iconBoxesChecked": 16,
+        "iconMismatch": 0
+      },
+      "samples": {
+        "offGrid": [],
+        "gradients": [],
+        "heavyShadows": [],
+        "nestedBoxes": [],
+        "pureBlackText": [],
+        "wrappedControls": [],
+        "iconMismatch": []
+      }
+    },
+    "en": {
+      "lang": "en",
+      "labels": [
+        {
+          "title": "",
+          "aria": "Slot 1",
+          "options": [
+            "Empty (Hologram)",
+            "24/7 Store",
+            "Bank Lobby",
+            "Afterglow Bar",
+            "Cyber Cube Gallery (Egg)",
+            "Neon Vending Hub (Egg)"
+          ]
+        },
+        {
+          "title": "",
+          "aria": "Slot 2",
+          "options": [
+            "Empty (Hologram)",
+            "24/7 Store",
+            "Bank Lobby",
+            "Afterglow Bar",
+            "Cyber Cube Gallery (Egg)",
+            "Neon Vending Hub (Egg)"
+          ]
+        },
+        {
+          "title": "",
+          "aria": "Slot 3",
+          "options": [
+            "Empty (Hologram)",
+            "24/7 Store",
+            "Bank Lobby",
+            "Afterglow Bar",
+            "Cyber Cube Gallery (Egg)",
+            "Neon Vending Hub (Egg)"
+          ]
+        }
+      ],
+      "panelText": "Street Slots\n3D Cube Assemble\nSnap\nShuffle\nEmpty\nExport\nSlot 1\n24/7 Store\n8×7m\nEmpty (Hologram)\n24/7 Store\nBank Lobby\nAfterglow Bar\nCyber Cube Gallery (Egg)\nNeon Vending Hub (Egg)\nNative\nCyber Cube\nVending\nEmpty\nSlot 2\nBank Lobby\n11×10m\nEmpty (Hologram)\n24/7 Store\nBank Lobby\nAfterglow Bar\nCyber Cube Gallery (Egg)\nNeon Vending Hub (Egg)\nNative\nCyber Cube\nVending\nEmpty\nSlot 3\nAfterglow Bar\n9×9m\nEmpty (Hologram)\n24/7 Store\nBank Lobby\nAfterglow Bar\nCyber Cube Gallery (Egg)\nNeon Vending Hub (Egg)\nNative\nCyber Cube\nVending\nEmpty\nAdjust\nSlot 1\nstreet-slots.json (3/3)",
+      "outsideTopControls": [
+        "Play Town",
+        "Walk & Play",
+        "Auto-Nav",
+        "Lighting",
+        "Slots",
+        "Inspector",
+        "中文"
+      ],
+      "scrollHeight": 676,
+      "clientHeight": 676,
+      "overflowY": "auto"
+    }
+  },
+  "legacy-signs": {
+    "errors": [],
+    "locations": {
+      "sign_subway_albedo": {
+        "mesh": "prop_nyc_subway_entrance_3",
+        "visible": true,
+        "center": [
+          6.550000190734863,
+          2.3199713387298537,
+          -10.550021057748546
+        ],
+        "normal": [
+          0,
+          0,
+          1
+        ],
+        "size": 1.6033833753474922,
+        "texture": [
+          1024,
+          256
+        ]
+      },
+      "sign_mercer_ave": {
+        "mesh": "prop_traffic_mast_east_south_6",
+        "visible": true,
+        "center": [
+          6.1299497110383,
+          3.579850347535336,
+          2.9898674499345708
+        ],
+        "normal": [
+          0,
+          0,
+          1
+        ],
+        "size": 1.1325395170156285,
+        "texture": [
+          512,
+          128
+        ]
+      },
+      "newspaper_front": {
+        "mesh": "lamp_east_01_10",
+        "visible": true,
+        "center": [
+          5.865555187487808,
+          0.6700979033289791,
+          -4.149446492607397
+        ],
+        "normal": [
+          -1,
+          0,
+          0
+        ],
+        "size": 0.9920229367101056,
+        "texture": [
+          256,
+          384
+        ]
+      }
+    }
+  },
+  "servedAfter": [
+    [
+      "/",
+      200,
+      "3d75f6aeac6abc22c40ba7beb5c29e6a750af502061d4a4ceec096f78663b42b"
+    ],
+    [
+      "style.css",
+      200,
+      "0fa7e77ce6ac9fbc1d90e121876ce846c501225b088954d3b2d113abe4f34027"
+    ],
+    [
+      "dist/studio.js",
+      200,
+      "4d9eb8ff1cf69c477e14354017a51fdcb917c12f155a7fbd371d0d91120fd113"
+    ],
+    [
+      "dist/app.js",
+      200,
+      "db94c4ebd0ccffb6dab55d7d47cb899a87e5d9a17168dad31ef50197f4f0c130"
+    ],
+    [
+      "worlds/scene-presets.json",
+      200,
+      "6f6b4ed704049df2605c21cdfff3fcfe18b1a0c68940c607c50a496bb6e8c943"
+    ],
+    [
+      "worlds/room-catalog.json",
+      200,
+      "1c0559bb7218f1becf11fa64b63eab2b7ad7d2740c3924b379c7aa2448135155"
+    ],
+    [
+      "worlds/assets/mercer/mod_base_street.glb",
+      200,
+      "a36e1265abf59c9b4ff0668989d7c5251f0b9cfb928dc7d196fc510556f74410"
+    ]
+  ],
+  "stableDuringRun": true
+}
