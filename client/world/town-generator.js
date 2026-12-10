@@ -467,10 +467,10 @@ function roadTile(tile, graphNode, output, batches, theme, nodes, landmarkRoad) 
     }
     if (isNy) {
       // American continuous double solid yellow centerline
-      for (const lineSide of [-0.14, 0.14]) {
+      for (const lineSide of [-0.19, 0.19]) {
         const span = TILE / 2;
         add('box', 'centerline', x + dx * (span / 2) + dz * lineSide, ROAD_Y + 0.006, z + dz * (span / 2) - dx * lineSide,
-          dx ? span : 0.095, 0.012, dz ? span : 0.095);
+          dx ? span : 0.135, 0.012, dz ? span : 0.135);
       }
     } else {
       for (const distance of [2.6, 6.2]) {
@@ -961,8 +961,8 @@ function building(tile, output, batches, theme, random, slotSpec, roadAt) {
       const slotsAcross = [-0.41, 0.41, -0.22, 0.24, 0.02];
       for (let bIdx = 0; bIdx < bladeCount; bIdx += 1) {
         const across = slotsAcross[bIdx % slotsAcross.length] * fullFace;
-        const bladeH = 2.6 + (bIdx % 3) * 0.72;
-        const bladeD = 0.88 + (bIdx % 2) * 0.22;
+        const bladeH = 2.8 + (bIdx % 3) * 0.78;
+        const bladeD = 1.22 + (bIdx % 2) * 0.28;
         const minCenterY = facadeY + 1.85;
         const maxCenterY = Math.max(minCenterY + 0.4, stepY - bladeH / 2 - 0.35);
         const fraction = bladeCount > 1 ? bIdx / (bladeCount - 1) : 0.4;
@@ -975,14 +975,21 @@ function building(tile, output, batches, theme, random, slotSpec, roadAt) {
           add('box', 'fixture', ...lotPosition(side, across, bladeY + bracketShift, fullOutward + 0.12), 0.09, 0.09, 0.3, yawSide);
         }
         // Lightbox housing + glowing neon front edge + double-sided vertical Japanese sign faces
-        add('box', 'trim', ...lotPosition(side, across, bladeY, standoff), 0.18, bladeH, bladeD, yawSide);
+        add('box', 'trim', ...lotPosition(side, across, bladeY, standoff), 0.24, bladeH, bladeD, yawSide);
         add('box', 'glow', ...lotPosition(side, across, bladeY, standoff + bladeD / 2 + 0.02),
-          0.13, bladeH - 0.08, 0.04, yawSide, neonColor);
+          0.18, bladeH - 0.08, 0.05, yawSide, neonColor);
         for (const faceSign of [-1, 1]) {
-          add('plane', `knife${knifeIdx}`, ...lotPosition(side, across + faceSign * 0.096, bladeY, standoff),
+          add('plane', `knife${knifeIdx}`, ...lotPosition(side, across + faceSign * 0.125, bladeY, standoff),
             bladeD - 0.08, bladeH - 0.12, 1, yawSide + faceSign * HALF_PI);
         }
         output.themeStats.verticalNeonBlades += 1;
+      }
+      if (side === direction && stepFloor >= 3) {
+        // Flush front-facing vertical Japanese neon billboard panel visible from all overview angles
+        const panelKnife = (tile.gridX * 7 + tile.gridZ * 2 + 1) % 6;
+        const panelY = facadeY + Math.min(stepFloor - 1.1, 2.6) * floorHeight;
+        add('box', 'trim', ...lotPosition(side, fullFace * 0.22, panelY, fullOutward + 0.14), 1.48, 3.85, 0.12, yawSide);
+        add('plane', `knife${panelKnife}`, ...lotPosition(side, fullFace * 0.22, panelY, fullOutward + 0.21), 1.36, 3.68, 1, yawSide);
       }
     }
   }
@@ -1389,15 +1396,21 @@ function chinatown(output, add, station, landmark, theme) {
   landmark.clearance = 5.3;
 }
 
-function scramble(output, add, node, landmark, theme) {
+function scramble(output, add, node, landmark) {
   const { x, z, width } = node;
-  // High-contrast diagonal Scramble X-Crossing across the entire intersection
-  for (const direction of [-1, 1]) {
-    const yaw = direction * Math.PI / 4;
-    for (let index = -5; index <= 5; index++) {
-      const length = index * 0.96;
-      add('box', 'crossing', x + Math.sin(yaw) * length, ROAD_Y + 0.012 + direction * 0.001,
-        z + Math.cos(yaw) * length, 2.35, 0.016, 0.54, yaw);
+  // High-contrast diagonal Scramble X-Crossing across multi-arm intersections (wide zebra on single street)
+  if (node.neighbors.length >= 3) {
+    for (const direction of [-1, 1]) {
+      const yaw = direction * Math.PI / 4;
+      for (let index = -5; index <= 5; index++) {
+        const length = index * 0.96;
+        add('box', 'crossing', x + Math.sin(yaw) * length, ROAD_Y + 0.012 + direction * 0.001,
+          z + Math.cos(yaw) * length, 2.35, 0.016, 0.54, yaw);
+      }
+    }
+  } else {
+    for (let index = -4; index <= 4; index += 1) {
+      add('box', 'crossing', x + index * 0.82, ROAD_Y + 0.012, z, 0.48, 0.016, 3.2);
     }
   }
   const corner = [...CORNERS].sort((a, b) => {
