@@ -1376,7 +1376,7 @@ def build_corner_cafe():
     # =========================================================================
     roof_static = []
     overhang = 0.28
-    roof_static.append(bk.add_box("roof_slab_top", (0.0, H + 0.06, -D * 0.5 - WALL_T * 0.5), (W + WALL_T * 2.0, 0.12, D + WALL_T), mats["dark_bronze"]))
+    roof_static.append(bk.add_box("roof_slab_top", (0.0, H + 0.06, -D * 0.5 - WALL_T * 0.5), (W + WALL_T * 2.0 - 0.56, 0.12, D + WALL_T - 0.56), mats["dark_bronze"]))
     roof_static.append(bk.add_box("roof_front_cornice_main", (0.0, 3.42, overhang * 0.5 + 0.01),
                                   (fascia_w + 0.14, 0.18, overhang + 0.02), mats["dark_bronze"], bevel=0.014))
     roof_static.append(bk.add_box("roof_front_cornice_lip", (0.0, 3.51, overhang * 0.5 + 0.02),
@@ -1395,14 +1395,17 @@ def build_corner_cafe():
     roof_static.append(bk.add_box("roof_coping_right", (HW + WALL_T - 0.12, cop_y, -D * 0.5 - WALL_T * 0.5), (0.36, 0.09, D + WALL_T + 0.12), mats["stone_coping"], bevel=0.010))
     roof_static.append(bk.add_box("roof_coping_back", (0.0, cop_y, -D - WALL_T + 0.12), (W + WALL_T * 2.0 + 0.12, 0.09, 0.36), mats["stone_coping"], bevel=0.010))
 
-    # Interior Recessed Warm Plaster Ceiling Coffer
-    roof_static.append(bk.add_box("ceiling_coffer_top", (0.0, H - 0.02, -D * 0.5), (W + 0.1, 0.06, D + 0.1), mats["plaster"], uv_scale=0.45))
+    # Interior Recessed Warm Plaster Ceiling Coffer (strictly inset behind Z=-0.22 exterior brick wall)
+    z_front_clear = 0.22
+    int_d = D - z_front_clear
+    int_cz = -(D + z_front_clear) * 0.5
+    roof_static.append(bk.add_box("ceiling_coffer_top", (0.0, H - 0.02, int_cz), (W - 0.02, 0.06, int_d), mats["plaster"], uv_scale=0.45))
     sof_bot = 3.22
     sof_h = H - sof_bot
     sof_cy = sof_bot + sof_h * 0.5
-    roof_static.append(bk.add_box("ceiling_soffit_left", (-2.75, sof_cy, -D * 0.5), (3.00, sof_h, D), mats["plaster"], uv_scale=0.45))
-    roof_static.append(bk.add_box("ceiling_soffit_right", (3.70, sof_cy, -D * 0.5), (1.10, sof_h, D), mats["plaster"], uv_scale=0.45))
-    roof_static.append(bk.add_box("ceiling_soffit_front", (0.95, sof_cy, -0.475), (4.40, sof_h, 0.95), mats["plaster"], uv_scale=0.45))
+    roof_static.append(bk.add_box("ceiling_soffit_left", (-2.75, sof_cy, int_cz), (2.98, sof_h, int_d), mats["plaster"], uv_scale=0.45))
+    roof_static.append(bk.add_box("ceiling_soffit_right", (3.70, sof_cy, int_cz), (1.08, sof_h, int_d), mats["plaster"], uv_scale=0.45))
+    roof_static.append(bk.add_box("ceiling_soffit_front", (0.95, sof_cy, -(0.95 + z_front_clear) * 0.5), (4.40, sof_h, 0.95 - z_front_clear), mats["plaster"], uv_scale=0.45))
     roof_static.append(bk.add_box("ceiling_soffit_back", (0.95, sof_cy, -7.275), (4.40, sof_h, 1.45), mats["plaster"], uv_scale=0.45))
 
     # 7 Dark Rough-Hewn Timber Ceiling Beams inside recessed coffer
