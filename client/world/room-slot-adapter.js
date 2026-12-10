@@ -7,7 +7,7 @@ import { disposeModelAssets } from './dispose-assets.js';
 import { detectFloor } from './floor-detector.js';
 import storefronts from './mercer/assets/street-slots.json' with { type: 'json' };
 import { openModuleDoors } from './mercer/open-doors.js';
-import { createRoomOverview } from './room-overview.js';
+import { createRoomDetail, createRoomOverview } from './room-overview.js';
 import { scanWorld } from './world-scanner.js';
 
 const GLB_MAX_BYTES = 4_000_000;
@@ -324,6 +324,7 @@ export function createRoomSlotAdapter({ root, roomSlots, loader, queries, onChan
   function release(record) {
     record.root.removeFromParent();
     if (record.overview) disposeModelAssets(record.overview);
+    record.detail?.traverse(node => node.geometry?.dispose());
     for (const source of record.scenes) source.removeFromParent();
     const liveGeometries = new Set();
     for (const scene of record.scenes) scene.traverse(node => { if (node.geometry) liveGeometries.add(node.geometry); });
@@ -402,14 +403,19 @@ export function createRoomSlotAdapter({ root, roomSlots, loader, queries, onChan
     updateDetail(camera) {
       for (const record of rooms.values()) {
         if (record.profile !== 'mercer_shop' || !record.moduleId) continue;
-        const far = camera.position.distanceTo(record.root.position) > 18;
-        if (far && !record.overview) {
+        const far = camera.position.distanceTo(record.root.position) > Math.max(10, record.slot.depth + 1);
+        if (!record.overview) {
           record.overview = createRoomOverview(record.root);
           if (record.overview) record.root.add(record.overview);
         }
         if (record.overview) {
           record.overview.visible = far;
-          record.model.visible = !far;
+          if (!far && !record.detail) {
+            record.detail = createRoomDetail(record.root, record.model);
+            record.root.add(record.detail);
+          }
+          if (record.detail) record.detail.visible = !far;
+          record.model.visible = false;
         }
       }
     },

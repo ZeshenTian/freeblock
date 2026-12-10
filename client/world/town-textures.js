@@ -65,6 +65,74 @@ function masonry(ctx, width, height, seed, style, roughness) {
   }
 }
 
+function towerWindows(ctx, width, height, seed, emissive) {
+  const random = townRandom(seed ^ 59273);
+  ctx.fillStyle = emissive ? '#000000' : '#c7c4bf';
+  ctx.fillRect(0, 0, width, height);
+  for (let row = 0; row < 5; row++) for (let column = 0; column < 6; column++) {
+    const x = column * 32;
+    const y = row * 32;
+    const lit = random() > 0.67;
+    const shade = Math.round(174 + random() * 45);
+    if (!emissive) {
+      ctx.fillStyle = `rgb(${shade},${shade},${shade})`;
+      ctx.fillRect(x, y, 32, 32);
+      ctx.fillStyle = '#a4a4a6';
+      ctx.fillRect(x, y + 26, 32, 2);
+      ctx.fillStyle = '#535962';
+      ctx.fillRect(x + 5, y + 4, 22, 21);
+      ctx.fillStyle = lit ? '#a1a5ad' : '#748796';
+      ctx.fillRect(x + 7, y + 5, 18, 17);
+      ctx.fillStyle = '#565f69';
+      ctx.fillRect(x + 15, y + 5, 1.3, 17);
+      ctx.fillRect(x + 7, y + 17, 18, 1);
+    } else if (lit) {
+      ctx.fillStyle = (row + column) % 3 ? '#b99872' : '#8eb1cc';
+      ctx.fillRect(x + 8, y + 6, 6.5, 15);
+      if ((row + column) % 4) ctx.fillRect(x + 17, y + 6, 7.2, 15);
+    }
+  }
+}
+
+function seaNormal(ctx, width, height) {
+  const pixels = ctx.createImageData(width, height);
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
+    const u = x / width * Math.PI * 2;
+    const v = y / height * Math.PI * 2;
+    const slopeX = Math.cos(u * 9 + v * 4) * 0.12 + Math.cos(u * 14 - v * 7) * 0.04;
+    const slopeY = Math.cos(v * 11 + u * 2) * 0.14 + Math.cos(v * 23 - u * 4) * 0.08;
+    const index = (y * width + x) * 4;
+    pixels.data[index] = (slopeX * 0.5 + 0.5) * 255;
+    pixels.data[index + 1] = (slopeY * 0.5 + 0.5) * 255;
+    pixels.data[index + 2] = 250;
+    pixels.data[index + 3] = 255;
+  }
+  ctx.putImageData(pixels, 0, 0);
+}
+
+function shoreFoam(ctx, width, height, seed) {
+  const random = townRandom(seed ^ 7516);
+  for (let strand = 0; strand < 6; strand++) {
+    const middle = height * (0.22 + strand * 0.11);
+    ctx.strokeStyle = `rgba(214,245,241,${0.24 - strand * 0.032})`;
+    ctx.lineWidth = 1.1 + random() * 2.6;
+    ctx.beginPath();
+    for (let x = 0; x <= width; x += 4) {
+      const phase = x / width * Math.PI * 2;
+      const y = middle + Math.sin(phase * 3 + strand) * 5 + Math.sin(phase * 11) * 1.7;
+      if (!x) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+  for (let index = 0; index < 270; index++) {
+    const x = random() * width;
+    const y = 9 + (random() + random()) * height * 0.32;
+    ctx.fillStyle = `rgba(231,252,247,${random() * 0.44})`;
+    ctx.fillRect(x, y, 0.5 + random() * 5, 0.5 + random() * 1.4);
+  }
+}
+
 function createSigns(theme, language) {
   const atlas = surface(1024, 512, ctx => {
     theme.signs.forEach((sign, index) => {
@@ -184,6 +252,11 @@ export function createTownTextures(theme, seed, language = 'en') {
       ctx.fillRect(x - size, y - size, size * 2, size * 2);
     }
   }, data);
+  const skyline = surface(192, 160, (ctx, w, h) => towerWindows(ctx, w, h, seed, false), periodic);
+  const skylineLit = surface(192, 160, (ctx, w, h) => towerWindows(ctx, w, h, seed, true), periodic);
+  const hasCoast = theme.landmark === 'coastal_pier';
+  const oceanNormal = hasCoast ? surface(256, 256, seaNormal, data) : null;
+  const foam = hasCoast ? surface(384, 64, (ctx, w, h) => shoreFoam(ctx, w, h, seed)) : null;
   const deck = surface(512, 256, (ctx, w, h) => {
     grain(ctx, w, h, seed ^ 937, 193, 28);
     const random = townRandom(seed ^ 295);
@@ -244,10 +317,10 @@ export function createTownTextures(theme, seed, language = 'en') {
   const arch = theme.landmark === 'chinatown_arch' ? createArch() : null;
   const lantern = theme.landmark === 'chinatown_arch' ? createLantern() : null;
   const all = [facade, facadeRoughness, concrete, concreteRoughness, shutters, shutterRoughness, asphalt,
-    asphaltRoughness, wetAsphaltRoughness, deck, crossing, contact, lampPool, ...signs, roomAtlas,
+    asphaltRoughness, wetAsphaltRoughness, skyline, skylineLit, oceanNormal, foam, deck, crossing, contact, lampPool, ...signs, roomAtlas,
     landmarkScreen, knifeSign, arch, lantern].filter(Boolean);
   return { facade, facadeRoughness, concrete, concreteRoughness, shutters, shutterRoughness, asphalt,
-    asphaltRoughness, wetAsphaltRoughness, deck, crossing, contact, lampPool, signs, roomAtlas,
+    asphaltRoughness, wetAsphaltRoughness, skyline, skylineLit, oceanNormal, foam, deck, crossing, contact, lampPool, signs, roomAtlas,
     landmarkScreen, knifeSign, arch, lantern, dispose: () => all.forEach(item => item.dispose()) };
 }
 

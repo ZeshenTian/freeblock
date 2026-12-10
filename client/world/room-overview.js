@@ -5,6 +5,34 @@ import {
   Mesh, MeshStandardMaterial, SRGBColorSpace, Vector2, Vector3,
 } from 'three';
 
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { bakeStaticGeometry } from './static-mesh-batch.js';
+
+export function createRoomDetail(group, model) {
+  const byMaterial = new Map();
+  const inverse = group.matrixWorld.clone().invert();
+  const visible = model.visible;
+  model.visible = true;
+  model.traverseVisible(mesh => {
+    if (!mesh.isMesh) return;
+    const attributes = Object.keys(mesh.geometry.attributes).sort().join(',');
+    const key = mesh.material.uuid + attributes + Boolean(mesh.geometry.index);
+    if (!byMaterial.has(key)) byMaterial.set(key, { material: mesh.material, parts: [] });
+    const matrix = new Matrix4().multiplyMatrices(inverse, mesh.matrixWorld);
+    byMaterial.get(key).parts.push(bakeStaticGeometry(mesh, matrix));
+  });
+  model.visible = visible;
+  const detail = new Group();
+  for (const { material, parts } of byMaterial.values()) {
+    const geometry = mergeGeometries(parts);
+    for (const part of parts) part.dispose();
+    const mesh = new Mesh(geometry, material);
+    mesh.receiveShadow = true;
+    detail.add(mesh);
+  }
+  return detail;
+}
+
 export function createRoomOverview(group) {
   const sources = [];
   group.traverseVisible(node => {

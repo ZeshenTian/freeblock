@@ -1,7 +1,7 @@
 import {
   BoxGeometry, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide,
-  Float32BufferAttribute, Group, InstancedMesh, MeshBasicMaterial, MeshStandardMaterial,
-  Object3D, PlaneGeometry, SphereGeometry,
+  Float32BufferAttribute, Group, InstancedMesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial,
+  Object3D, PlaneGeometry, SphereGeometry, Vector2,
 } from 'three';
 import mercer from './mercer/assets/street-slots.json' with { type: 'json' };
 import { createTownTextures, createWindowMaterial } from './town-textures.js';
@@ -69,6 +69,86 @@ function buildRoadGraph(tiles, random, surfaceY = ROAD_Y) {
   return { nodes, edges, tileSize: TILE, surfaceY };
 }
 
+function tileMaterial(material, width, height) {
+  material.customProgramCacheKey = () => `town-metric-uv-${width}-${height}`;
+  material.onBeforeCompile = shader => {
+    shader.uniforms.townTextureMeters = { value: new Vector2(width, height) };
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', `
+      #include <common>
+      uniform vec2 townTextureMeters;
+    `).replace('#include <uv_vertex>', `
+      #include <uv_vertex>
+      #ifdef USE_INSTANCING
+        vec3 dimensions = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
+        vec3 faces = abs(normal);
+        vec2 meters = faces.y > 0.55 ? dimensions.xz : vec2(faces.x > 0.55 ? dimensions.z : dimensions.x, dimensions.y);
+        vec2 repetitions = max(vec2(1.0), meters / townTextureMeters);
+        #ifdef USE_MAP
+          vMapUv *= repetitions;
+        #endif
+        #ifdef USE_EMISSIVEMAP
+          vEmissiveMapUv *= repetitions;
+        #endif
+        #ifdef USE_ROUGHNESSMAP
+          vRoughnessMapUv *= repetitions;
+        #endif
+        #ifdef USE_BUMPMAP
+          vBumpMapUv *= repetitions;
+        #endif
+        #ifdef USE_CLEARCOAT_ROUGHNESSMAP
+          vClearcoatRoughnessMapUv *= repetitions;
+        #endif
+      #endif
+    `);
+  };
+  return material;
+}
+
+function oceanMaterial(normalMap) {
+  const side = { value: new Vector2(0, 1) };
+  const shoreline = { value: 0 };
+  const material = new MeshStandardMaterial({
+    color: 0x62bac3, roughness: 0.26, metalness: 0.19, normalMap, normalScale: new Vector2(0.72, 0.89),
+  });
+  material.userData.setCoast = (east, boundary) => {
+    side.value.set(Number(east), Number(!east));
+    shoreline.value = boundary;
+  };
+  material.customProgramCacheKey = () => 'town-sea-surface-v1';
+  material.onBeforeCompile = shader => {
+    shader.uniforms.coastAxis = side;
+    shader.uniforms.coastBoundary = shoreline;
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', `
+      #include <common>
+      varying vec2 oceanWorld;
+    `).replace('#include <project_vertex>', `
+      #include <project_vertex>
+      vec4 shorePoint = vec4(transformed, 1.0);
+      #ifdef USE_INSTANCING
+        shorePoint = instanceMatrix * shorePoint;
+      #endif
+      oceanWorld = (modelMatrix * shorePoint).xz;
+      #ifdef USE_NORMALMAP
+        vNormalMapUv = oceanWorld * 0.09;
+      #endif
+    `);
+    shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `
+      #include <common>
+      varying vec2 oceanWorld;
+      uniform vec2 coastAxis;
+      uniform float coastBoundary;
+    `).replace('#include <map_fragment>', `
+      #include <map_fragment>
+      float metersOffshore = dot(oceanWorld, coastAxis) - coastBoundary;
+      float depth = smoothstep(2.0, 36.0, metersOffshore);
+      float front = oceanWorld.x * 0.79 + oceanWorld.y * 1.25;
+      float wave = sin(front * 2.4 + sin(oceanWorld.x * 0.35)) * 0.05 + sin(front * 0.65) * 0.033;
+      diffuseColor.rgb *= mix(vec3(0.62, 1.13, 0.91), vec3(0.32, 0.69, 0.90), depth) + wave;
+    `);
+  };
+  return material;
+}
+
 function createBatches(root, theme, textures) {
   const geometries = {
     box: new BoxGeometry(1, 1, 1), plane: new PlaneGeometry(1, 1), sphere: new SphereGeometry(0.5, 9, 7),
@@ -80,12 +160,14 @@ function createBatches(root, theme, textures) {
   const standard = options => new MeshStandardMaterial({ roughness: 0.87, ...options });
   const basic = options => new MeshBasicMaterial(options);
   const materials = {
-    asphalt: standard({ color: theme.road, roughness: theme.roadRoughness?.dry ?? 0.91, map: textures.asphalt, roughnessMap: textures.asphaltRoughness }),
-    pavement: standard({ color: theme.sidewalk, map: textures.concrete, roughnessMap: textures.concreteRoughness }),
-    facade: standard({ map: textures.facade, roughnessMap: textures.facadeRoughness }),
+    asphalt: tileMaterial(new MeshPhysicalMaterial({ color: theme.road, roughness: theme.roadRoughness?.dry ?? 0.91,
+      map: textures.asphalt, roughnessMap: textures.asphaltRoughness, bumpMap: textures.asphaltRoughness,
+      bumpScale: 0.018, clearcoatRoughnessMap: textures.wetAsphaltRoughness }), 7, 7),
+    pavement: tileMaterial(standard({ color: theme.sidewalk, map: textures.concrete, roughnessMap: textures.concreteRoughness }), 5.4, 5.4),
+    facade: tileMaterial(standard({ map: textures.facade, roughnessMap: textures.facadeRoughness }), 4.2, 4.8),
     trim: standard({ color: theme.trim }),
     shutter: standard({ map: textures.shutters, roughnessMap: textures.shutterRoughness }),
-    concrete: standard({ map: textures.concrete, roughnessMap: textures.concreteRoughness }),
+    concrete: tileMaterial(standard({ map: textures.concrete, roughnessMap: textures.concreteRoughness }), 5.4, 5.4),
     fixture: standard({ color: theme.furniture }),
     wood: standard({ color: 0xa17856 }),
     deck: standard({ color: 0xb79a79, map: textures.deck, roughnessMap: textures.concreteRoughness }),
@@ -94,7 +176,9 @@ function createBatches(root, theme, textures) {
     red: standard({ color: 0x963c43, roughness: 0.7 }),
     crossing: standard({ color: 0xe2dbd2, map: textures.crossing }),
     centerline: standard({ color: isCoastal ? 0xdfb96a : 0xc6a078 }),
-    skyline: basic({ color: 0xffffff }),
+    distantGround: standard({ color: 0xffffff, roughness: 0.97 }),
+    skyline: tileMaterial(standard({ map: textures.skyline, emissiveMap: textures.skylineLit, emissive: textures.skylineLit ? 0xf2dacc : 0x000000,
+      emissiveIntensity: 0.48, roughness: 0.84 }), 11, 14.2),
     contact: basic({ color: 0x352e37, map: textures.contact, transparent: true, opacity: textures.contact ? 0.51 : 0, depthWrite: false }),
     lampPool: basic({ color: theme.neon[1], map: textures.lampPool, transparent: true, opacity: textures.lampPool && !isCoastal ? 0.21 : 0, depthWrite: false }),
     glow: basic({ color: 0xffffff }),
@@ -102,6 +186,8 @@ function createBatches(root, theme, textures) {
     unlit_glass: basic({ color: isCoastal ? 0x608797 : 0x455570 }),
     glass: standard({ color: 0x8ac0d9, transparent: true, opacity: 0.23, roughness: 0.19, metalness: 0.2, depthWrite: false }),
     water: standard({ color: 0x238f9e, roughness: 0.33, metalness: 0.24, roughnessMap: textures.wetAsphaltRoughness }),
+    ocean: oceanMaterial(textures.oceanNormal),
+    foam: basic({ color: 0xd4f4ee, map: textures.foam, opacity: 0.74, transparent: true, depthWrite: false }),
     screen: basic({ color: textures.landmarkScreen ? 0xffffff : 0x86e8da, map: textures.landmarkScreen }),
     knife: basic({ color: textures.knifeSign ? 0xffffff : theme.neon[0], map: textures.knifeSign, side: DoubleSide }),
     arch: basic({ color: textures.arch ? 0xffffff : 0xf8bf64, map: textures.arch }),
@@ -138,7 +224,7 @@ function createBatches(root, theme, textures) {
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       mesh.computeBoundingSphere();
-      mesh.receiveShadow = ['asphalt', 'pavement', 'facade', 'concrete', 'deck', 'water'].includes(material);
+      mesh.receiveShadow = ['asphalt', 'pavement', 'facade', 'concrete', 'deck', 'water', 'ocean'].includes(material);
       mesh.castShadow = ['facade', 'shrub', 'leaf', 'deck'].includes(material);
       parent.add(mesh);
       group.mesh = mesh;
@@ -679,9 +765,10 @@ function outerDistrict(output, add, theme, random, boundary) {
   // Continue the street grid beyond the walkable perimeter and fill the transition with smaller blocks.
   const east = output.coastSide === 'east';
   const south = output.coastSide === 'south';
-  const span = boundary * 2 + 192;
-  add('box', 'skyline', east ? -48 : 0, -0.51, south ? -48 : 0,
-    east ? span - 96 : span, 0.6, south ? span - 96 : span, 0, foundation);
+  const margin = coastal ? 960 : 115;
+  const span = boundary * 2 + margin * 2;
+  add('box', 'distantGround', east ? -margin / 2 : 0, -0.52, south ? -margin / 2 : 0,
+    east ? span - margin : span, 0.6, south ? span - margin : span, 0, foundation);
   for (const [side, [dx, dz]] of GRID_DIRECTIONS.entries()) {
     if (south && side === 2 || east && side === 1) continue;
     const station = (across, distance) => [
@@ -691,10 +778,13 @@ function outerDistrict(output, add, theme, random, boundary) {
     const xSpan = distance => dx ? distance : boundary * 2 + 62;
     const zSpan = distance => dz ? distance : boundary * 2 + 62;
     const [sx, sz] = station(0, 8.3);
-    add('box', 'concrete', sx, -0.19, sz, xSpan(16.6), 0.34, zSpan(16.6), 0, muted(0.88));
+    const clipX = east && dz !== 0 ? 31 : 0;
+    const clipZ = south && dx !== 0 ? 31 : 0;
+    add('box', 'concrete', sx - clipX / 2, -0.19, sz - clipZ / 2,
+      xSpan(16.6) - clipX, 0.34, zSpan(16.6) - clipZ, 0, muted(0.88));
     for (let index = -1; index <= size; index += 1) {
       const across = worldCoordinate(index, size);
-      if (south && dx && -across * dx > boundary - 2 || east && dz && across * dz > boundary - 2) continue;
+      if (south && dx && -across * dx > boundary - 7 || east && dz && across * dz > boundary - 7) continue;
       const boundaryTile = output.tiles.find(tile => {
         const edge = dx > 0 ? tile.gridX === size - 1 : dx < 0 ? tile.gridX === 0
           : dz > 0 ? tile.gridZ === size - 1 : tile.gridZ === 0;
@@ -719,7 +809,7 @@ function outerDistrict(output, add, theme, random, boundary) {
         add('box', 'facade', x, height / 2 - 0.075, z, dx ? d : w, height, dx ? w : d, 0, tint);
         add('box', 'trim', x, height + 0.045, z, dx ? d + 0.5 : w + 0.5, 0.27, dx ? w + 0.5 : d + 0.5);
         if (random() > 0.28) {
-          add('box', 'concrete', x + 0.9, height + 0.51, z - 0.55, 2.25, 0.7, 2.15, 0, tint);
+          add('box', 'concrete', x + 0.9, height + 0.43, z - 0.55, 2.25, 0.7, 2.15, 0, tint);
         }
         const yaw = Math.atan2(-dx, -dz);
         for (const shift of [-1.7, 0, 1.7]) {
@@ -736,30 +826,35 @@ function outerDistrict(output, add, theme, random, boundary) {
 
 function skyline(add, theme, random, boundary, coastSide) {
   // Separate near massing and distant silhouette so the horizontal boundary reads as a city.
+  const coastal = theme.windowStyle === 'shutters';
   for (let side = 0; side < GRID_DIRECTIONS.length; side += 1) {
     if (coastSide === 'south' && side === 2 || coastSide === 'east' && side === 1) continue;
     const [dx, dz] = GRID_DIRECTIONS[side];
     for (let band = 0; band < 2; band += 1) {
       for (let index = -7; index <= 7; index += 1) {
-        const across = index * (band ? 13.2 : 10.8);
-        const distance = boundary + 14 + band * 22 + random() * 4.5;
+        const across = index * (band ? 13.2 : 10.8) + (random() - 0.5) * 4.1;
+        const distance = boundary + 24 + band * 25 + random() * 8.3;
         const x = dx * distance + dz * across;
         const z = dz * distance - dx * across;
-        if (coastSide === 'south' && z > boundary - 5 || coastSide === 'east' && x > boundary - 5) continue;
-        const coastal = theme.windowStyle === 'shutters';
-        const height = (coastal ? 6 : 10) + random() * (coastal ? 9 : 25) + band * 4;
-        const w = 8.8 + random() * 5.1;
-        const d = 10 + random() * 5;
-        const tint = theme.skyline[(side + index + 9 + band) % theme.skyline.length];
-        add('box', 'skyline', x, height / 2 - 2, z, dx ? d : w, height + 4, dx ? w : d, 0, tint);
-        if (random() < 0.58) add('box', 'skyline', x, height - 0.8, z, w * 0.63, 2.5, d * 0.65, 0, tint);
-        if (!coastal && !band) {
-          const viewZ = z - dz * (dx ? w : d) * 0.5 - dz * 0.035;
-          const viewX = x - dx * (dx ? d : w) * 0.5 - dx * 0.035;
-          for (let level = 0; level < 6; level += 1) for (let acrossWindow = -2; acrossWindow < 3; acrossWindow += 1) {
-            if (random() < 0.17) add('box', 'glow', viewX + dz * acrossWindow * 1.65, 4 + level * 1.42, viewZ - dx * acrossWindow * 1.65,
-              dx ? 0.045 : 0.53, 0.28, dz ? 0.045 : 0.53, 0, theme.windows[(side + level) % theme.windows.length]);
+        if (coastSide === 'south' && z > boundary - 10 || coastSide === 'east' && x > boundary - 10) continue;
+        const height = (coastal ? 5.5 : 9) + random() * (coastal ? 9 : 19) + band * (coastal ? 2 : 7);
+        const w = 7.25 + random() * 5.4;
+        const d = 8.3 + random() * 5.3;
+        const tint = new Color(theme.skyline[(side + index + 9 + band) % theme.skyline.length])
+          .lerp(new Color(theme.masonry[(index + 8) % theme.masonry.length]), 0.28);
+        const yaw = Math.atan2(dx, dz);
+        add('box', 'skyline', x, height / 2 - 0.3, z, w, height + 0.6, d, yaw, tint);
+        add('box', 'trim', x, height + 0.05, z, w + 0.16, 0.22, d + 0.16, yaw);
+        if (height > 13 && random() < 0.72) {
+          const tier = height * (0.13 + random() * 0.17);
+          add('box', 'skyline', x, height + tier / 2, z, w * 0.61, tier, d * 0.63, yaw, tint);
+          add('box', 'trim', x, height + tier, z, w * 0.64, 0.29, d * 0.66, yaw);
+          if (random() < 0.31 && !coastal) {
+            const spire = 2.1 + random() * 4;
+            add('cylinder', 'trim', x, height + tier + spire / 2, z, 0.17, spire, 0.17);
           }
+        } else if (coastal) {
+          add('hipRoof', 'facade', x, height + 0.59, z, w + 0.27, 1.16, d + 0.27, yaw, 0xb37d68);
         }
       }
     }
@@ -1014,11 +1109,17 @@ function coast(output, add, theme, random, boundary, landmark) {
   const fullDepth = 25;
   if (east) output.walkBounds.maxX += fullDepth;
   else output.walkBounds.maxZ += fullDepth;
-  const waterWidth = fullWidth + 350;
-  add('box', 'water', ...frame(0, -0.77, 99), waterWidth, 0.11, 200, yaw);
+  // Extend beyond the camera far plane so the atmosphere fades the water into the horizon.
+  add('plane', 'ocean', ...frame(0, -0.72, 910), 2020, 1822, 1, yaw, undefined, -HALF_PI);
   add('box', 'facade', ...frame(0, -0.32, 0.12), fullWidth, 0.84, 0.65, yaw, 0xa9a197);
   for (let across = -boundary + 4; across <= boundary; across += 8) {
     board(across, strip / 2, Math.min(8, boundary - across + 4), strip);
+    add('plane', 'foam', ...frame(across, -0.702, strip + 0.35), 8.04, 1.72, 1, yaw, undefined, -HALF_PI);
+  }
+  for (const side of [-1, 1]) {
+    for (let offset = 6; offset <= 173; offset += 12) {
+      add('plane', 'foam', ...frame(side * (boundary + offset), -0.702, 0.55), 12.03, 2.25, 1, yaw, undefined, -HALF_PI);
+    }
   }
   const pierCount = boundary > 30 ? 3 : 2;
   const centers = Array.from({ length: pierCount }, (_, index) => (index - (pierCount - 1) / 2) * fullWidth / (pierCount + 0.45));
@@ -1030,6 +1131,10 @@ function coast(output, add, theme, random, boundary, landmark) {
       board(across, start + span / 2, width, span);
     }
     board(across, strip + length - 1.55, width + 1.85, 3.1);
+    for (const side of [-1, 1]) for (let step = strip + 1.18; step < strip + length - 3.2; step += 4.5) {
+      add('plane', 'foam', ...frame(across + side * (width / 2 + 0.44), -0.701, step), 4.05, 1.1, 1,
+        yaw + side * HALF_PI, undefined, -HALF_PI);
+    }
     for (const side of [-1, 1]) for (let step = strip + 0.28; step < strip + length - 2.6; step += 2.8) {
       add('cylinder', 'wood', ...frame(across + side * 1.43, -0.44, step), 0.26, 1.64, 0.26);
       add('cylinder', 'wood', ...frame(across + side * 1.43, 0.57, step), 0.14, 1.16, 0.14);
@@ -1131,7 +1236,10 @@ function generatedStreet(blueprint, output, batches, theme, random) {
   for (const members of clusterPlazas(output.tiles)) plaza(members, output, batches, theme, random);
   const addLandmark = landmarkBatch(output.root, landmarkId, add);
   const landmark = { id: landmarkId, position: position(primaryRoad.x, 0, primaryRoad.z), supports: [] };
-  if (landmarkId === 'coastal_pier') coast(output, addLandmark, theme, random, boundary, landmark);
+  if (landmarkId === 'coastal_pier') {
+    batches.materials.ocean.userData.setCoast(output.coastSide === 'east', boundary);
+    coast(output, addLandmark, theme, random, boundary, landmark);
+  }
   else if (landmarkId === 'scramble_jumbo') scramble(output, addLandmark, primaryRoad, landmark, theme);
   else {
     const station = roadStation(output, primaryRoad, landmarkId);
@@ -1177,13 +1285,22 @@ export function generateTown(raw, options = {}) {
   output.setSurfaceWeather = ({ wetness = theme.wetness ?? 0, daylight } = {}) => {
     const road = batches.materials.asphalt;
     const roughnessMap = wetness > 0.35 ? textures.wetAsphaltRoughness : textures.asphaltRoughness;
-    if ((road.roughnessMap === null) !== (roughnessMap === null)) road.needsUpdate = true;
+    if ((road.roughnessMap === null) !== (roughnessMap === null) || (road.clearcoat > 0) !== (wetness > 0)) {
+      road.needsUpdate = true;
+    }
     road.roughnessMap = roughnessMap;
     road.roughness = (theme.roadRoughness?.dry ?? 0.91) * (1 - wetness) + (theme.roadRoughness?.wet ?? 0.32) * wetness;
-    road.metalness = wetness * 0.25;
+    road.color.set(theme.road).multiplyScalar(1 - wetness * 0.25);
+    road.metalness = wetness * 0.19;
+    road.clearcoat = wetness * 0.81;
+    road.clearcoatRoughness = 0.48 - wetness * 0.24;
+    road.envMapIntensity = 1 + wetness * 0.22;
     batches.materials.lampPool.opacity = textures.lampPool ? (1 - (daylight ?? 0)) * 0.25 : 0;
-    if (daylight !== undefined) for (let index = 0; index < theme.windows.length; index++) {
-      batches.materials[`window${index}`].userData.setDaylight?.(daylight);
+    if (daylight !== undefined) {
+      batches.materials.skyline.emissiveIntensity = 0.78 * (1 - daylight);
+      for (let index = 0; index < theme.windows.length; index++) {
+        batches.materials[`window${index}`].userData.setDaylight?.(daylight);
+      }
     }
   };
   output.setSurfaceWeather({ daylight: theme.windowStyle === 'shutters' ? 1 : 0 });

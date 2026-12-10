@@ -7,15 +7,47 @@ import { createRoadTrafficGraph } from '../client/world/road-traffic-graph.js';
 import { mercerVehicle } from '../client/world/mercer-vehicle.js';
 import { createWalking } from '../client/world/mercer/walking.js';
 import { createWalkGrid } from '../client/world/walk-grid.js';
-import { colliderProxy } from '../client/world/collider-bvh.js';
+import { createPlayerVehicle } from '../client/world/player-vehicle.js';
+import { createStudioAmbient, preloadAmbient } from './studio-ambient.js';
 import { disposeModelAssets } from '../client/world/dispose-assets.js';
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 
+function carStart(town, traffic) {
+  const graph = town.roadGraph;
+  const nodes = new Map(graph.nodes.map((node) => [node.id, node]));
+  const candidates = [];
+  for (const node of graph.nodes) {
+    for (const id of node.neighbors) {
+      const next = nodes.get(id);
+      const dx = Math.sign(next.x - node.x),
+        dz = Math.sign(next.z - node.z);
+      // Park on the paved approach beyond the terminal turning arc. The car
+      // can wait here while the simulation runs, then join the inbound lane.
+      const terminal = node.neighbors.length === 1;
+      const offset = terminal ? (town.blueprint.baseLayout === 'mercer_flagship' ? -1.4 : -5.5) : 5;
+      const x = node.x + dx * offset - dz * 1.65,
+        z = node.z + dz * offset + dx * 1.65;
+      const ahead = next.neighbors.some((id) => {
+        const other = nodes.get(id);
+        return dx * (other.x - next.x) + dz * (other.z - next.z) > 0;
+      });
+      const score =
+        (terminal ? 0 : 1000) +
+        (ahead ? 0 : 50) +
+        (traffic.isBlocked(x, z, 1.9) ? 10000 : 0) +
+        Math.hypot(x - town.spawn.x, z - town.spawn.z);
+      candidates.push({ x, y: graph.surfaceY, z, yaw: Math.atan2(dx, dz), score });
+    }
+  }
+  return candidates.sort((a, b) => a.score - b.score)[0];
+}
+
 export async function compileTown(blueprint, warn, { requiredSlot, language } = {}) {
   const town = generateTown(blueprint, { language });
-  const { root, walkBounds: bounds } = town;
-  let native, walking, grid, traffic, vehicle;
+  const { root } = town;
+  const bounds = town.groundBounds ?? town.walkBounds;
+  let native, vehicleSource, walking, grid, traffic, vehicle, ambient, preloaded;
   const collision = new Group();
   const material = new MeshBasicMaterial();
   const boxes = [];
@@ -49,11 +81,17 @@ export async function compileTown(blueprint, warn, { requiredSlot, language } = 
   }
   floor.userData.ciwStreetGround = true;
   const rooms = createRoomSlotAdapter({ root, roomSlots: town.roomSlots, loader });
+  let disposed = false;
   function dispose() {
+    if (disposed) return;
+    disposed = true;
+    preloaded?.dispose();
+    ambient?.dispose();
     walking?.dispose();
     traffic?.dispose();
     vehicle?.dispose();
     rooms.dispose();
+    if (vehicleSource && vehicleSource !== native) disposeModelAssets(vehicleSource);
     if (native) {
       native.removeFromParent();
       disposeModelAssets(native);
@@ -64,21 +102,42 @@ export async function compileTown(blueprint, warn, { requiredSlot, language } = 
     root.removeFromParent();
   }
   try {
-    if (blueprint.baseLayout === 'mercer_flagship') {
-      native = (await loader.loadAsync('./worlds/assets/mercer/mod_base_street.glb')).scene;
-      native.traverse((m) => {
-        if (/^proxy_/.test(m.name)) m.visible = false;
-      });
-      root.add(native);
-    }
-    for (const slot of town.roomSlots.filter((s) => s.url)) {
-      try {
-        await rooms.attach(slot.id, slot.url, slot.profile);
-      } catch (error) {
-        if (requiredSlot === slot.id) throw error;
-        warn(error.message);
-      }
-    }
+    preloaded = preloadAmbient();
+    // Wait for every sibling before reclaiming a partially compiled town.
+    const loads = [
+      loader
+        .loadAsync('./worlds/assets/mercer/mod_base_street.glb')
+        .then(({ scene }) => {
+          vehicleSource = scene;
+          if (blueprint.baseLayout !== 'mercer_flagship') return;
+          native = scene;
+          native.traverse((node) => {
+            if (/^proxy_/.test(node.name) || node.name === 'veh_templates') node.visible = false;
+            if (node.isMesh) {
+              node.receiveShadow = true;
+              node.castShadow = /building|overpass|foliage/.test(node.parent?.name + node.name);
+            }
+          });
+          root.add(native);
+        })
+        .catch((error) => {
+          if (blueprint.baseLayout === 'mercer_flagship') throw error;
+          warn(error.message);
+        }),
+      ...town.roomSlots
+        .filter((slot) => slot.url && slot.profile !== 'procedural')
+        .map(async (slot) => {
+          try {
+            await rooms.attach(slot.id, slot.url, slot.profile);
+          } catch (error) {
+            if (requiredSlot === slot.id) throw error;
+            warn(slot.id + ' · ' + error.message);
+          }
+        }),
+    ];
+    const results = await Promise.allSettled(loads);
+    const failure = results.find((result) => result.status === 'rejected');
+    if (failure) throw failure.reason;
     for (const b of town.buildingColliders) {
       if (b.slotId && rooms.get(b.slotId)) continue;
       box(
@@ -98,13 +157,8 @@ export async function compileTown(blueprint, warn, { requiredSlot, language } = 
       modules.push({ id: 'room', root: room.root });
     }
     walking = await createWalking({ root, modules });
-    const proxies = boxes.map((mesh) => {
-      const proxy = colliderProxy(mesh);
-      proxy.matrixWorld.copy(mesh.matrixWorld);
-      return proxy;
-    });
     grid = createWalkGrid(
-      [floor],
+      boxes.filter((mesh) => mesh.userData.ciwStreetGround),
       {
         raycastGround: (x, z, y, far) => walking.floorAt(x, z, y, far),
         hasBodyClearance: (point, r, h) => !walking.blocks(point, r, h),
@@ -112,12 +166,41 @@ export async function compileTown(blueprint, warn, { requiredSlot, language } = 
       { gridCellSize: 0.6 },
     );
     traffic = createRoadTrafficGraph(town.roadGraph, {
-      street: native,
+      street: vehicleSource,
+      batch: !native,
       count: blueprint.spawns.trafficCount,
     });
-    vehicle = mercerVehicle(native);
-    root.add(traffic.root, vehicle.group);
-    return { ...town, blueprint, rooms, walking, grid, proxies, traffic, vehicle, dispose };
+    root.add(traffic.root);
+    ambient = await createStudioAmbient({ town, walking, grid, traffic, warn, preloaded });
+    const start = carStart(town, traffic);
+    const floorAt = (x, z) => walking.floorAt(x, z, 0.38, 1.2);
+    const inside = (x, z) => x >= bounds.minX && x <= bounds.maxX && z >= bounds.minZ && z <= bounds.maxZ;
+    const road = town.groundSurfaces.filter((surface) => surface.surface === 'road');
+    vehicle = createPlayerVehicle({
+      scene: root,
+      model: mercerVehicle(vehicleSource),
+      start,
+      floorAt,
+      blocked: (point, radius) =>
+        !inside(point.x, point.z) ||
+        walking.blocks(point, radius) ||
+        traffic.isBlocked(point.x, point.z, Math.min(radius, 0.38)),
+      isDrivable: (point) =>
+        native
+          ? Math.abs(point.x) < 4.5
+          : road.some(
+              (r) => point.x >= r.minX && point.x <= r.maxX && point.z >= r.minZ && point.z <= r.maxZ,
+            ),
+      permitMove: (point, heading) => traffic.permitPlayer(point, heading),
+      getResidents: () => ambient.residents(),
+      emit: (event) => {
+        if (event.type === 'horn_honk') {
+          traffic.hearHorn(event.position);
+          ambient.honk(event.position);
+        }
+      },
+    });
+    return { ...town, blueprint, rooms, walking, grid, traffic, vehicle, ambient, dispose };
   } catch (error) {
     dispose();
     throw error;

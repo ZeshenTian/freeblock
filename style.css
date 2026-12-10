@@ -1665,7 +1665,24 @@ body[data-mode="studio"] { background: #697887; }
 
 @media (max-width: 640px) {
   #studio header { left: 8px; right: 8px; top: 8px; gap: 4px; padding: 4px 8px; }
-  #studio header strong { margin-right: auto; }
+  #studio header strong { margin-right: 4px; }
   .studio-tools { left: 8px; right: 8px; top: 60px; gap: 4px; padding: 8px; }
   #studio output { top: auto; bottom: 120px; right: 8px; }
+}
+
+#studio .studio-help, #studio .studio-context {
+  position: absolute; left: 50%; transform: translateX(-50%); text-align: center;
+  padding: 8px 16px; border-radius: 16px; background: #f7f7f5; max-width: calc(100vw - 32px);
+}
+#studio .studio-help { bottom: 16px; transition: opacity .5s; }
+#studio .studio-help.faded { opacity: 0; }
+#studio .studio-context { bottom: 64px; }
+#studio .studio-tools { top: 72px; }
+@media (max-width: 640px) {
+  #studio header, #studio .studio-tools {
+    position: relative; inset: auto; margin: 8px 8px 0; width: fit-content;
+    max-width: calc(100vw - 16px); gap: 4px;
+  }
+  #studio select { max-width: 44vw; }
+  #studio .studio-help { width: max-content; }
 }

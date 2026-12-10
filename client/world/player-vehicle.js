@@ -123,7 +123,7 @@ function addInteractiveHighlight(group, length, width) {
 
 export function createPlayerVehicle({
   scene, start, model = mercerVehicle(scene), floorAt, blocked,
-  isDrivable = () => true, emit, getResidents = () => [],
+  isDrivable = () => true, permitMove, emit, getResidents = () => [],
 }) {
   const { group, wheels = [], headMat, tailMat, length = 3.6, width = 1.8 } = model;
   const beam = addHeadlights(group, length);
@@ -227,7 +227,7 @@ export function createPlayerVehicle({
       if (Math.abs(speed) > 1.85) announceNearMiss(residents, nextYaw);
       const x = position.x + offset.x, z = position.z + offset.z;
       const next = openSpace(x, z, position.y, .61);
-      if (!next || !carClear(next, nextYaw, residents)) {
+      if (!next || !carClear(next, nextYaw, residents) || (permitMove && !permitMove(next, nextYaw))) {
         speed = 0;
         tailMat.emissiveIntensity = 2.4;
         break;
