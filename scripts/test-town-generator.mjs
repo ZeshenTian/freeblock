@@ -7,6 +7,8 @@ import {
   WORLD_WEATHERS_KIND,
   GRID_DIRECTIONS,
   ROOM_SLOT_IDS,
+  THEME_DEFAULT_SHOP_IDS,
+  defaultShopUrlForSlot,
   isRoadTile,
   splitWeatherPreset,
   composeWeatherPreset,
@@ -118,22 +120,28 @@ test('the coastal plan turns the boardwalk towards either open shore', () => {
     assert.deepEqual(decodeBlueprintFromHash(encodeBlueprintToHash(blueprint)), blueprint);
   }
 });
-test('Mercer room defaults bind the actual three local GLBs and allow a procedural replacement', async () => {
+test('Theme-aware room defaults bind verified local GLBs across all cities and allow procedural replacement', async () => {
   const { open } = await import('node:fs/promises');
   const { rooms } = await loadWorldCatalog();
-  const { blueprint } = validateAndRepairBlueprint({ seed: 42 });
-  assert.equal(blueprint.roomSlots.length, 3);
-  for (const id of ROOM_SLOT_IDS) {
-    const entry = rooms.find(room => room.defaultSlot === id);
-    assert.deepEqual(blueprint.roomSlots.find(slot => slot.id === id), { id, profile: 'mercer_shop', url: entry.url });
-    const file = await open(new URL(entry.url, new URL('../public/', import.meta.url)));
-    try {
-      const { buffer } = await file.read(Buffer.alloc(4), 0, 4, 0);
-      assert.equal(buffer.toString(), 'glTF');
-    } finally {
-      await file.close();
+  const byUrl = new Map(rooms.filter(r => r.url).map(r => [r.url, r]));
+  for (const theme of TOWN_THEME_IDS) {
+    const { blueprint } = validateAndRepairBlueprint({ seed: 42, theme });
+    assert.equal(blueprint.roomSlots.length, 3);
+    assert.equal(THEME_DEFAULT_SHOP_IDS[theme].length, 3);
+    for (const id of ROOM_SLOT_IDS) {
+      const expectedUrl = defaultShopUrlForSlot(id, theme);
+      assert.ok(expectedUrl && byUrl.has(expectedUrl), `${theme}/${id}`);
+      assert.deepEqual(blueprint.roomSlots.find(slot => slot.id === id), { id, profile: 'mercer_shop', url: expectedUrl });
+      const file = await open(new URL(expectedUrl, new URL('../public/', import.meta.url)));
+      try {
+        const { buffer } = await file.read(Buffer.alloc(4), 0, 4, 0);
+        assert.equal(buffer.toString(), 'glTF');
+      } finally {
+        await file.close();
+      }
     }
   }
+  const { blueprint } = validateAndRepairBlueprint({ seed: 42 });
   const result = validateAndRepairBlueprint({
     ...blueprint,
     roomSlots: blueprint.roomSlots.slice(0, 2).map(({ id, url }, index) => ({
@@ -161,13 +169,30 @@ test('compact pre-upgrade share links retain their original tile placements and 
   assert.deepEqual(decodeBlueprintFromHash(encodeBlueprintToHash(edited)), edited);
 });
 test('both world catalogs load locally and recover from invalid browser responses', async () => {
+  const { open } = await import('node:fs/promises');
   const { rooms, presets, warnings } = await loadWorldCatalog();
   assert.deepEqual(warnings, []);
   assert.deepEqual(presets.map(preset => preset.id), [
     'ny_overpass_dusk', 'shibuya_scramble_rain', 'coastal_boardwalk_sun', 'chinatown_arch_neon',
   ]);
-  assert.deepEqual(rooms.map(room => room.label.en), ['24/7 Store', 'Bank Lobby', 'Afterglow Bar', 'Procedural Shop']);
-  for (const room of rooms) assert.equal(room.label.en, room.label.zh);
+  assert.deepEqual(rooms.map(room => room.label.en), [
+    '24/7 Store', 'Bank Lobby', 'Afterglow Bar',
+    'Corner Cafe', 'Ramen Shop', 'Retro Arcade',
+    '24h Laundromat', 'Barber Shop', 'Antique Shop',
+    'Procedural Shop',
+  ]);
+  for (const room of rooms) {
+    assert.ok(room.label.en && room.label.zh);
+    if (room.url) {
+      const file = await open(new URL(room.url, new URL('../public/', import.meta.url)));
+      try {
+        const { buffer } = await file.read(Buffer.alloc(4), 0, 4, 0);
+        assert.equal(buffer.toString(), 'glTF', `${room.id} must be a valid GLB`);
+      } finally {
+        await file.close();
+      }
+    }
+  }
   for (const entry of [...rooms, ...presets]) {
     assert.doesNotMatch(JSON.stringify([entry.label, entry.description]), /mercer|默瑟/i);
   }

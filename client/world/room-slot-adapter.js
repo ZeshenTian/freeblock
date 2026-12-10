@@ -1,4 +1,4 @@
-import { Box3, BufferGeometry, Float32BufferAttribute, Group, Raycaster, Vector3 } from 'three';
+import { Box3, BufferGeometry, Float32BufferAttribute, FrontSide, Group, Raycaster, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { colliderProxy } from './collider-bvh.js';
@@ -14,7 +14,15 @@ const GLB_MAX_BYTES = 4_000_000;
 const GLB_MAGIC = 0x46546c67;
 const JSON_CHUNK = 0x4e4f534a;
 const CLOSED_LEAF = /^(door_left|door_right|bar_entrance_door)(?:$|_)/i;
-const MERCER_SHOP = /(?:^|\/)(mod_(?:convenience_store|bank_lobby|afterglow_bar))\.glb(?:$|[?#])/;
+const MERCER_SHOP = /(?:^|\/)(mod_(?:convenience_store|bank_lobby|afterglow_bar|corner_cafe|ramen_shop|retro_arcade|laundromat|barber_shop|antique_shop))\.glb(?:$|[?#])/;
+const SHOP_ENVELOPES = Object.freeze({
+  mod_corner_cafe: { width: 8.5, depth: 8.0, height: 3.6 },
+  mod_ramen_shop: { width: 8.0, depth: 7.5, height: 3.4 },
+  mod_retro_arcade: { width: 9.0, depth: 8.5, height: 3.6 },
+  mod_laundromat: { width: 8.5, depth: 8.0, height: 3.5 },
+  mod_barber_shop: { width: 8.0, depth: 7.5, height: 3.5 },
+  mod_antique_shop: { width: 8.5, depth: 8.5, height: 3.8 },
+});
 
 function glbAddress(source) {
   if (!source.startsWith('/worlds/')) return new URL(source, document.baseURI);
@@ -275,13 +283,27 @@ function prepareRoom(group, model, slot, profile, moduleId) {
     openModuleDoors(moduleId, model);
     // The authored envelope ends at the facade plane. Awnings and patios
     // deliberately project beyond it and must not shrink the storefront.
-    const envelope = storefronts.slots.find(entry => entry.moduleId === moduleId)?.dimensions;
+    const envelope = SHOP_ENVELOPES[moduleId] ?? storefronts.slots.find(entry => entry.moduleId === moduleId)?.dimensions;
     if (envelope && (!slot.native || moduleId !== slot.moduleId)) {
       fitted.scale.set(width / envelope.width, height / envelope.height, depth / envelope.depth);
     } else if (!slot.native) {
       const size = raw.getSize(new Vector3());
       fitted.scale.setScalar(Math.min(1, width / size.x, depth / Math.max(.01, -raw.min.z)));
     }
+    // Lift non-native walk-in shops by 2.2cm above generated lot pavement (Y=0)
+    // so authored hardwood/tile floors never Z-fight with street concrete.
+    if (!slot.native) fitted.position.y = 0.022;
+    // Keep authored glazing crisp, single-sided, and depth-write-free.
+    model.traverse(node => {
+      if (!node.isMesh) return;
+      for (const material of [].concat(node.material || [])) {
+        if (material && /glass/i.test(material.name || '')) {
+          material.transparent = true;
+          material.depthWrite = false;
+          material.side = FrontSide;
+        }
+      }
+    });
     // The convenience store has an off-center authored opening in its storefront.
     if (moduleId === 'mod_convenience_store') entryX = -1.3 * fitted.scale.x;
   } else {
@@ -380,7 +402,7 @@ export function createRoomSlotAdapter({ root, roomSlots, loader, queries, onChan
         group.updateWorldMatrix(true, true);
         record.snapshot = scanWorld(group, { zones: new Map([[slotId, { root: group, name: slotId }]]) });
         for (const object of record.snapshot.objects) {
-          if (object.category === 'unknown_object' && /bench|booth|seat/i.test(object.sourceNodeName)) object.category = 'seat';
+          if (object.category === 'unknown_object' && /bench|booth|seat|stool|chair|sofa/i.test(object.sourceNodeName)) object.category = 'seat';
         }
         record.floorMeshes = record.snapshot.ground;
         record.collisionMeshes = visibleMeshes(group);

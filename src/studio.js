@@ -8,6 +8,7 @@ import {
   WORLD_WEATHERS_KIND,
   composeWeatherPreset,
   decodeBlueprintFromHash,
+  defaultShopUrlForSlot,
   isRoadTile,
   slotIdsForScale,
   splitWeatherPreset,
@@ -635,6 +636,17 @@ function setTheme(nextTheme, explicitPresetId) {
   const matchedPreset = explicitPresetId
     ? catalog.presets.find(p => p.id === explicitPresetId)
     : catalog.presets.find(p => p.blueprint.theme === nextTheme);
+  // Apply the target city skin's default 3-shop pairing on uncustomized slots,
+  // while keeping any slot the user explicitly hot-swapped.
+  const prevTheme = blueprint.theme;
+  const themedRooms = blueprint.roomSlots.map(slot => {
+    const prevDefault = defaultShopUrlForSlot(slot.id, prevTheme);
+    const nextDefault = defaultShopUrlForSlot(slot.id, nextTheme);
+    if (nextDefault && slot.profile === 'mercer_shop' && slot.url === prevDefault) {
+      return { id: slot.id, profile: 'mercer_shop', url: nextDefault };
+    }
+    return slot;
+  });
   return newPlan(
     {
       theme: nextTheme,
@@ -644,6 +656,7 @@ function setTheme(nextTheme, explicitPresetId) {
       timeOfDay: blueprint.timeOfDay,
       weather: blueprint.weather,
       weatherPreset: blueprint.weatherPreset,
+      roomSlots: themedRooms,
     },
     { cameraMode: 'preserve' },
   );
@@ -915,6 +928,12 @@ function refreshContext() {
       bank_alarm: tr('[F] Bank alarm', '[F] 银行警报'),
       bar_music: tr('[F] Play jazz', '[F] 酒吧音乐'),
       shop_bell: tr('[F] Ring bell', '[F] 店门铃'),
+      cafe_espresso: tr('[F] Brew espresso', '[F] 启动意式咖啡机'),
+      ramen_noren: tr('[F] Ring chime / boil', '[F] 摇门铃 / 煮拉面'),
+      arcade_coin: tr('[F] Insert coin', '[F] 投币启动街机'),
+      laundromat_drum: tr('[F] Start washer', '[F] 启动滚筒洗衣机'),
+      barber_clipper: tr('[F] Barber clippers', '[F] 启动灯柱与剪发器'),
+      antique_clock: tr('[F] Chime & gramophone', '[F] 座钟报时 / 留声机'),
     };
     if (seat) next = tr('[F] Stand up', '[F] 起身');
     else if (world.vehicle.canBoard(position)) next = tr('[E] Drive the red coupe', '[E] 驾驶红跑车');
@@ -1021,22 +1040,42 @@ window.__freeblockDebug = {
   getVehicleState: vehicleState,
   getAmbientState: () => world.ambient.getState(),
   triggerNearestInteraction: interact,
-  setPlayerPose({ x, z, yaw: facing = yaw }) {
+  setCameraPose({ position: pos, target }) {
+    cancelCameraTween();
+    if (Array.isArray(pos) && pos.length === 3) camera.position.fromArray(pos);
+    if (Array.isArray(target) && target.length === 3) orbit.target.fromArray(target);
+    orbit.update();
+    return true;
+  },
+  boardVehicle({ headlights = true } = {}) {
+    if (!world) return false;
+    setView('play');
+    if (!world.vehicle.driving) {
+      applyPose(world.vehicle.toggle(world.vehicle.position));
+    }
+    if (headlights && !world.vehicle.lightsOn) world.vehicle.toggleLights();
+    sync();
+    return Boolean(world.vehicle.driving);
+  },
+  setPlayerPose({ x, z, yaw: facing = yaw, pitch: lookPitch = 0, force = false }) {
     const b = world.walkBounds;
-    const y = world.walking.floorAt(x, z, 0.4, 1);
+    const rawY = world.walking.floorAt(x, z, 0.4, 1);
+    const y = Number.isFinite(rawY) ? rawY : (force ? 0 : NaN);
     if (
-      ![x, y, z, facing].every(Number.isFinite) ||
-      x < b.minX ||
-      x > b.maxX ||
-      z < b.minZ ||
-      z > b.maxZ ||
-      world.walking.blocks({ x, y, z })
+      ![x, y, z, facing, lookPitch].every(Number.isFinite) ||
+      (!force && (
+        x < b.minX ||
+        x > b.maxX ||
+        z < b.minZ ||
+        z > b.maxZ ||
+        world.walking.blocks({ x, y, z })
+      ))
     ) {
       return false;
     }
     position.set(x, y, z);
     yaw = facing;
-    pitch = 0;
+    pitch = lookPitch;
     return true;
   },
   routeBetween: (start, end) => world.grid.route(start, end),

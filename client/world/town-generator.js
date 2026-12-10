@@ -15,6 +15,36 @@ const HALF_PI = Math.PI / 2;
 const CORNERS = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
 const SEMANTICS = ['convenience_store', 'bank_lobby', 'afterglow_bar'];
 const SHOP_DIMENSIONS = [[8, 7, 3.4], [11, 9.5, 5.2], [8.5, 9, 3.5]];
+const AUTHORED_MODULE_DIMENSIONS = Object.freeze({
+  mod_convenience_store: SHOP_DIMENSIONS[0],
+  mod_bank_lobby: SHOP_DIMENSIONS[1],
+  mod_afterglow_bar: SHOP_DIMENSIONS[2],
+  mod_corner_cafe: [8.5, 8.0, 3.6],
+  mod_ramen_shop: [8.0, 7.5, 3.4],
+  mod_retro_arcade: [9.0, 8.5, 3.6],
+  mod_laundromat: [8.5, 8.0, 3.5],
+  mod_barber_shop: [8.0, 7.5, 3.5],
+  mod_antique_shop: [8.5, 8.5, 3.8],
+});
+const AUTHORED_SLOT_DIMENSIONS = Object.freeze({
+  slot_convenience_store: SHOP_DIMENSIONS[0],
+  slot_bank_lobby: SHOP_DIMENSIONS[1],
+  slot_afterglow_bar: SHOP_DIMENSIONS[2],
+  slot_shop_4: [8.5, 8.0, 3.6],
+  slot_shop_5: [8.0, 7.5, 3.4],
+  slot_shop_6: [9.0, 8.5, 3.6],
+  slot_shop_7: [8.5, 8.0, 3.5],
+  slot_shop_8: [8.0, 7.5, 3.5],
+  slot_shop_9: [8.5, 8.5, 3.8],
+});
+function authoredShopDimensions(slotSpec, mercerIndex) {
+  if (!slotSpec) return undefined;
+  const moduleId = typeof slotSpec.url === 'string'
+    ? slotSpec.url.match(/(?:^|\/)(mod_[a-z0-9_]+)\.glb(?:$|[?#])/i)?.[1]
+    : undefined;
+  if (moduleId && AUTHORED_MODULE_DIMENSIONS[moduleId]) return AUTHORED_MODULE_DIMENSIONS[moduleId];
+  return AUTHORED_SLOT_DIMENSIONS[slotSpec.id] ?? SHOP_DIMENSIONS[mercerIndex];
+}
 const PROCEDURAL_SHOP_STYLES = [
   { fascia: 0xffb36b, booth: 0xa05c59, band: 0xd98a4e, pendant: 0xffdc9b, counter: 0x8b6248 },
   { fascia: 0x7fd4ff, booth: 0x486a82, band: 0x5aaad4, pendant: 0xd9f2ff, counter: 0x4a5b6d },
@@ -351,12 +381,41 @@ function registerBench(output, add, x, z, yaw, y = 0, id = `bench-${output.inter
   output.interactables.push({ id, type: 'bench', position: point, point, yaw, seat: position(x, y + 0.52, z) });
 }
 
+const SHOP_INTERACTION_BY_MODULE = Object.freeze({
+  mod_convenience_store: 'shop_bell',
+  mod_bank_lobby: 'bank_alarm',
+  mod_afterglow_bar: 'bar_music',
+  mod_corner_cafe: 'cafe_espresso',
+  mod_ramen_shop: 'ramen_noren',
+  mod_retro_arcade: 'arcade_coin',
+  mod_laundromat: 'laundromat_drum',
+  mod_barber_shop: 'barber_clipper',
+  mod_antique_shop: 'antique_clock',
+});
+
 function registerShop(output, slot) {
-  const type = { bank_lobby: 'bank_alarm', afterglow_bar: 'bar_music', convenience_store: 'shop_bell' }[slot.semantic] ?? 'shop_bell';
+  const moduleId = typeof slot.url === 'string'
+    ? slot.url.match(/(?:^|\/)(mod_[a-z0-9_]+)\.glb(?:$|[?#])/i)?.[1]
+    : undefined;
+  const type = (moduleId && SHOP_INTERACTION_BY_MODULE[moduleId])
+    ?? { bank_lobby: 'bank_alarm', afterglow_bar: 'bar_music', convenience_store: 'shop_bell' }[slot.semantic]
+    ?? 'shop_bell';
   output.interactables.push({
-    id: slot.id, slotId: slot.id, type, position: slot.entryPoint, point: slot.entryPoint,
+    id: slot.id, slotId: slot.id, moduleId, type, position: slot.entryPoint, point: slot.entryPoint,
     yaw: slot.yaw, sign: position(slot.x, slot.y + slot.height + 0.32, slot.z),
   });
+  if (moduleId && moduleId !== 'mod_convenience_store' && slot.center) {
+    // Also expose an interior trigger point near the hero counter/center inside walk-in shops.
+    const inside = position(
+      slot.position.x + (slot.center.x - slot.position.x) * 0.55,
+      slot.y,
+      slot.position.z + (slot.center.z - slot.position.z) * 0.55,
+    );
+    output.interactables.push({
+      id: `${slot.id}-interior`, slotId: slot.id, moduleId, type, position: inside, point: inside,
+      yaw: slot.yaw,
+    });
+  }
 }
 
 function tree(add, x, z, theme, random, y = 0) {
@@ -772,7 +831,7 @@ function building(tile, output, batches, theme, random, slotSpec, roadAt) {
   const isCurtain = theme.windowStyle === 'curtain';
   const isNy = Boolean(theme.hasFireEscapes);
   const mercerIndex = slotSpec ? ROOM_SLOT_IDS.indexOf(slotSpec.id) : -1;
-  const authored = SHOP_DIMENSIONS[mercerIndex];
+  const authored = authoredShopDimensions(slotSpec, mercerIndex);
   const width = authored?.[0] ?? 8.65 + random() * 3;
   const depth = authored?.[1] ?? 8.5 + random() * 2.7;
   const size = [width, depth];

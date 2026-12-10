@@ -59,9 +59,27 @@ const COMPOSED_WEATHER_PRESETS = Object.freeze({
 const GRID_SIZES = [3, 5, 5, 7];
 const LEGACY_GRID_SIZES = [3, 3, 5, 7];
 const COAST_SIDES = ['south', 'east'];
-const MERCER_ROOMS = new Map(ROOM_SLOT_IDS.map(id => [
-  id, roomCatalog.find(room => room.defaultSlot === id && room.profile === 'mercer_shop')?.url,
-]));
+const CATALOG_BY_ID = new Map(roomCatalog.map(room => [room.id, room]));
+const DEFAULT_SHOP_ROOMS = new Map(
+  roomCatalog
+    .filter(room => room.defaultSlot && room.profile === 'mercer_shop' && room.url)
+    .map(room => [room.defaultSlot, room.url]),
+);
+export const THEME_DEFAULT_SHOP_IDS = Object.freeze({
+  ny_neon_dusk: Object.freeze(['mercer_convenience_store', 'shop_barber_shop', 'mercer_afterglow_bar']),
+  tokyo_shibuya_rain: Object.freeze(['shop_ramen_shop', 'shop_retro_arcade', 'shop_laundromat']),
+  sunlit_coastal: Object.freeze(['shop_corner_cafe', 'shop_barber_shop', 'mercer_afterglow_bar']),
+  neon_chinatown: Object.freeze(['shop_ramen_shop', 'shop_antique_shop', 'mercer_bank_lobby']),
+});
+
+export function defaultShopUrlForSlot(slotId, theme) {
+  const index = ROOM_SLOT_IDS.indexOf(slotId);
+  if (index === -1) return null;
+  const themedIds = THEME_DEFAULT_SHOP_IDS[theme];
+  const catalogId = themedIds?.[index];
+  const url = catalogId ? CATALOG_BY_ID.get(catalogId)?.url : null;
+  return url ?? DEFAULT_SHOP_ROOMS.get(slotId) ?? null;
+}
 const DEFAULT_SEED = 42;
 const OPEN_ROOM = 'procedural';
 const BASE_LAYOUTS = ['generated', 'mercer_flagship'];
@@ -576,12 +594,12 @@ function normalizeGrid(raw, defaults, warnings) {
   return { width: defaults.width, height: defaults.height, tiles, ...(coastSide ? { coastSide } : {}) };
 }
 
-function normalizeRoomSlots(raw, grid, baseLayout, warnings, legacy) {
+function normalizeRoomSlots(raw, grid, baseLayout, warnings, legacy, theme) {
   const ids = baseLayout === 'mercer_flagship'
     ? ROOM_SLOT_IDS
     : grid.tiles.filter(tile => tile.type === 'lot_shop').map(tile => tile.slotId);
   const byId = new Map(ids.map(id => {
-    const url = !legacy && baseLayout === 'generated' ? MERCER_ROOMS.get(id) : null;
+    const url = !legacy && baseLayout === 'generated' ? defaultShopUrlForSlot(id, theme) : null;
     return [id, { id, profile: url || baseLayout === 'mercer_flagship' ? 'mercer_shop' : OPEN_ROOM, ...(url ? { url } : {}) }];
   }));
   for (const candidate of list(raw).slice(0, MAX_COLLECTION).map(record)) {
@@ -725,7 +743,7 @@ function validate(raw = {}, gridVersion = 3) {
       : defaultGrid(seed, scale, theme, archetype, safeCoast);
   if (legacy && theme === 'sunlit_coastal') defaults.coastSide = 'south';
   const grid = normalizeGrid(item.grid, defaults, warnings);
-  const roomSlots = normalizeRoomSlots(item.roomSlots, grid, baseLayout, warnings, legacy);
+  const roomSlots = normalizeRoomSlots(item.roomSlots, grid, baseLayout, warnings, legacy, theme);
   const limit = baseLayout === 'mercer_flagship' ? 44 : grid.width * GRID_TILE_SIZE / 2 - 0.2;
   const blueprint = {
     schema: WORLD_BLUEPRINT_SCHEMA,

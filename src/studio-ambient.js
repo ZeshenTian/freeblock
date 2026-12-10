@@ -17,10 +17,61 @@ const CUES = {
   stand: { en: 'Back on your feet', zh: '起身继续走' },
   alarmOn: { en: 'Bank alarm active', zh: '银行警报已开启' },
   alarmOff: { en: 'Bank alarm reset', zh: '银行警报已重置' },
-  musicOn: { en: 'Afterglow jazz is playing', zh: 'Afterglow Bar正在播放爵士乐' },
+  musicOn: { en: 'Afterglow jazz is playing', zh: 'Afterglow Bar 正在播放爵士乐' },
   musicOff: { en: 'Jukebox switched off', zh: '点唱机已关闭' },
   bell: { en: 'Shop bell rang', zh: '便利店门铃响了' },
+  cafe_espresso: { en: 'Espresso steam & extraction started', zh: '意式浓缩咖啡机蒸汽萃取中' },
+  ramen_noren: { en: 'Ramen shop chime & simmering broth', zh: '拉面馆招客门铃响起，热汤翻滚' },
+  arcade_coin: { en: '8-bit coin inserted — ready to play!', zh: '投币成功！8-bit 街机屏幕已启动' },
+  laundromat_drum: { en: 'Washer drum spin cycle started', zh: '滚筒洗衣机已启动运转' },
+  barber_clipper: { en: 'Barber pole lit & clippers humming', zh: '三色灯柱亮起，复古剪发器启动' },
+  antique_clock: { en: 'Grandfather clock chimes & gramophone plays', zh: '老座钟报时，留声机响起复古旋律' },
 };
+const SHOP_FX_SPECS = Object.freeze({
+  cafe_espresso: {
+    pattern: /emissive_(espresso|pendant|sign_corner_cafe)|light_cove/i,
+    duration: 3.4,
+    notes: [[587.33, 0.08, 0.14, 'sine', 0], [880, 0.14, 0.16, 'sine', 0.12]],
+    steamNoise: true,
+    flicker: t => 1.35 + 0.45 * Math.sin(t * 28) + 0.25 * Math.cos(t * 11),
+  },
+  ramen_noren: {
+    pattern: /emissive_(lantern|kitchen_hood|sign_ramen)|light_cove/i,
+    duration: 3.4,
+    notes: [[659.25, 0.16, 0.16, 'triangle', 0], [987.77, 0.24, 0.18, 'sine', 0.14], [783.99, 0.28, 0.14, 'sine', 0.30]],
+    steamNoise: true,
+    flicker: t => 1.3 + 0.4 * Math.sin(t * 7),
+  },
+  arcade_coin: {
+    pattern: /emissive_(arcade_crt|neon_|marquee|token_led|sign_retro_arcade)|light_cove/i,
+    duration: 3.6,
+    notes: [[987.77, 0.07, 0.16, 'square', 0], [1318.51, 0.18, 0.16, 'square', 0.075], [1567.98, 0.12, 0.13, 'square', 0.26]],
+    flicker: t => 1.45 + 0.75 * Math.sin(t * 18),
+  },
+  laundromat_drum: {
+    pattern: /emissive_(washer_led|dryer_warm|vending_led|sign_laundromat)/i,
+    duration: 4.0,
+    notes: [[110, 0.45, 0.18, 'triangle', 0], [146.83, 0.45, 0.15, 'triangle', 0.45], [523.25, 0.08, 0.12, 'sine', 0.05]],
+    flicker: t => 1.5 + 0.85 * Math.abs(Math.sin(t * 9)),
+  },
+  barber_clipper: {
+    pattern: /emissive_(barber_pole|pendant|sign_barber)/i,
+    duration: 3.4,
+    notes: [[120, 0.35, 0.14, 'sawtooth', 0], [124, 0.35, 0.12, 'sawtooth', 0.36], [440, 0.12, 0.12, 'sine', 0.02]],
+    flicker: t => 1.4 + 0.65 * Math.sin(t * 14),
+  },
+  antique_clock: {
+    pattern: /emissive_(banker_lamp|chandelier|table_lamp|sign_antique)|light_cove/i,
+    duration: 4.2,
+    notes: [
+      [659.25, 0.42, 0.16, 'sine', 0],
+      [523.25, 0.42, 0.16, 'sine', 0.36],
+      [587.33, 0.42, 0.16, 'sine', 0.72],
+      [392.0, 0.68, 0.20, 'triangle', 1.08],
+    ],
+    flicker: t => 1.35 + 0.35 * Math.cos(t * 5),
+  },
+});
 const REACTIONS = [
   { en: 'Hey, easy there!', zh: '嘿，慢点儿！' },
   { en: 'I hear you!', zh: '听见啦！' },
@@ -244,7 +295,7 @@ function stepCitizen(citizen, dt, language, walking, stopAtRoad) {
   mixer.update(dt, null, { springs: false });
 }
 
-export async function createStudioAmbient({ town, walking, grid, traffic, warn = () => {}, preloaded = preloadAmbient() }) {
+export async function createStudioAmbient({ town, rooms, walking, grid, traffic, warn = () => {}, preloaded = preloadAmbient() }) {
   const { scene, library, error } = await preloaded.take();
   const root = new Group();
   root.name = 'Studio street life';
@@ -256,7 +307,30 @@ export async function createStudioAmbient({ town, walking, grid, traffic, warn =
   let horns = 0;
   let feedback = null;
   let disposed = false;
-  const interactions = town.interactables ?? [];
+  let fxAudio = null;
+  let fxBus = null;
+  const shopFxActive = new Map();
+  const shopFxCounts = {};
+  const interactions = [...(town.interactables ?? [])];
+  let detectedRoomSeats = 0;
+  if (rooms?.values) {
+    for (const room of rooms.values()) {
+      for (const [index, seat] of (room.affordances?.seats ?? []).entries()) {
+        detectedRoomSeats += 1;
+        const approach = seat.standUpPosition ?? seat.seatPosition;
+        const yaw = seat.sitFacing ? Math.atan2(seat.sitFacing.x, seat.sitFacing.z) : room.slot.yaw ?? 0;
+        interactions.push({
+          id: `${room.slot.id}-seat-${index + 1}`,
+          slotId: room.slot.id,
+          type: 'bench',
+          position: point(approach),
+          point: point(approach),
+          yaw,
+          seat: point(seat.seatPosition),
+        });
+      }
+    }
+  }
   const bank = interactions.find(item => item.type === 'bank_alarm');
   const alarm = bank ? new Mesh(new SphereGeometry(0.18, 14, 10),
     new MeshBasicMaterial({ color: 0xff281c, toneMapped: false })) : null;
@@ -304,8 +378,8 @@ export async function createStudioAmbient({ town, walking, grid, traffic, warn =
       const distance = Math.hypot(horizontal(position, location), (position.y ?? location.y) - location.y);
       if (distance >= range) continue;
       range = distance;
-      const { id, type, yaw, seat } = interaction;
-      result = { id, type, yaw, seat, position: location, distance };
+      const { id, slotId, type, yaw, seat } = interaction;
+      result = { id, slotId, type, yaw, seat, position: location, distance };
     }
     return result;
   }
@@ -314,10 +388,79 @@ export async function createStudioAmbient({ town, walking, grid, traffic, warn =
     feedback = { type, label, until: elapsed + 2.6 };
   }
 
+  function collectRoomEmissives(slotId, pattern) {
+    const room = rooms?.get?.(slotId);
+    if (!room) return [];
+    const found = [];
+    const seen = new Set();
+    const scan = target => {
+      target?.traverse?.(node => {
+        for (const material of [].concat(node.material || [])) {
+          if (!material || seen.has(material) || !material.emissive) continue;
+          if (!pattern.test(material.name || '')) continue;
+          seen.add(material);
+          found.push({ material, base: material.emissiveIntensity ?? 1 });
+        }
+      });
+    };
+    scan(room.model);
+    scan(room.root);
+    return found;
+  }
+
+  function playShopAudio(spec) {
+    if (typeof AudioContext === 'undefined') return;
+    try {
+      if (!fxAudio && navigator.userActivation?.hasBeenActive) {
+        fxAudio = new AudioContext();
+        fxBus = fxAudio.createGain();
+        fxBus.gain.value = 0.11;
+        fxBus.connect(fxAudio.destination);
+      }
+      if (!fxAudio) return;
+      if (fxAudio.state === 'suspended') fxAudio.resume().catch(() => {});
+      const baseTime = fxAudio.currentTime;
+      for (const [freq, dur, gain, wave, offset] of spec.notes ?? []) {
+        const osc = fxAudio.createOscillator();
+        const env = fxAudio.createGain();
+        osc.type = wave;
+        osc.frequency.value = freq;
+        const t0 = baseTime + offset;
+        env.gain.setValueAtTime(0.0001, t0);
+        env.gain.exponentialRampToValueAtTime(gain, t0 + 0.025);
+        env.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        osc.connect(env).connect(fxBus);
+        osc.onended = () => { osc.disconnect(); env.disconnect(); };
+        osc.start(t0);
+        osc.stop(t0 + dur + 0.02);
+      }
+      if (spec.steamNoise) {
+        const sampleRate = fxAudio.sampleRate;
+        const length = Math.floor(sampleRate * 0.55);
+        const buf = fxAudio.createBuffer(1, length, sampleRate);
+        const data = buf.getChannelData(0);
+        for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * Math.sin((i / length) * Math.PI);
+        const src = fxAudio.createBufferSource();
+        src.buffer = buf;
+        const filter = fxAudio.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 2400;
+        filter.Q.value = 1.4;
+        const env = fxAudio.createGain();
+        env.gain.value = 0.16;
+        src.connect(filter).connect(env).connect(fxBus);
+        src.onended = () => { src.disconnect(); filter.disconnect(); env.disconnect(); };
+        src.start(baseTime);
+      }
+    } catch {
+      // Ignore audio policy errors in non-interactive headless contexts.
+    }
+  }
+
   function trigger(position) {
     const target = nearest(position);
     if (!target) return null;
-    const { id, type, yaw, seat } = target;
+    const { id, slotId, type, yaw, seat } = target;
     if (type === 'stand') {
       const destination = perched.origin;
       perched = null;
@@ -343,6 +486,20 @@ export async function createStudioAmbient({ town, walking, grid, traffic, warn =
       const active = effects.state.jukebox;
       showFeedback(type, active ? CUES.musicOn : CUES.musicOff);
       return { id, type, active };
+    }
+    const shopSpec = SHOP_FX_SPECS[type];
+    if (shopSpec) {
+      const key = slotId || id;
+      const existing = shopFxActive.get(key);
+      if (existing) {
+        for (const item of existing.materials) item.material.emissiveIntensity = item.base;
+      }
+      const materials = collectRoomEmissives(key, shopSpec.pattern);
+      shopFxActive.set(key, { type, spec: shopSpec, materials, until: elapsed + shopSpec.duration });
+      shopFxCounts[type] = (shopFxCounts[type] || 0) + 1;
+      playShopAudio(shopSpec);
+      showFeedback(type, CUES[type]);
+      return { id, slotId: key, type, active: true, materialsAnimated: materials.length };
     }
     if (type !== 'shop_bell') return null;
     effects.triggerAction('use_checkout');
@@ -377,6 +534,15 @@ export async function createStudioAmbient({ town, walking, grid, traffic, warn =
       alarm.scale.setScalar(.84 + .55 * pulse);
       alarm.material.color.setRGB(.35 + 1.5 * pulse, .015, .012);
     }
+    for (const [key, entry] of shopFxActive.entries()) {
+      if (elapsed >= entry.until) {
+        for (const item of entry.materials) item.material.emissiveIntensity = item.base;
+        shopFxActive.delete(key);
+      } else {
+        const mult = entry.spec.flicker(elapsed);
+        for (const item of entry.materials) item.material.emissiveIntensity = Math.max(0.4, item.base) * mult;
+      }
+    }
     // The synthesized loops end naturally when the scene pauses or loses the player.
     if (player && (effects.state.alarm || effects.state.jukebox)) effects.update(elapsed);
     let cars;
@@ -410,6 +576,9 @@ export async function createStudioAmbient({ town, walking, grid, traffic, warn =
     getState: () => ({
       seated: Boolean(perched), seatId: perched?.target.id ?? null,
       alarm: effects.state.alarm, music: effects.state.jukebox, horns,
+      detectedRoomSeats,
+      shopFxCounts: { ...shopFxCounts },
+      activeShopFx: [...shopFxActive.values()].map(entry => entry.type),
       citizens: citizens.map(citizen => ({
         id: citizen.id, position: point(citizen.position), yaw: citizen.anchor.rotation.y,
         state: citizen.state, bubble: citizen.text, reactions: citizen.reactions,
@@ -422,6 +591,13 @@ export async function createStudioAmbient({ town, walking, grid, traffic, warn =
       if (disposed) return;
       disposed = true;
       effects.dispose();
+      for (const entry of shopFxActive.values()) {
+        for (const item of entry.materials) item.material.emissiveIntensity = item.base;
+      }
+      shopFxActive.clear();
+      fxAudio?.close().catch(() => {});
+      fxAudio = null;
+      fxBus = null;
       perched = null;
       feedback = null;
       effects.state.alarm = false;

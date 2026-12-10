@@ -394,12 +394,17 @@ export function createStudioLighting(renderer, scene) {
     scene.add(light);
     return light;
   });
+  // Single reusable non-shadow interior fill light for whichever walk-in shop is nearest.
+  const shopInteriorLight = new PointLight(0xffe1b8, 0, 14, 1.55);
+  shopInteriorLight.name = 'Studio shop interior fill';
+  scene.add(shopInteriorLight);
   const halos = createLampHalos(scene, pool.length, renderer.getPixelRatio());
   const keyDirection = new Vector3();
   const lastCameraPosition = new Vector3();
   let environment;
   let environmentKey;
   let lamps = [];
+  let shopCenters = [];
   let lampIntensity = 0;
   let generatedLamps = false;
   let activeLights = 0;
@@ -482,10 +487,23 @@ export function createStudioLighting(renderer, scene) {
     lamps = lampIntensity === 0
       ? []
       : world.blueprint.baseLayout === 'mercer_flagship' ? MERCER_LAMPS : world.lampSpecs ?? [];
+    shopCenters = (world.roomSlots ?? []).map(slot => {
+      const url = slot.url ?? '';
+      const color = /laundromat/i.test(url)
+        ? 0xdceeff
+        : /retro_arcade/i.test(url)
+          ? 0xd8c6ff
+          : 0xffe1b8;
+      const cx = slot.center?.x ?? slot.x ?? 0;
+      const cz = slot.center?.z ?? slot.z ?? 0;
+      const cy = Math.min(3.1, (slot.height ?? 3.5) * 0.78);
+      return { position: new Vector3(cx, cy, cz), color };
+    });
     generatedLamps = world.blueprint.baseLayout !== 'mercer_flagship';
     activeLights = 0;
     halos.points.visible = false;
     for (const pointLight of pool) pointLight.intensity = 0;
+    shopInteriorLight.intensity = 0;
     elapsed = 1;
     weatherField.set(precipitation, particles, world.dryShelters, renderer.getPixelRatio());
     return preset;
@@ -494,6 +512,29 @@ export function createStudioLighting(renderer, scene) {
   function step(dt, camera) {
     sky.position.copy(camera.position);
     weatherField.step(dt, camera);
+    if (shopCenters.length) {
+      let best = null;
+      let bestDistSq = 14 * 14;
+      for (const shop of shopCenters) {
+        const dSq = camera.position.distanceToSquared(shop.position);
+        if (dSq < bestDistSq) {
+          bestDistSq = dSq;
+          best = shop;
+        }
+      }
+      if (best) {
+        const dist = Math.sqrt(bestDistSq);
+        const fade = 1 - MathUtils.smoothstep(dist, 5.5, 14);
+        const baseStrength = MathUtils.lerp(24, 9, currentParams.daylight);
+        shopInteriorLight.position.copy(best.position);
+        shopInteriorLight.color.setHex(best.color);
+        shopInteriorLight.intensity = baseStrength * fade;
+      } else {
+        shopInteriorLight.intensity = 0;
+      }
+    } else {
+      shopInteriorLight.intensity = 0;
+    }
     if (!lamps.length) return;
     elapsed += dt;
     if (elapsed < 0.22 && lastCameraPosition.distanceToSquared(camera.position) < 1.5) return;
@@ -562,7 +603,7 @@ export function createStudioLighting(renderer, scene) {
     },
     dispose() {
       weatherField.dispose();
-      scene.remove(sky, hemi, sun, sun.target, halos.points, ...pool);
+      scene.remove(sky, hemi, sun, sun.target, halos.points, shopInteriorLight, ...pool);
       sky.geometry.dispose();
       sky.material.dispose();
       halos.points.geometry.dispose();

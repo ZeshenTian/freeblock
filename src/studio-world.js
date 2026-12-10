@@ -172,7 +172,7 @@ export async function compileTown(blueprint, warn, { requiredSlot, language } = 
       count: blueprint.spawns.trafficCount,
     });
     root.add(traffic.root);
-    ambient = await createStudioAmbient({ town, walking, grid, traffic, warn, preloaded });
+    ambient = await createStudioAmbient({ town, rooms, walking, grid, traffic, warn, preloaded });
     const start = carStart(town, traffic);
     const floorAt = (x, z) => walking.floorAt(x, z, 0.38, 1.2);
     const inside = (x, z) => x >= bounds.minX && x <= bounds.maxX && z >= bounds.minZ && z <= bounds.maxZ;
