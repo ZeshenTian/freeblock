@@ -16,6 +16,7 @@ await mkdir(path.join(outDir, 'dist'), { recursive: true });
 
 await cp(path.join(root, 'index.html'), path.join(outDir, 'index.html'));
 await cp(path.join(root, 'style.css'), path.join(outDir, 'style.css'));
+await cp(path.join(root, 'dist/studio.js'), path.join(outDir, 'dist/studio.js'));
 await cp(path.join(root, 'dist/app.js'), path.join(outDir, 'dist/app.js'));
 await cp(path.join(root, 'public/worlds'), path.join(outDir, 'worlds'), { recursive: true });
 await writeFile(path.join(outDir, '.nojekyll'), '');

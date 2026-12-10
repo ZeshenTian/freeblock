@@ -1648,7 +1648,7 @@ async function main() {
     });
   }
 
-  function followCar() {
+  function followWalkCar() {
     if (!playerVehicle) return;
     if (Math.abs(camera.fov - 48) > 0.05) {
       camera.fov = 48;
@@ -1661,7 +1661,7 @@ async function main() {
     camera.lookAt(p.x + dx * 3, p.y + 0.85, p.z + dz * 3);
   }
 
-  function boardOrExitCar({ forceBoard = false, showFeedback = true } = {}) {
+  function toggleWalkCar({ forceBoard = false, showFeedback = true } = {}) {
     if (appMode !== 'walk' || !playerVehicle) return { handled: false };
     stopWalkDemo();
     if (ghostController.enabled) {
@@ -1677,7 +1677,7 @@ async function main() {
     if (playerVehicle.driving) {
       manualCamera = false;
       walkPointerDragging = false;
-      followCar();
+      followWalkCar();
       if (showFeedback) showToast(t('toast_drive_enter'));
     } else if (result.position) {
       setWalkPose({ ...result.position, yaw: playerVehicle.yaw + Math.PI, pitch: 0 });
@@ -5977,6 +5977,9 @@ async function main() {
   function applyLanguage(lang) {
     currentLang = lang === 'zh' ? 'zh' : 'en';
     document.documentElement.lang = currentLang;
+    const studioLink = document.querySelector('.studio-link');
+    studioLink.textContent = currentLang === 'zh' ? '造城工作台' : 'World Studio';
+    studioLink.href = '?mode=studio&lang=' + currentLang;
     const dict = I18N[currentLang];
     const subtitleEl = document.getElementById('subtitle-text');
     if (subtitleEl) {
@@ -6345,7 +6348,7 @@ async function main() {
   });
   btnToggleDrive?.addEventListener('click', () => {
     if (appMode !== 'walk') return;
-    boardOrExitCar({ forceBoard: true, showFeedback: true });
+    toggleWalkCar({ forceBoard: true, showFeedback: true });
   });
   btnCarLights?.addEventListener('click', () => {
     toggleCarHeadlights({ showFeedback: true });
@@ -6355,7 +6358,7 @@ async function main() {
   });
   carPrompt?.addEventListener('click', () => {
     if (appMode !== 'walk' || playerVehicle?.driving) return;
-    boardOrExitCar({ forceBoard: false, showFeedback: true });
+    toggleWalkCar({ forceBoard: false, showFeedback: true });
   });
   btnToggleGhost?.addEventListener('click', () => {
     if (appMode !== 'walk') return;
@@ -6814,7 +6817,7 @@ async function main() {
     if (e.target?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(tag)) return;
     if (e.code === 'KeyF' && !e.repeat && fixtureActive()) triggerFixture(nearestFixture()?.action);
     if (appMode === 'walk' && !ghostController.enabled && !e.repeat) {
-      if (e.code === 'KeyE') boardOrExitCar({ forceBoard: false, showFeedback: true });
+      if (e.code === 'KeyE') toggleWalkCar({ forceBoard: false, showFeedback: true });
       if (e.code === 'KeyL' && playerVehicle?.driving) toggleCarHeadlights({ showFeedback: true });
       if (e.code === 'KeyH' && playerVehicle?.driving) honkCarHorn({ showFeedback: true });
     }
@@ -7078,7 +7081,7 @@ async function main() {
       if (walkDemoState) {
         tickWalkDemo(dt);
       } else if (playerVehicle?.driving) {
-        followCar();
+        followWalkCar();
         walkTelemetry.speed = Math.abs(playerVehicle.speed);
         walkTelemetry.floorY = playerVehicle.position.y;
         walkTelemetry.blocked = false;
@@ -7149,7 +7152,7 @@ async function main() {
     if (requestedWalkDemo === 'interact_tour' || requestedWalkDemo === 'curb_walk' || requestedWalkDemo === 'ghost_fly') {
       startWalkDemo(requestedWalkDemo, { showFeedback: false });
     } else if (requestedDrive) {
-      boardOrExitCar({ forceBoard: true, showFeedback: false });
+      toggleWalkCar({ forceBoard: true, showFeedback: false });
       if (requestedHeadlights) toggleCarHeadlights({ showFeedback: false });
     } else if (requestedGhost) {
       ghostController.setEnabled(true);
@@ -7309,9 +7312,9 @@ async function main() {
     atmosphere: window.__freeblockAtmosphere,
     vehicle: {
       getState: getVehicleState,
-      board: () => boardOrExitCar({ forceBoard: true, showFeedback: false }),
-      exit: () => (playerVehicle?.driving ? boardOrExitCar({ forceBoard: false, showFeedback: false }) : { handled: false }),
-      toggle: () => boardOrExitCar({ forceBoard: false, showFeedback: false }),
+      board: () => toggleWalkCar({ forceBoard: true, showFeedback: false }),
+      exit: () => (playerVehicle?.driving ? toggleWalkCar({ forceBoard: false, showFeedback: false }) : { handled: false }),
+      toggle: () => toggleWalkCar({ forceBoard: false, showFeedback: false }),
       toggleLights: () => toggleCarHeadlights({ showFeedback: false }),
       honk: () => honkCarHorn({ showFeedback: false }),
       stepDrive({ dt = 1 / 30, throttle = 0, steer = 0, brake = false } = {}) {
@@ -7326,7 +7329,7 @@ async function main() {
           if (autoNavReady && autoNavBot?.root?.visible) pedestrians.push(autoNavBot.root.position);
           streetTraffic.step(stepDt, playerVehicle.dynamicEntity(), pedestrians);
         }
-        if (playerVehicle.driving && !manualCamera) followCar();
+        if (playerVehicle.driving && !manualCamera) followWalkCar();
         syncWalkUI();
         return getVehicleState();
       },

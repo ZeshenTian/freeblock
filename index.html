@@ -43,6 +43,7 @@
         </button>
       </div>
 
+      <a class="studio-link" href="?mode=studio">World Studio</a>
       <button id="town-bench" type="button" class="ghost-btn">Workbench</button>
 
       <button id="lang-btn" type="button" class="ghost-btn" aria-label="Switch language">
@@ -624,6 +625,13 @@
 
   <div id="toast" class="toast" hidden role="status" aria-live="polite" data-hud></div>
   <p id="a11y-status" role="status" class="sr-only"></p>
-  <script type="module" src="./dist/app.js"></script>
+  <script type="module">
+    if (new URLSearchParams(location.search).get('mode') === 'studio') {
+      document.body.dataset.mode = 'studio';
+      await import('./dist/studio.js');
+    } else {
+      await import('./dist/app.js');
+    }
+  </script>
 </body>
 </html>

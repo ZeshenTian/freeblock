@@ -1,7 +1,7 @@
 {
   "name": "freeblock",
-  "version": "0.3.8",
-  "description": "FreeBlock v0.3.8 — Street Coffee Heist Chaos, 45-Deg God View & Tabloid Recap, Drivable Coupe & Traffic AI, Interactive Fixtures, Rapier3D Walking & 4-Axis Weather",
+  "version": "0.3.9",
+  "description": "FreeBlock v0.3.9 — Seeded world generator, walkable room slots, two-way traffic and live 3D studio",
   "type": "module",
   "license": "MIT",
   "engines": {
