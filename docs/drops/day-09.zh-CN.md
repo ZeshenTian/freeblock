@@ -2,28 +2,44 @@
 
 ---
 
-# Day 9（`v0.3.9` · M3）— 一键造城，进店逛逛，开车上街
+# Day 9（`v0.3.9` · M3）— World Studio v2、四城强拉差造城器与 9 间可走入 MIT 精品真店
 
-[Day 9 分支](https://github.com/ZeshenTian/freeblock/tree/day9) · [造城与手工资产接入指南](../WORLD-GENERATOR.md) · [AI Skill](../../skills/vibe-world-generator/SKILL.md) · [MIT 开源许可](../../LICENSE)
+[在线打开 World Studio](https://zeshentian.github.io/freeblock/?mode=studio&lang=zh) · [Day 9 分支](https://github.com/ZeshenTian/freeblock/tree/day9) · [造城与手工资产接入指南](../WORLD-GENERATOR.md) · [资产与许可清单](../../ASSETS.md) · [AI Skill](../../skills/vibe-world-generator/SKILL.md) · [MIT 开源许可](../../LICENSE)
 
 <p align="center">
-  <img src="../media/day9-cover-16x9.jpg" alt="FreeBlock Day 9 的 World Studio 生成街区实机画面" width="100%" />
+  <img src="../media/day9-studio-v2.jpg" alt="FreeBlock Day 9 — World Studio v2 2x2 零滚动侧栏、2D 街区槽位图与纽约黄昏实机" width="100%" />
 </p>
+
+<p align="center">
+  <img src="../media/day9-shops-contact-sheet.jpg" alt="FreeBlock Day 9 — 全新 6 间 Blender 原创 MIT 可走入真店：Corner Cafe、Ramen Shop、Retro Arcade、24h Laundromat、Barber Shop、Antique Shop" width="100%" />
+</p>
+
+## Day 9 核心亮点
+
+1. **World Studio v2：四城强视觉拉差、4 档路网规模、时间×天气正交解耦。**
+   - **四套一眼可辨的城市主题**：**纽约**（暖红砖褐石、外挂黑色防火梯、屋顶木水塔、深绿高架桥与黄色出租车）、**涩谷**（冷银铝板与玻璃幕墙、109 角楼双翼巨屏、多层彩色竖排霓虹刀旗与斜向全向斑马线）、**滨海**（棕榈步道与伸海木栈桥）与**唐人街**（双层牌楼、跨街红灯笼与骑楼）。切换城市仅换皮肤，完整保留当前种子、规模、时间、天气与店铺配置。
+   - **4 档路网规模**：`单街·3`、`十字·4`、`2×2·6`（环道中心公园）与 `3×3·9`（多街区城镇），精确承载 `3 / 4 / 6 / 9` 间可走入店铺并自动拉高鸟瞰视角。
+   - **时间 × 天气正交 12 种组合**：`白天 / 黄昏 / 夜晚` 与 `晴 / 阴雾 / 雨 / 雪` 两排独立切换（含动态积雪泛白与切晴无损复原）。
+2. **9 间可走入 MIT 精品真店（新增 6 间 Blender 博物馆级手工店 + 3 间经典店）。**
+   - 四大城市自带主题化店铺默认配对，且可在建造态通过 **2D 街区位图** 与 **3D 店面边框/悬浮牌** 双向点选一键换店，或直接拖入 `≤4 MB` 自制 `.glb`：
+     - **Corner Cafe 街角咖啡馆**（`mod_corner_cafe.glb`，2.31 MB）— 浓缩咖啡机、糕点柜、人字拼木地板，`[F]` 触发蒸汽萃取音效与动画
+     - **Ramen Shop 深夜拉面馆**（`mod_ramen_shop.glb`，1.88 MB）— 开放式煮面吧台、木格卡座、纸灯笼，`[F]` 触发门铃与汤锅沸腾效果
+     - **Retro Arcade 复古游戏厅**（`mod_retro_arcade.glb`，2.31 MB）— 满排 CRT 街机柜、中央对坐岛台、墙面霓虹，`[F]` 触发 8-bit 投币音效
+     - **24h Laundromat 通宵洗衣房**（`mod_laundromat.glb`，1.98 MB）— 双层滚筒洗衣机墙、叠衣台、洗涤剂贩卖机，`[F]` 触发滚筒旋转
+     - **Barber Shop 复古理发店**（`mod_barber_shop.glb`，1.92 MB）— 镀铬理发椅、拱形大镜、护发品木柜，`[F]` 触发理发转灯与推剪声
+     - **Antique Shop 红木古董店**（`mod_antique_shop.glb`，2.67 MB）— 黄铜留声机、红木多宝阁、落地座钟，`[F]` 触发报时钟声与留声机
+     - 外加 3 间 Mercer 经典店（**24/7 Store**、**Bank Lobby**、**Afterglow Bar**）与兜底 **Procedural Shop**。
+   - 全部 6 间店的 Blender 建模脚本（`tools/shop-craft/`）、GLB 质检工具（`audit_glb.py`）与参考图集（`refs/`）一并按 MIT 协议开源。
+3. **造完即玩：进店逛逛、按 `[F]` 互动、开跑车穿街、一键航拍。**
+   - 点击 **游玩** 立刻落地街区：`WASD` 直接走进任意一间开放门洞的店铺，按 `F` 触发每家店专属声光互动或坐上长椅；按 `E` 驾驶深红跑车穿行在双向让行车流中（`Space` 刹车、`L` 大灯、`H` 双音鸣笛）；步行时按 `G` 开启自由航拍。
 
 <p align="center">
   <img src="../media/day9-contact-sheet.jpg" alt="FreeBlock Day 9 实机组图，包含四套街景、不同种子的路网、店铺室内与驾驶" width="100%" />
 </p>
 
-## Day 9 核心亮点
-
-1. **换个种子，城就换个走法。** 有主街带支巷，有斜穿大路口，也有几块地连成一座公园、外面绕一圈车道。市中心楼更高，往外逐渐降下来。同一份蓝图可以生成同一座城。
-2. **四套皮肤各有一处值得去的地方。** 纽约能躲进钢铁高架桥下避雨，涩谷能沿斜向斑马线走到路口巨幕前。滨海长廊有棕榈树和伸进海里的木栈桥。唐人街有双层牌楼、跨街红灯笼和骑楼。六套光影能在同一个街区切换晴日、金色午后、湿路黄昏、雨夜、霓虹和暴雪。
-3. **默认就有三家能走进去的真店。** 街边自动装上 Mercer 的便利店、银行大厅和余晖酒吧。可以从房间库换一家，也可以拖进不超过 4 MB 的自包含烘焙 GLB。适配器会裁切进门通道并扫描座位。模型加载失败时，店内仍有玻璃橱窗、吊灯、货架、柜台和卡座。
-4. **上红跑车，把刚造的城开一遍。** Day 7 的转向、刹车、大灯和双音鸣笛进了 Studio。街车在路口让行，附近行人会回应喇叭。下车走到长椅、店门、银行或酒吧旁，按 `F` 就能坐下、按门铃、触发警报或播放爵士乐。
-
 ## 脱离 Studio 单独生成一座城
 
-在仓库根目录执行 `npm ci` 后运行下面的示例。它会校验蓝图分享链接能否往返还原，并打印地标、道路节点数和房间槽位。将 `town.root` 加入 Three.js 场景即可渲染程序化街区。Studio 在此基础上加载真店、车流、光影和操控。
+在仓库根目录执行 `npm ci` 后运行下面的示例。它会校验蓝图分享链接能否往返还原，并打印地标、道路节点数和房间槽位。将 `town.root` 加入 Three.js 场景即可渲染程序化街区。
 
 ```bash
 node --input-type=module <<'NODE'
@@ -57,32 +73,34 @@ NODE
 
 ## 技术原理速览
 
-- **蓝图记录可复现的城市。** `world.blueprint.v1` 记录种子、布局和槽位，能修复导入数据，也能读旧版分享链接。生成器输出合批后的场景、车流路网、行走面、遮雨范围和交互点。
-- **手工房间与手工整城各有一个目录。** 想复用自己做的店铺，把 GLB 注册到房间目录，再选个槽位放进去。想把一整座精调过的城交给其他人体验，把蓝图和首屏镜头加进场景预设即可。[房间目录](../../public/worlds/room-catalog.json) · [场景预设](../../public/worlds/scene-presets.json) · [接入指南](../WORLD-GENERATOR.md)
-- **渲染和玩法都在浏览器里跑。** Studio 使用 AgX、实时软阴影和程序化天空反射。在 Apple M4 Metal 的 3×3 鸟瞰测试中，纽约、涩谷、滨海、唐人街分别为 117、117、124、118 次绘制调用。烘焙房间使用合成 GLB 样本验收。静态包自带仓库素材，无需后端或 API Key。
+- **蓝图作为唯一真源。** `world.blueprint.v1` / `v2` 记录种子、规模、城市主题、正交 `timeOfDay` + `weatherKind` 与各店铺槽位绑定，支持导入自动修复与旧版 `#bp=` 分享链接无损兼容。
+- **双目录 + 开源 Blender 造店管线。** 把自制 `.glb` 注册进 [public/worlds/room-catalog.json](../../public/worlds/room-catalog.json) 即可在任意槽位复用，把精调整城写进 [public/worlds/scene-presets.json](../../public/worlds/scene-presets.json) 即可一键切换；6 间精品店的完整建模源码在 [`tools/shop-craft/`](../../tools/shop-craft/)。[接入指南](../WORLD-GENERATOR.md) · [资产清单](../../ASSETS.md)
+- **纯浏览器本地运行，零 API Key。** Studio 使用 AgX 色调映射、实时软阴影与程序化天空反射（Apple M4 Metal 实测 3×3 全镇绘制调用 `112–124`），运行 `npm run build:pages` 即可打包成纯静态站点部署至 GitHub Pages。
 
 ## 快速体验 Day 9
 
-[FreeBlock 公开试玩](https://zeshentian.github.io/freeblock/?mode=play) 由 `main` 部署。新版 World Studio 在 `day9` 分支，使用 Node.js 22.13 或以上版本本地运行。
+免安装直接在线试玩：**[https://zeshentian.github.io/freeblock/?mode=studio&lang=zh](https://zeshentian.github.io/freeblock/?mode=studio&lang=zh)**
+
+或使用 Node.js 22.13+ 本地启动：
 
 ```bash
-git clone --branch day9 https://github.com/ZeshenTian/freeblock.git
+git clone https://github.com/ZeshenTian/freeblock.git
 cd freeblock
 npm ci
 npm run dev
 ```
 
-[打开本地 World Studio](http://localhost:4173/?mode=studio&lang=zh)，也可使用终端显示的地址。
+打开 [http://localhost:4173/?mode=studio&lang=zh](http://localhost:4173/?mode=studio&lang=zh)（或终端显示的本地地址）。
 
 | 想试什么 | 地址参数或操作 |
 | --- | --- |
-| 切五套精选场景 | `?mode=studio&preset=shibuya_scramble_rain`。另有 `ny_overpass_dusk`、`coastal_boardwalk_sun`、`chinatown_arch_neon` 和 `mercer_flagship_classic`。 |
-| 自己造个街区 | `?mode=studio&seed=42&scale=district_2x2&theme=tokyo_shibuya_rain&weather=night_rain`。拖动画布旋转视角，滚轮缩放。 |
-| 四种规模 | `single_street` 单街、`crossroads` 路口、`district_2x2` 街区、`town_3x3` 小镇 |
-| 六套天气 | `day_clear`、`golden_afternoon`、`dusk_wet`、`night_rain`、`neon_blaze`、`snow_blizzard` |
-| 步行与互动 | 点 **游玩**，再点击画布后用鼠标环顾。按 `WASD` 步行、`F` 和附近物件互动、`Esc` 释放鼠标。 |
-| 驾驶或航拍 | `E` 上下车，`WASD` 开车，`Space` 刹车，`L` 开关大灯，`H` 鸣笛。步行时按 `G` 进入或退出航拍，空格上升，左 `Shift` 下降。 |
-| 导出与分享 | **导出** 保存蓝图 JSON。将 `#bp=<编码后的蓝图>` 加到地址末尾即可分享。用 `&lang=zh` 切中文，`&hud=0` 隐藏工具条。 |
-| 体验之前的工作台 | `?mode=play`、`?mode=walk`、`?mode=autonav`、`?mode=lighting`、`?mode=slots` 或 `?mode=inspector` |
+| World Studio v2 | `?mode=studio&lang=zh`（加 `&hud=0` 隐藏界面便于录屏） |
+| 自定义街区 | `?mode=studio&seed=42&scale=district_2x2&theme=tokyo_shibuya_rain&time=night&weather=rain` |
+| 四档规模 | `single_street`（3 店）、`crossroads`（4 店）、`district_2x2`（6 店）、`town_3x3`（9 店） |
+| 正交时间 × 天气 | `time`：`day` / `dusk` / `night` × `weather`：`clear` / `cloudy` / `rain` / `snow` |
+| 步行与进店 `[F]` 互动 | 点 **游玩** 后点击画布环顾，`WASD` 走进任意店铺，`F` 触发店铺专属声光效果或坐下，`Esc` 释放鼠标。 |
+| 驾驶或航拍 | `E` 上下车（`WASD`、`Space` 刹车、`L` 大灯、`H` 鸣笛）；步行时 `G` 切自由航拍（`Space` 上升、`Shift` 下降）。 |
+| 换店与分享 | 在侧栏展开 **房间**，点击 2D 位图或 3D 店面边框，在 9 间 MIT 真店间秒切或上传 `≤4 MB .glb`；点 **导出** 保存蓝图 JSON 与 `#bp=` 链接。 |
+| 体验往期工作台 | `?mode=play`、`?mode=walk`、`?mode=autonav`、`?mode=lighting`、`?mode=slots` 或 `?mode=inspector` |
 
-静态部署时运行 `npm run build:pages`，将生成的 `dist-pages/` 作为网站目录发布。
+静态部署时运行 `npm run build:pages`，将生成的 `dist-pages/` 目录直接发布即可。

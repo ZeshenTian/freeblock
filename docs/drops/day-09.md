@@ -2,28 +2,44 @@
 
 ---
 
-# Day 9 (`v0.3.9` · M3) — Build a Town, Open the Shops, Drive the Streets
+# Day 9 (`v0.3.9` · M3) — World Studio v2, 4-Theme Seeded Towns & 9 Walk-In MIT Shops
 
-[Day 9 branch](https://github.com/ZeshenTian/freeblock/tree/day9) · [Generator guide](../WORLD-GENERATOR.md) · [AI Skill](../../skills/vibe-world-generator/SKILL.md) · [MIT license](../../LICENSE)
+[Live World Studio](https://zeshentian.github.io/freeblock/?mode=studio) · [Day 9 branch](https://github.com/ZeshenTian/freeblock/tree/day9) · [Generator guide](../WORLD-GENERATOR.md) · [Asset manifest](../../ASSETS.md) · [AI Skill](../../skills/vibe-world-generator/SKILL.md) · [MIT license](../../LICENSE)
 
 <p align="center">
-  <img src="../media/day9-cover-16x9.jpg" alt="FreeBlock Day 9 — a generated, playable city street in World Studio" width="100%" />
+  <img src="../media/day9-studio-v2.jpg" alt="FreeBlock Day 9 — World Studio v2 with 2x2 zero-scroll dock, 2D block slot map, and generated New York dusk town" width="100%" />
 </p>
 
 <p align="center">
-  <img src="../media/day9-contact-sheet.jpg" alt="FreeBlock Day 9 browser captures of four themed streets, seed layouts, shop interiors, and driving" width="100%" />
+  <img src="../media/day9-shops-contact-sheet.jpg" alt="FreeBlock Day 9 — 6 brand-new Blender-crafted walk-in MIT shops: Corner Cafe, Ramen Shop, Retro Arcade, 24h Laundromat, Barber Shop, and Antique Shop" width="100%" />
 </p>
 
 ## Highlights
 
-1. **One seed builds a repeatable town.** Shuffle the seed to change the street plan. Walk a boulevard with side streets, cross a scramble intersection, or drive a loop around a park that spans several lots. Buildings step down from the center toward the edge.
-2. **Four themes, four recognizable places.** New York gets a steel overpass you can shelter under. Shibuya gets diagonal crossings and a corner LED screen. The sunny coast gets a palm-lined boardwalk and piers. Chinatown gets a two-tier gateway, red lanterns over the road, and covered storefronts. Six lighting and weather presets carry the same streets from clear sun to wet dusk, neon rain, and a blizzard.
-3. **Walk straight into the shops.** Generated towns open with three furnished Mercer GLBs already in place. Visit the convenience store, bank lobby, and Afterglow Bar. Swap a room from the catalog or drop in a self-contained baked GLB up to 4 MB. The adapter cuts a doorway and looks for places to sit. If a shop asset fails to load, the slot opens with a furnished procedural interior.
-4. **Take the red coupe out.** The Day 7 vehicle brings steering, brakes, headlights, and a two-tone horn to Studio. Traffic yields at junctions and nearby pedestrians react to the horn. Step out and press `F` to sit on a bench, ring the shop bell, trigger the bank alarm, or play jazz at the bar.
+1. **World Studio v2: 4 distinct city themes, 4 scales, orthogonal Time × Weather.**
+   - **City themes with real architectural contrast**: Switch between **New York** (brownstone brick, black fire escapes, rooftop water towers, steel overpass, yellow cabs), **Shibuya** (glass curtain walls, 109-style corner cylinder & twin LED screens, layered vertical neon signs, scramble crosswalks), **Coast** (palm boardwalk & piers), and **Chinatown** (two-tier archway, red street lanterns & covered arcades) without losing your current seed, scale, time, weather, or shop lineup.
+   - **4 road-network scales**: `1×·3` (single street), `Cross·4` (orthogonal intersection), `2×2·6` (loop road & central park), and `3×3·9` (multi-block town) hosting `3 / 4 / 6 / 9` walk-in storefronts.
+   - **Orthogonal Time × Weather**: Independently combine `Day / Dusk / Night` with `Clear / Cloudy / Rain / Snow` (12 combinations, including dynamic snow accumulation & clean restoration).
+2. **9 Walk-In MIT Shops (6 Brand-New Blender-Crafted Modules + 3 Mercer Classics).**
+   - Every city theme automatically pairs curated walk-in shops, and every storefront can be swapped live via the **2D block map** or **3D storefront slot picker** (or by dropping your own `≤4 MB` baked `.glb`):
+     - **Corner Cafe** (`mod_corner_cafe.glb`, 2.31 MB) — Espresso bar, pastry case, herringbone floor, `[F]` steam & extraction FX
+     - **Ramen Shop** (`mod_ramen_shop.glb`, 1.88 MB) — Open broth kitchen, kumiko booths, paper lanterns, `[F]` chime & simmering broth FX
+     - **Retro Arcade** (`mod_retro_arcade.glb`, 2.31 MB) — CRT cabinet rows, center island, neon wall art, `[F]` 8-bit coin insert FX
+     - **24h Laundromat** (`mod_laundromat.glb`, 1.98 MB) — Stacked stainless washers, folding tables, detergent vendor, `[F]` drum spin cycle FX
+     - **Barber Shop** (`mod_barber_shop.glb`, 1.92 MB) — Chrome barber chairs, classic mirrors, tonic shelves, `[F]` barber pole & clippers FX
+     - **Antique Shop** (`mod_antique_shop.glb`, 2.67 MB) — Mahogany curios, brass gramophone, grandfather clock, `[F]` chime & gramophone FX
+     - Plus the 3 Mercer classics (**24/7 Store**, **Bank Lobby**, **Afterglow Bar**) and an automatic **Procedural Shop** fallback.
+   - Full Blender procedural craft scripts (`tools/shop-craft/`), GLB audit tool (`audit_glb.py`), and reference sheets (`refs/`) are open-sourced under MIT.
+3. **Walk, drive, fly, and interact straight inside your generated town.**
+   - Click **Play** to drop into the street at any time: `WASD` to walk straight through open shop doorways, `F` to trigger shop-specific audio/visual interactions or sit on benches, `E` to drive the crimson coupe through yielding two-way traffic (`Space` brake, `L` headlights, `H` horn), and `G` to toggle free-fly ghost camera.
+
+<p align="center">
+  <img src="../media/day9-contact-sheet.jpg" alt="FreeBlock Day 9 — four themed streets, seed layouts, shop interiors, and driving" width="100%" />
+</p>
 
 ## Use the generator without Studio
 
-Run this in the repository root after `npm ci`. It builds a deterministic town, checks the share-link round trip, and prints its landmark, number of roads, and room IDs. Add `town.root` to a Three.js scene to render the procedural town. Studio adds the room loader, traffic, lighting, and controls on top.
+Run this in the repository root after `npm ci`. It builds a deterministic town, checks the share-link round trip, and prints its landmark, number of roads, and room IDs. Add `town.root` to a Three.js scene to render the procedural town.
 
 ```bash
 node --input-type=module <<'NODE'
@@ -57,32 +73,34 @@ NODE
 
 ## How it works
 
-- **The blueprint is the source of truth.** `world.blueprint.v1` describes the seed, layout, and slots. Validation repairs imports and reads older share links. The generator returns an instanced scene, road graph, walkable surfaces, shelters, and interaction points.
-- **Two catalogs give you two ways to build.** Register a room GLB once in the room catalog and attach it to a slot. Save a hand-tuned town and its opening camera in the scene catalog to make the whole place selectable. [Room catalog](../../public/worlds/room-catalog.json) · [Scene presets](../../public/worlds/scene-presets.json) · [Authoring guide](../WORLD-GENERATOR.md)
-- **The browser renders and runs everything locally.** Studio renders with AgX, real-time soft shadows, and reflections from a procedural sky. The 3×3 overview measured 117 draw calls in New York, 117 in Shibuya, 124 on the coast, and 118 in Chinatown on Apple M4 Metal. The baked-room path was tested with a synthetic GLB fixture. The packaged site uses repository assets and needs no API key or backend.
+- **Blueprint as source of truth.** `world.blueprint.v1` / `v2` describes the seed, scale, city theme, orthogonal `timeOfDay` + `weatherKind`, and shop slot bindings. Validation repairs imports and stays backward-compatible with older `#bp=` share links.
+- **Two catalogs + open-source Blender shop pipeline.** Register a walk-in `.glb` once in [public/worlds/room-catalog.json](../../public/worlds/room-catalog.json), or save a full town blueprint in [public/worlds/scene-presets.json](../../public/worlds/scene-presets.json). Inspect or remix all 6 shop generators in [`tools/shop-craft/`](../../tools/shop-craft/). [Authoring guide](../WORLD-GENERATOR.md) · [Asset manifest](../../ASSETS.md)
+- **100% client-side, zero API keys.** Studio renders with AgX tone mapping, real-time soft shadows, and procedural sky reflections (`112–124` draw calls on 3×3 towns on Apple M4 Metal). Everything ships inside `dist-pages/` for static GitHub Pages hosting.
 
 ## Quick start
 
-[Public FreeBlock playground](https://zeshentian.github.io/freeblock/?mode=play) runs from `main`. World Studio `v0.3.9` is on the `day9` branch. Use Node.js 22.13+ to launch it locally.
+Play live on GitHub Pages: **[https://zeshentian.github.io/freeblock/?mode=studio](https://zeshentian.github.io/freeblock/?mode=studio)**
+
+Or run locally with Node.js 22.13+:
 
 ```bash
-git clone --branch day9 https://github.com/ZeshenTian/freeblock.git
+git clone https://github.com/ZeshenTian/freeblock.git
 cd freeblock
 npm ci
 npm run dev
 ```
 
-[Open local World Studio](http://localhost:4173/?mode=studio) or use the address printed in the terminal.
+Open [http://localhost:4173/?mode=studio](http://localhost:4173/?mode=studio) (or the address printed in the terminal).
 
 | Try | URL or controls |
 | --- | --- |
-| Five curated scenes | `?mode=studio&preset=shibuya_scramble_rain`. Other IDs are `ny_overpass_dusk`, `coastal_boardwalk_sun`, `chinatown_arch_neon`, and `mercer_flagship_classic`. |
-| Build your own district | `?mode=studio&seed=42&scale=district_2x2&theme=tokyo_shibuya_rain&weather=night_rain`. Drag to orbit and scroll to zoom. |
-| Four sizes | `single_street`, `crossroads`, `district_2x2`, `town_3x3` |
-| Six weather presets | `day_clear`, `golden_afternoon`, `dusk_wet`, `night_rain`, `neon_blaze`, `snow_blizzard` |
-| Walk and interact | Select **Play**, then click the scene to look around. `WASD` walks and `F` uses the nearby object. `Esc` releases the mouse. |
-| Drive or fly | `E` enters or exits the car. `WASD` drives, `Space` brakes, `L` toggles headlights, and `H` honks. On foot, `G` toggles free flight, with `Space` up and left `Shift` down. |
-| Share and present | **Export** saves the blueprint JSON. Append `#bp=<encoded blueprint>` to share it. Use `&lang=zh` for Chinese or `&hud=0` to hide controls. |
+| World Studio v2 | `?mode=studio` (add `&lang=zh` for Chinese or `&hud=0` for clean capture) |
+| Custom district | `?mode=studio&seed=42&scale=district_2x2&theme=tokyo_shibuya_rain&time=night&weather=rain` |
+| Four scales | `single_street` (3 shops), `crossroads` (4), `district_2x2` (6), `town_3x3` (9) |
+| Orthogonal Time × Weather | `time`: `day` / `dusk` / `night` × `weather`: `clear` / `cloudy` / `rain` / `snow` |
+| Walk & shop `[F]` FX | Click **Play**, click canvas to look around. `WASD` walks into any shop, `F` triggers shop FX or sits, `Esc` releases cursor. |
+| Drive or fly | `E` enters/exits the car (`WASD`, `Space` brake, `L` headlights, `H` horn). On foot, `G` toggles free flight (`Space` up, `Shift` down). |
+| Swap shops & share | Open **Rooms** in the dock to click any slot on the 2D map or 3D building outline, pick from 9 MIT shops, or upload a `≤4 MB .glb`. **Export** saves blueprint JSON & `#bp=` share links. |
 | Earlier workbenches | `?mode=play`, `?mode=walk`, `?mode=autonav`, `?mode=lighting`, `?mode=slots`, or `?mode=inspector` |
 
-For static hosting, run `npm run build:pages` and serve the resulting `dist-pages/` directory.
+For static hosting, run `npm run build:pages` and serve `dist-pages/`.

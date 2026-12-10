@@ -12,8 +12,8 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Three.js WebGPU](https://img.shields.io/badge/Three.js-WebGPU%20%2F%20WebGL2-black.svg)](#快速运行)
-[![当前进度](https://img.shields.io/badge/Release-Day%209%20%C2%B7%20v0.3.9--living--town-brightgreen.svg)](#最新更新)
-[![在线试玩工作台](https://img.shields.io/badge/%E2%9C%A8%20%E5%9C%A8%E7%BA%BF%E8%AF%95%E7%8E%A9%E5%B7%A5%E4%BD%9C%E5%8F%B0-GitHub%20Pages-0071e3.svg)](https://zeshentian.github.io/freeblock/)
+[![当前进度](https://img.shields.io/badge/Release-Day%209%20%C2%B7%20v0.3.9--world--studio--v2-brightgreen.svg)](#最新更新)
+[![在线试玩 World Studio](https://img.shields.io/badge/%E2%9C%A8%20%E5%9C%A8%E7%BA%BF%E8%AF%95%E7%8E%A9%20World%20Studio-GitHub%20Pages-0071e3.svg)](https://zeshentian.github.io/freeblock/?mode=studio&lang=zh)
 [![观看 20 秒预告片](https://img.shields.io/badge/%E2%96%B6%20%E8%A7%82%E7%9C%8B%2020%E7%A7%92%E9%A2%84%E5%91%8A%E7%89%87-MP4-ff2e63.svg)](https://github.com/ZeshenTian/freeblock/releases/download/v0.1/freeblock-teaser-zh.mp4)
 
 </div>
@@ -22,18 +22,18 @@
 
 ## 快速运行
 
-> 🌐 **免安装直接在线试玩工作台**：**[https://zeshentian.github.io/freeblock/](https://zeshentian.github.io/freeblock/)**
-> 打开浏览器就能直接体验 Day 8 抢咖啡街头大乱斗（`1` 抢/截胡、`2` 推搡拱火、`3` 惊吓乱窜、`V` 45° 上帝视角、10 位市民群演、30 秒冲榜、街头头条小报与零素材 Web Audio 音效）、Day 7 可驾驶深红跑车与 6 车双向实时让行车流 AI、Day 6 街区 14 处靠近互动物件与无标记座椅检测器、Day 5 防卡脚物理行走与一键幽灵自由飞（含 Day 4 写实向导 NPC 与 A* 寻路）、Day 3 雨转雪光影、Day 2 乐高槽位与 Day 1 3D 资产检视（由 GitHub Pages 自动部署，默认英文，可随时一键切中文）。
+> 🌐 **免安装直接在线试玩 World Studio v2 与 9 间可走入真店**：**[https://zeshentian.github.io/freeblock/?mode=studio&lang=zh](https://zeshentian.github.io/freeblock/?mode=studio&lang=zh)** *（也可打开 [Mercer 街头大乱斗工作台](https://zeshentian.github.io/freeblock/)）*
+> 打开浏览器就能体验四大强拉差城市主题（纽约、涩谷、滨海、唐人街）、4 档路网规模（`3 / 4 / 6 / 9` 店）、正交时间×天气、**9 间可走入 MIT 精品真店**（街角咖啡馆、深夜拉面馆、复古游戏厅、通宵洗衣房、复古理发店、红木古董店 + 原版 3 店）与专属 `[F]` 声光互动、可驾驶跑车（`E`）与实时让行车流，以及 Day 1 – Day 8 全部工作台（由 `main` 自动部署至 GitHub Pages）。
 
 ```bash
-git clone -b day9 https://github.com/ZeshenTian/freeblock.git
+git clone https://github.com/ZeshenTian/freeblock.git
 cd freeblock
 npm ci
 npm run dev
 ```
 
-启动后打开终端里显示的本地地址即可体验（默认端口 `4173`）。
-可选 URL 参数：`?mode=play`（Day 8 默认抢咖啡大乱斗与 45° 上帝视角）、`?mode=walk`（Day 7 步行、驾驶与互动工作台）、`?drive=1`（直接坐进驾驶座开局）、`?drive=1&preset=neon_blaze&headlights=1`（霓虹夜景开大灯驾驶）、`?demo=interact_tour` / `curb_walk` / `ghost_fly`、`?fixture=trigger_bank_alarm` / `toggle_jukebox` / `check_newsstand`、`?ghost=1`（直接幽灵模式开局）、`?mode=lighting`（Day 3 雨雪光影）、`?preset=winter_snow` / `neon_blaze` / `full_moon` / `sunny_day` / `overcast_day`、`?mode=slots`（Day 2 乐高槽位）、`?mode=inspector`（Day 1 资产检视）、`?backend=webgl2` 强制体验 WebGL2 回退、`?lang=zh` 切换中文界面、`?hud=0` 隐藏界面用于录屏。
+启动后打开终端里显示的本地地址即可体验（默认端口 `4173`，加 `?mode=studio&lang=zh` 直达 World Studio v2）。
+可选 URL 参数：`?mode=studio&lang=zh`（Day 9 World Studio v2 与 9 间真店）、`?mode=studio&seed=42&scale=district_2x2&theme=tokyo_shibuya_rain&time=night&weather=rain`、`?mode=play`（Day 8 抢咖啡大乱斗与 45° 上帝视角）、`?mode=walk`（Day 7 步行、驾驶与互动）、`?drive=1`（直接坐进驾驶座）、`?ghost=1`（幽灵自由飞）、`?mode=lighting`（Day 3 雨雪光影）、`?mode=slots`（Day 2 乐高槽位）、`?mode=inspector`（Day 1 资产检视）、`?backend=webgl2` 体验 WebGL2 回退、`?lang=zh` 切中文界面、`?hud=0` 隐藏界面录屏。
 
 ---
 
@@ -97,13 +97,21 @@ npm run dev
 
 ## 最新更新
 
-### Day 9（`v0.3.9`）· 从一条街到一座可游玩的小城
+### Day 9（`v0.3.9` · M3）— World Studio v2、四城强拉差造城器与 9 间可走入 MIT 精品真店
 
-在本地启动后打开 [World Studio](http://localhost:4173/?mode=studio&lang=zh)。选「涩谷全向雨夜」，走进原版 Mercer 酒吧，再到路口开上红跑车。换一个种子，街巷、广场和店铺的位置也随之变化。
+对应分支：[`day9`](https://github.com/ZeshenTian/freeblock/tree/day9)（已合入 `main` 并上线 [GitHub Pages](https://zeshentian.github.io/freeblock/?mode=studio&lang=zh)）· 详情：[Day 9](docs/drops/day-09.zh-CN.md) · 接入指南：[`docs/WORLD-GENERATOR.md`](docs/WORLD-GENERATOR.md) · 资产清单：[`ASSETS.md`](ASSETS.md) · AI Skill：[`skills/vibe-world-generator`](skills/vibe-world-generator/SKILL.md) · **100% MIT 代码、9 间可走入真店与 Blender 建模脚本**
 
-![纽约高架黄昏街区实机画面](docs/media/day9-cover-16x9.jpg)
+<p align="center">
+  <img src="docs/media/day9-studio-v2.jpg" alt="FreeBlock Day 9 — World Studio v2 2x2 零滚动侧栏、2D 街区槽位图与纽约黄昏实机" width="100%" />
+</p>
 
-把手工房间加入 [房间库](public/worlds/room-catalog.json)，或将整城蓝图与机位加入 [场景预设](public/worlds/scene-presets.json)。当前 Day 9 从分支运行，公共 Pages 展示已发布的 Mercer 工作台。[图文与试玩参数](docs/drops/day-09.zh-CN.md) · [手工接入指南](docs/WORLD-GENERATOR.md)
+<p align="center">
+  <img src="docs/media/day9-shops-contact-sheet.jpg" alt="FreeBlock Day 9 — 全新 6 间 Blender 原创 MIT 可走入真店：Corner Cafe、Ramen Shop、Retro Arcade、24h Laundromat、Barber Shop、Antique Shop" width="100%" />
+</p>
+
+1. **World Studio v2（`?mode=studio`）**：四大强视觉拉差城市主题（**纽约**、**涩谷**、**滨海**、**唐人街**）无缝切换，保留当前种子、4 档路网规模（`单街·3` / `十字·4` / `2×2·6` / `3×3·9`）、正交 **时间 × 天气**（`白天/黄昏/夜晚` × `晴/阴雾/雨/雪`）与店铺配置。
+2. **9 间可走入 MIT 精品真店 + 开源 Blender 造店管线**：全新上线 **6 间博物馆级可走入 `.glb` 真店**（**Corner Cafe**、**Ramen Shop**、**Retro Arcade**、**24h Laundromat**、**Barber Shop**、**Antique Shop**，均 `<2.7 MB` Meshopt + WebP PBR，配 `[F]` 专属声光互动）与 3 间经典 Mercer 店铺，同步开源全套 Blender 建模脚本（[`tools/shop-craft/`](tools/shop-craft/)）。支持 **2D 街区位图** 与 **3D 店面边框/悬浮牌** 双向点选秒换，或直接拖入 `≤4 MB` 自制 `.glb`。
+3. **造完即玩、开车穿街、一键分享**：点击 **游玩** 即可 `WASD` 直接走进任意开放门洞的店铺、按 `F` 触发店内互动、按 `E` 驾驶深红跑车穿行在双向让行车流中、按 `G` 自由航拍，或导出 `#bp=` 蓝图链接分享给他人。
 
 
 ### Day 8（`v0.3.8` · M3）— 抢咖啡街头大乱斗、45° 上帝视角、头条小报结算与 AI Skill
@@ -164,7 +172,7 @@ npm run dev
 | **Day 6** | ✅ 已开源 | 角色与世界互动注册表（`actions.js`、`room-interactions.js`）、无标记 3D 座椅与靠近锚点检测器（`affordance-detector.js`、`seat-solver.js`）及 `interactive-world-fixtures` AI Skill | [Day 6](docs/drops/day-06.zh-CN.md) | [`day6`](https://github.com/ZeshenTian/freeblock/tree/day6) |
 | **Day 7** | ✅ 已开源 | 可驾驶玩家跑车（`player-vehicle.js`、`mercer-vehicle.js`）、6 车双向实时让行车流 AI（`street-traffic.js`）、大灯与双音鸣笛及 `drivable-street-traffic` AI Skill | [Day 7](docs/drops/day-07.zh-CN.md) | [`day7`](https://github.com/ZeshenTian/freeblock/tree/day7) |
 | **Day 8** | ✅ 已开源 | 抢咖啡街头大乱斗导演（`god-director.js`）、10 人市民群演（`town-cast.js`）、3D 咖啡道具（`coffee-props.js`）、45° 上帝视角、头条小报、零素材音效（`town-sfx.js`）及 `street-chaos-director` AI Skill | [Day 8](docs/drops/day-08.zh-CN.md) | [`day8`](https://github.com/ZeshenTian/freeblock/tree/day8) |
-| **Day 9** | ✅ 分支可玩 | 有机路网、四套主题地标、真店、驾驶与手工资产库 | [Day 9](docs/drops/day-09.zh-CN.md) | [`day9`](https://github.com/ZeshenTian/freeblock/tree/day9) |
+| **Day 9** | ✅ 已开源 | World Studio v2（四城强拉差、4 档规模、正交时间×天气、2D/3D 店面点选）、**6 间全新可走入 MIT 精品真店**（共 9 间 + `[F]` 互动）、Blender `tools/shop-craft/` 造店管线与 `vibe-world-generator` AI Skill | [Day 9](docs/drops/day-09.zh-CN.md) | [`day9`](https://github.com/ZeshenTian/freeblock/tree/day9) |
 | **Day 10** | 🔜 即将开源 | 完整步行/飞行/驾驶/交互世界底座 + 首个自主寻路互动 NPC | — | — |
 
 <details>
@@ -199,4 +207,4 @@ npm run dev
 
 ## 开源协议
 
-Day 1 – Day 9（`v0.3.9`）全部原创代码、文档、Skill 与街区 `.glb` 资产均采用 [MIT License](LICENSE) 开源；开源许可向导 NPC 与动捕动作库（CC0 / CC BY / CMU）完整署名见 [ASSETS.md](ASSETS.md)。槽位、氛围、自动寻路、物理行走、街区互动、无标记交互点检测、驾驶车流与抢咖啡大乱斗规范见 [docs/SLOTS.md](docs/SLOTS.md)、[docs/ATMOSPHERE.md](docs/ATMOSPHERE.md#中文技术规范与接入说明)、[docs/AUTO-NAV.md](docs/AUTO-NAV.md#中文技术规范与接入说明)、[docs/MOVEMENT.md](docs/MOVEMENT.md#中文技术规范与接入说明)、[docs/INTERACTIONS.md](docs/INTERACTIONS.md)、[docs/affordance-detector.md](docs/affordance-detector.md)、[docs/DRIVING.md](docs/DRIVING.md) 与 [docs/COFFEE-HEIST.md](docs/COFFEE-HEIST.md)。
+Day 1 – Day 9（`v0.3.9`）全部原创代码、文档、Skill、Blender 造店脚本（`tools/shop-craft/`）与街区/9 间真店 `.glb` 资产均采用 [MIT License](LICENSE) 开源；开源许可向导 NPC 与动捕动作库（CC0 / CC BY / CMU）完整署名见 [ASSETS.md](ASSETS.md)。槽位、氛围、自动寻路、物理行走、街区互动、无标记交互点检测、驾驶车流、抢咖啡大乱斗与造城器规范见 [docs/SLOTS.md](docs/SLOTS.md)、[docs/ATMOSPHERE.md](docs/ATMOSPHERE.md#中文技术规范与接入说明)、[docs/AUTO-NAV.md](docs/AUTO-NAV.md#中文技术规范与接入说明)、[docs/MOVEMENT.md](docs/MOVEMENT.md#中文技术规范与接入说明)、[docs/INTERACTIONS.md](docs/INTERACTIONS.md)、[docs/affordance-detector.md](docs/affordance-detector.md)、[docs/DRIVING.md](docs/DRIVING.md)、[docs/COFFEE-HEIST.md](docs/COFFEE-HEIST.md) 与 [docs/WORLD-GENERATOR.md](docs/WORLD-GENERATOR.md)。
