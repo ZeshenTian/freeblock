@@ -1681,3 +1681,14 @@ body[data-mode="studio"] { background: #697887; }
   .studio-topbar { left: 8px; top: 8px; }
   .studio-dock, #studio-reopen-btn { top: 64px; right: 8px; }
 }
+@media (max-height: 620px) {
+  .studio-dock { gap: 4px; padding: 8px 12px; }
+}
+@media (max-height: 440px) and (min-width: 600px) {
+  .studio-topbar { max-width: calc(100vw - 320px); flex-wrap: wrap; }
+  .studio-dock, #studio-reopen-btn { top: 4px; right: 4px; }
+  #studio .studio-dock :is(button, select) { padding: 0 8px; min-height: 24px; }
+  #studio-rooms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #studio-rooms select { width: 100%; }
+  #studio-rooms button { grid-column: span 2; }
+}

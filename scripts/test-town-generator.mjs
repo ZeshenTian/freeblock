@@ -288,7 +288,7 @@ test('steering eases in and returns to center with either keyboard layout', asyn
 });
 
 test('the chase camera holds a manual angle until moving and idle, then recenters gradually', async () => {
-  const { recenterDriveYaw } = await import('../client/world/player-vehicle.js');
+  const { recenterDriveYaw } = await import('../client/world/drive-camera.js');
   assert.equal(recenterDriveYaw(-1, 4, 2200, .1), -1);
   assert.equal(recenterDriveYaw(-1, .8, 3000, .1), -1);
   const eased = recenterDriveYaw(-1, 4, 3000, .1);

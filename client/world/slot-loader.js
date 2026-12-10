@@ -6,6 +6,7 @@ import {
   Matrix4,
   Vector3,
 } from 'three';
+import { cityStreetSigns } from './street-signs.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { disposeModelAssets } from './dispose-assets.js';
@@ -211,7 +212,7 @@ export class StreetSlotLoader {
 
   _getGLTFLoader() {
     if (!this._gltfLoader) {
-      this._gltfLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+      this._gltfLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).register(cityStreetSigns);
     }
     return this._gltfLoader;
   }

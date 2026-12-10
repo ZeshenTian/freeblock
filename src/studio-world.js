@@ -1,4 +1,5 @@
 import { BoxGeometry, Group, Mesh, MeshBasicMaterial } from 'three';
+import { cityStreetSigns } from '../client/world/street-signs.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { generateTown } from '../client/world/town-generator.js';
@@ -11,7 +12,7 @@ import { createPlayerVehicle } from '../client/world/player-vehicle.js';
 import { createStudioAmbient, preloadAmbient } from './studio-ambient.js';
 import { disposeModelAssets } from '../client/world/dispose-assets.js';
 
-const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).register(cityStreetSigns);
 
 function carStart(town, traffic) {
   const graph = town.roadGraph;

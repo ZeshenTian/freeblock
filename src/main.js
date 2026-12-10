@@ -53,6 +53,7 @@ import {
 } from 'three/webgpu';
 import { normalView, positionView, texture, uv, vec2 } from 'three/tsl';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { cityStreetSigns } from '../client/world/street-signs.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { disposeModelAssets } from '../client/world/dispose-assets.js';
@@ -72,6 +73,7 @@ import { createActions, registerWorldFixture } from '../client/world/mercer/acti
 import { createFixtureMarkers, createNewsstand } from '../client/world/fixture-markers.js';
 import { observeRoomInteractions } from '../client/director/room-interactions.js';
 import { mercerVehicle } from '../client/world/mercer-vehicle.js';
+import { createDriveCamera } from '../client/world/drive-camera.js';
 import { createPlayerVehicle } from '../client/world/player-vehicle.js';
 import { createStreetTraffic } from '../client/world/street-traffic.js';
 import slotsManifest from '../client/world/mercer/assets/street-slots.json' with { type: 'json' };
@@ -989,7 +991,7 @@ async function main() {
   controls.dampingFactor = 0.08;
   controls.maxDistance = 120;
 
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).register(cityStreetSigns);
   const useDerivativeNormals = REVISION === '180' && backend === 'WebGPU';
   const clayMat = new MeshStandardMaterial({ color: 0xd9dee6, roughness: 0.85, metalness: 0.05 });
   const wireMat = new MeshBasicMaterial({ color: 0x49d4c3, wireframe: true });
@@ -1559,6 +1561,7 @@ async function main() {
   let walkNavSurfaceMesh = null;
   let walkNavSurfaceVisible = false;
   let walkInitialized = false;
+  const chase = createDriveCamera();
   let walkPointerDragging = false;
   let walkLastPointer = { x: 0, y: 0 };
   let walkDemoState = null; // { kind: 'curb_walk' | 'ghost_fly', phase: number, elapsed: number }
@@ -1648,17 +1651,13 @@ async function main() {
     });
   }
 
-  function followWalkCar() {
+  function followWalkCar(dt = 0) {
     if (!playerVehicle) return;
-    if (Math.abs(camera.fov - 48) > 0.05) {
+    if (camera.fov !== 48) {
       camera.fov = 48;
       camera.updateProjectionMatrix();
     }
-    const { position: p, yaw } = playerVehicle;
-    const dx = Math.sin(yaw);
-    const dz = Math.cos(yaw);
-    camera.position.set(p.x - dx * 4.5, p.y + 2.45, p.z - dz * 4.5);
-    camera.lookAt(p.x + dx * 3, p.y + 0.85, p.z + dz * 3);
+    chase.update(camera, playerVehicle, walkCollider, dt);
   }
 
   function toggleWalkCar({ forceBoard = false, showFeedback = true } = {}) {
@@ -1672,6 +1671,7 @@ async function main() {
       walkPose.y = playerVehicle.position.y;
       walkPose.z = playerVehicle.position.z;
     }
+    if (!playerVehicle.driving) chase.reset();
     const result = playerVehicle.toggle(walkPose);
     if (!result.handled) return result;
     if (playerVehicle.driving) {
@@ -5592,7 +5592,7 @@ async function main() {
     if (town.cameraView === 'god') {
       applyGodCamera(dt, moveF, moveR);
     } else if (town.car?.driving) {
-      followCar();
+      followCar(dt);
     } else {
       applyWalkCamera();
     }
@@ -5792,15 +5792,13 @@ async function main() {
     return ok;
   }
 
-  function followCar() {
+  function followCar(dt = 0) {
+    if (!town.car) return;
     if (camera.fov !== 48) {
       camera.fov = 48;
       camera.updateProjectionMatrix();
     }
-    const { position: p, yaw } = town.car;
-    const dx = Math.sin(yaw), dz = Math.cos(yaw);
-    camera.position.set(p.x - dx * 4.5, p.y + 2.45, p.z - dz * 4.5);
-    camera.lookAt(p.x + dx * 3, p.y + .85, p.z + dz * 3);
+    chase.update(camera, town.car, walkCollider, dt);
   }
 
   function boardOrExitCar() {
@@ -5809,6 +5807,7 @@ async function main() {
       town.cameraView = 'street';
       town.godBlend = null;
     }
+    if (!town.car.driving) chase.reset();
     const result = town.car.toggle(walkPose);
     if (town.car.driving) followCar();
     else if (result.position) setWalkPose({ ...result.position, yaw: town.car.yaw + Math.PI, pitch: 0 });
@@ -5885,7 +5884,6 @@ async function main() {
     town.traffic.step(dt, town.car.dynamicEntity(), pedestrians);
     town.director.tick(dt, town.traffic.stats().blocked);
     town.cast.tick(dt);
-    if (town.cameraView === 'street' && town.car.driving) followCar();
   }
 
   const scratchProject = new Vector3();
@@ -6685,9 +6683,7 @@ async function main() {
       } else {
         walkClickOrigin = null;
       }
-      const canDragView = appMode === 'walk'
-        ? (!ghostController.enabled && !playerVehicle?.driving)
-        : (town.cameraView === 'god' || !town.car.driving);
+      const canDragView = playing() || !ghostController.enabled;
       if (canDragView && e.button === 0) {
         if (appMode === 'walk') stopWalkDemo();
         walkPointerDragging = true;
@@ -6737,6 +6733,8 @@ async function main() {
             town.godRig.z = Math.max(-8.0, Math.min(12.5, town.godRig.z - dy * scale));
             applyTownCameraPose(0);
           }
+        } else if (appMode === 'walk' ? playerVehicle?.driving : town.car.driving) {
+          chase.look(dx, dy);
         } else if ((appMode === 'walk' && !ghostController.enabled) || (playing() && !town.car.driving)) {
           if (movedFromDown >= 4) {
             walkPose.yaw -= dx * 0.004;
@@ -7081,7 +7079,7 @@ async function main() {
       if (walkDemoState) {
         tickWalkDemo(dt);
       } else if (playerVehicle?.driving) {
-        followWalkCar();
+        followWalkCar(dt);
         walkTelemetry.speed = Math.abs(playerVehicle.speed);
         walkTelemetry.floorY = playerVehicle.position.y;
         walkTelemetry.blocked = false;
@@ -7329,7 +7327,7 @@ async function main() {
           if (autoNavReady && autoNavBot?.root?.visible) pedestrians.push(autoNavBot.root.position);
           streetTraffic.step(stepDt, playerVehicle.dynamicEntity(), pedestrians);
         }
-        if (playerVehicle.driving && !manualCamera) followWalkCar();
+        if (playerVehicle.driving && !manualCamera) followWalkCar(duration);
         syncWalkUI();
         return getVehicleState();
       },

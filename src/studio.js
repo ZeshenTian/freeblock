@@ -1,4 +1,5 @@
-import { driveAxis, recenterDriveYaw } from '../client/world/player-vehicle.js';
+import { createDriveCamera } from '../client/world/drive-camera.js';
+import { driveAxis } from '../client/world/player-vehicle.js';
 import { PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
@@ -290,38 +291,14 @@ function getState() {
     traffic: world?.traffic.stats(),
   };
 }
-let driveCamYawOffset = 0, driveCamPitch = .32, lastLook = 0;
-let drivingLastFrame = false;
-const driveCamPos = new Vector3(), driveCamLook = new Vector3();
-const targetPos = new Vector3(), pivot = new Vector3(), probe = new Vector3();
-function driveCamera(car, dt) {
-  const blend = drivingLastFrame ? -Math.expm1(-12 * dt) : 1;
-  driveCamYawOffset = recenterDriveYaw(driveCamYawOffset, car.speed, performance.now() - lastLook, dt);
-  const angle = car.yaw + driveCamYawOffset;
-  pivot.copy(car.position);
-  pivot.y += 1;
-  const distance = 5.4 * Math.cos(driveCamPitch);
-  targetPos.set(-Math.sin(angle) * distance, 5.4 * Math.sin(driveCamPitch), -Math.cos(angle) * distance).add(pivot);
-  driveCamLook.lerp(pivot, blend);
-  driveCamPos.lerp(targetPos, blend);
-  const steps = Math.ceil(pivot.distanceTo(driveCamPos) / .24);
-  for (let step = 1; step <= steps; step++) {
-    probe.lerpVectors(pivot, driveCamPos, step / steps);
-    if (world.walking.blocks(probe, .14, .3)) {
-      driveCamPos.lerpVectors(pivot, driveCamPos, (step - 1) / steps);
-      break;
-    }
-  }
-  camera.position.copy(driveCamPos);
-  camera.lookAt(driveCamLook);
-}
+const chase = createDriveCamera();
 function vehicleState() {
   const car = world.vehicle,
     beam = car.group.getObjectByProperty('isSpotLight', true);
   return {
     position: car.position.toArray(),
     yaw: car.yaw,
-    driveCamYawOffset, driveCamPitch, steerCurrent: car.steerCurrent,
+    driveCamYawOffset: chase.yawOffset, driveCamPitch: chase.pitch, steerCurrent: car.steerCurrent,
     cameraPosition: camera.position.toArray(),
     driving: car.driving,
     speed: car.speed,
@@ -484,10 +461,7 @@ addEventListener('mousemove', e => {
   if (state.view !== 'play' || (!locked && !dragging)) return;
   if (dragging && (e.movementX || e.movementY)) dragged = true;
   if (world.vehicle.driving) {
-    const angle = driveCamYawOffset - e.movementX * .006;
-    driveCamYawOffset = Math.atan2(Math.sin(angle), Math.cos(angle));
-    driveCamPitch = Math.max(.12, Math.min(.62, driveCamPitch + e.movementY * .004));
-    lastLook = performance.now();
+    chase.look(e.movementX, e.movementY);
   } else {
     yaw -= e.movementX * .002;
     pitch = Math.max(-1.3, Math.min(1.3, pitch - e.movementY * .002));
@@ -586,13 +560,11 @@ renderer.setAnimationLoop((time) => {
   });
   if (play && car.driving) {
     position.copy(car.position);
-    driveCamera(car, dt);
+    chase.update(camera, car, world.walking, dt);
   } else {
-    driveCamYawOffset = 0;
-    driveCamPitch = .32;
+    chase.reset();
     if (play) walk(dt);
   }
-  drivingLastFrame = play && car.driving;
   world.ambient.tick(dt, position, state.lang);
   const people = world.ambient.residents().slice();
   if (play && !state.ghost && !car.driving) people.push(position);
