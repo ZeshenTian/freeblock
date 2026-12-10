@@ -153,6 +153,7 @@ function createBatches(root, theme, textures) {
   const geometries = {
     box: new BoxGeometry(1, 1, 1), plane: new PlaneGeometry(1, 1), sphere: new SphereGeometry(0.5, 9, 7),
     cylinder: new CylinderGeometry(0.5, 0.5, 1, 10), cone: new ConeGeometry(0.5, 1, 12),
+    cabin: new CylinderGeometry(0.46, Math.SQRT1_2, 1, 4, 1, false, Math.PI / 4),
     hipRoof: new ConeGeometry(0.707107, 1, 4, 1, false, Math.PI / 4),
     frond: palmFrond(),
   };
@@ -173,6 +174,7 @@ function createBatches(root, theme, textures) {
     deck: standard({ color: 0xb79a79, map: textures.deck, roughnessMap: textures.concreteRoughness }),
     shrub: standard({ color: theme.foliage }),
     leaf: standard({ color: 0xffffff, side: DoubleSide, roughness: 0.91 }),
+    paint: standard({ color: 0xffffff, metalness: 0.48, roughness: 0.28 }),
     red: standard({ color: 0x963c43, roughness: 0.7 }),
     crossing: standard({ color: 0xe2dbd2, map: textures.crossing }),
     centerline: standard({ color: isCoastal ? 0xdfb96a : 0xc6a078 }),
@@ -225,7 +227,7 @@ function createBatches(root, theme, textures) {
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       mesh.computeBoundingSphere();
       mesh.receiveShadow = ['asphalt', 'pavement', 'facade', 'concrete', 'deck', 'water', 'ocean'].includes(material);
-      mesh.castShadow = ['facade', 'shrub', 'leaf', 'deck'].includes(material);
+      mesh.castShadow = ['facade', 'shrub', 'leaf', 'deck', 'paint'].includes(material);
       parent.add(mesh);
       group.mesh = mesh;
     }
@@ -874,12 +876,21 @@ function authoredProp(prop, batches, theme, random, output) {
     output.buildingColliders.push(box(x, y + 1.03, z, 1.12, 2.06, 1.12, { propId: prop.id }));
   } else if (type === 'police_car' || type === 'sports_car') {
     const police = type === 'police_car';
-    add('box', 'facade', x, y + 0.59, z, 1.87, 0.55, 3.9, rotation, police ? 0x8591a6 : 0xdd545d);
-    add('box', 'unlit_glass', x, y + 0.99, z, 1.52, 0.4, 2.12, rotation);
+    const paint = police ? 0x8591a6 : 0xb93943;
     const cos = Math.cos(rotation);
     const sin = Math.sin(rotation);
-    for (const px of [-0.83, 0.83]) for (const pz of [-1.19, 1.19]) {
-      add('cylinder', 'trim', x + px * cos + pz * sin, y + 0.32, z - px * sin + pz * cos, 0.69, 0.19, 0.69, rotation, undefined, 0, HALF_PI);
+    const at = (side, height, along) => [x + side * cos + along * sin, y + height, z - side * sin + along * cos];
+    add('box', 'trim', ...at(0, 0.39, 0), 1.82, 0.16, 3.84, rotation);
+    add('box', 'paint', ...at(0, 0.6, 0), 1.87, 0.36, 3.9, rotation, paint);
+    add('cabin', 'glass', ...at(0, 0.98, -0.13), 1.62, 0.44, 2.25, rotation);
+    add('box', 'paint', ...at(0, 1.21, -0.13), 1.06, 0.06, 1.48, rotation, paint);
+    for (const side of [-1, 1]) {
+      add('box', 'glow', ...at(side * 0.63, 0.65, 1.951), 0.48, 0.11, 0.03, rotation, 0xe1d9b5);
+      add('box', 'glow', ...at(side * 0.64, 0.65, -1.951), 0.46, 0.1, 0.03, rotation, 0xb02531);
+      for (const along of [-1.19, 1.19]) {
+        add('cylinder', 'trim', ...at(side * 0.88, 0.33, along), 0.66, 0.17, 0.66, rotation, 0x4b4b50, 0, HALF_PI);
+        add('cylinder', 'fixture', ...at(side * 0.97, 0.33, along), 0.37, 0.025, 0.37, rotation, undefined, 0, HALF_PI);
+      }
     }
     if (police) for (const edge of [-1, 1]) {
       add('box', 'glow', x + edge * cos * 0.29, y + 1.25, z - edge * sin * 0.29, 0.57, 0.13, 0.19, rotation, edge === 1 ? 0x9acafa : 0xff7477);

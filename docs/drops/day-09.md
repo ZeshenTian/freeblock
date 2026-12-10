@@ -59,7 +59,7 @@ NODE
 
 - **The blueprint is the source of truth.** `world.blueprint.v1` describes the seed, layout, and slots. Validation repairs imports and reads older share links. The generator returns an instanced scene, road graph, walkable surfaces, shelters, and interaction points.
 - **Two catalogs give you two ways to build.** Register a room GLB once in the room catalog and attach it to a slot. Save a hand-tuned town and its opening camera in the scene catalog to make the whole place selectable. [Room catalog](../../public/worlds/room-catalog.json) · [Scene presets](../../public/worlds/scene-presets.json) · [Authoring guide](../WORLD-GENERATOR.md)
-- **The browser renders and runs everything locally.** Studio renders with AgX, real-time soft shadows, and reflections from a procedural sky. The 3×3 overview measured 116 draw calls in New York, 116 in Shibuya, 123 on the coast, and 117 in Chinatown on Apple M4 Metal. The baked-room path was tested with a synthetic GLB fixture. The packaged site uses repository assets and needs no API key or backend.
+- **The browser renders and runs everything locally.** Studio renders with AgX, real-time soft shadows, and reflections from a procedural sky. The 3×3 overview measured 117 draw calls in New York, 117 in Shibuya, 124 on the coast, and 118 in Chinatown on Apple M4 Metal. The baked-room path was tested with a synthetic GLB fixture. The packaged site uses repository assets and needs no API key or backend.
 
 ## Quick start
 
