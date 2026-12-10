@@ -5,8 +5,7 @@ import {
   validateAndRepairBlueprint,
   decodeBlueprintFromHash,
 } from '../client/world/world-blueprint.js';
-import { TOWN_THEMES } from '../client/world/town-themes.js';
-import { loadWorldCatalog } from '../client/world/world-catalog.js';
+import { loadWorldCatalog, WORLD_PRESET_SLOTS_MIN } from '../client/world/world-catalog.js';
 import { compileTown } from './studio-world.js';
 import { createStudioLighting } from './studio-lighting.js';
 
@@ -15,15 +14,25 @@ const canvas = document.querySelector('#viewport');
 const hud = document.createElement('main');
 hud.id = 'studio';
 document.body.replaceChildren(canvas, hud);
-hud.innerHTML = `<header><a href="?mode=play">FreeBlock ↗</a><strong>World Studio</strong>
-<button data-id="view"></button><button data-id="lang"></button><button data-id="fold"></button></header>
-<section class="studio-tools"><select data-id="preset"></select><select data-id="scale"></select><select data-id="theme"></select>
-<select data-id="weather"></select><button data-id="seed"></button><select data-id="slot"></select><select data-id="catalog"></select>
-<button data-id="room"></button><button data-id="export"></button></section>
+const icon = name => `<span aria-hidden="true" class="icon-box"><re-icon icon="${name}"></re-icon></span>`;
+const action = (id, glyph, extra = '') =>
+  `<button data-id="${id}" ${extra}>${icon(glyph)}<span data-id="${id}-label"></span></button>`;
+hud.innerHTML = `<header class="studio-topbar"><a href="?mode=play">FreeBlock ↗</a><strong>World Studio</strong>
+<button data-id="view"></button>${action('lang', 'globe')}</header>
+${action('reopen', 'sidebar', 'id="studio-reopen-btn" aria-controls="studio-dock" hidden')}
+<aside id="studio-dock" class="studio-dock" hidden><div class="studio-heading"><strong>World Studio</strong>
+<span data-id="seed-number"></span>${action('fold', 'sidebar', 'aria-controls="studio-dock"')}</div>
+${action('seed', 'shuffle', 'class="primary-btn"')}
+<div class="studio-grid" data-id="preset"></div>
+<div><span data-id="scale-label"></span><div class="studio-grid studio-scale" data-id="scale"></div></div>
+<label class="studio-row"><span data-id="weather-label"></span><select data-id="weather"></select></label>
+${action('rooms', 'chevron-down', 'aria-controls="studio-rooms"')}
+<div id="studio-rooms" hidden><select data-id="slot"></select><select data-id="catalog"></select>${action('room','upload')}</div>
+${action('export','download')}</aside>
 <input hidden type="file" accept=".glb" data-id="file"><output aria-live="polite"></output>
 <span class="studio-cross" hidden>+</span><span class="studio-help" hidden></span><span class="studio-context" hidden></span>`;
 const el = (id) => hud.querySelector('[data-id="' + id + '"]');
-const state = { lang: params.get('lang') === 'zh' ? 'zh' : 'en', view: 'build', fold: false, ghost: false };
+const state = { lang: params.get('lang') === 'zh' ? 'zh' : 'en', view: 'build', fold: false, roomsOpen: false, ghost: false };
 const tr = (en, zh) => (state.lang === 'zh' ? zh : en);
 const weathers = {
   day_clear: ['Clear day', '晴天'],
@@ -79,21 +88,40 @@ function options(id, values, labels, value, label) {
   input.ariaLabel = label;
   input.title = label;
 }
+function choices(id, entries, selected) {
+  const group = el(id);
+  const signature = JSON.stringify(entries);
+  if (group.dataset.options !== signature) {
+    group.replaceChildren(...entries.map(([value, label]) => {
+      const button = document.createElement('button');
+      button.value = value;
+      button.textContent = label;
+      button.disabled = !value;
+      if (!value) button.setAttribute('aria-disabled', 'true');
+      return button;
+    }));
+    group.dataset.options = signature;
+  }
+  for (const button of group.children) button.ariaPressed = String(!!button.value && button.value === selected);
+}
 function sync() {
   const play = state.view === 'play',
     bp = blueprint;
   document.documentElement.lang = state.lang;
   hud.hidden = params.get('hud') === '0';
   orbit.enabled = !play;
-  hud.querySelector('.studio-tools').hidden = state.fold || play || !bp;
+  const dock = hud.querySelector('.studio-dock');
+  dock.hidden = state.fold || play || !bp;
+  dock.ariaHidden = String(dock.hidden);
+  el('reopen').hidden = !state.fold || play || !bp;
+  for (const id of ['fold', 'reopen']) el(id).ariaExpanded = String(!dock.hidden);
+  for (const node of hud.querySelectorAll('header :is(a,strong,[data-id="lang"])')) node.hidden = play;
   hud.querySelector('.studio-cross').hidden = !play;
   hud.querySelector('header a').href = '?mode=play&lang=' + state.lang;
   el('view').textContent = play ? tr('Build', '建造') : tr('Play ▸', '游玩 ▸');
   el('view').disabled = !world;
-  el('lang').textContent = tr('中文', 'EN');
-  el('fold').textContent = state.fold ? tr('Expand', '展开') : tr('Fold', '折叠');
-  el('fold').hidden = play;
-  el('fold').ariaExpanded = String(!state.fold);
+  el('lang-label').textContent = tr('中文', 'EN');
+  el('fold').ariaLabel = tr('Fold panel', '折叠面板');
   hud.querySelector('output').textContent = loading ? tr('Loading town…', '正在载入街区…') : message;
   const help = hud.querySelector('.studio-help'),
     badge = hud.querySelector('.studio-context');
@@ -111,30 +139,20 @@ function sync() {
   badge.textContent = context;
   badge.hidden = !play || !context;
   if (!bp) return;
-  el('seed').textContent = tr('Shuffle', '换种子') + ' · ' + bp.meta.seed;
-  el('room').textContent = tr('Upload .glb', '上传 .glb');
-  el('export').textContent = tr('Export', '导出');
-  options(
-    'preset',
-    ['', ...catalog.presets.map((p) => p.id)],
-    [tr('Scene presets', '精选场景预设'), ...catalog.presets.map((p) => p.label[state.lang])],
-    bp.presetId,
-    tr('Scene presets', '精选场景预设'),
-  );
-  options(
-    'scale',
-    WORLD_SCALES,
-    [tr('Single street', '单街'), tr('Crossroads', '十字路口'), '2 × 2', '3 × 3'],
-    bp.scale,
-    tr('Scale', '规模'),
-  );
-  options(
-    'theme',
-    Object.keys(TOWN_THEMES),
-    Object.values(TOWN_THEMES).map((t) => t.label[state.lang]),
-    bp.theme,
-    tr('Theme', '皮肤'),
-  );
+  const active = catalog.presets.find(p => p.id === bp.presetId) ??
+    catalog.presets.find(p => p.blueprint.theme === bp.theme && p.blueprint.baseLayout === bp.baseLayout);
+  el('seed-number').textContent = '#' + bp.meta.seed;
+  el('reopen-label').textContent = (active?.label[state.lang] ?? tr('World', '世界')) + ' · #' + bp.meta.seed;
+  el('seed-label').textContent = tr('Shuffle', '换种子') + ' · ' + bp.meta.seed;
+  el('room-label').textContent = tr('Upload .glb', '上传 .glb');
+  el('export-label').textContent = tr('Export', '导出');
+  const entries = catalog.presets.map(p => [p.id, p.label[state.lang]]);
+  while (entries.length < WORLD_PRESET_SLOTS_MIN) entries.push(['', String(entries.length + 1)]);
+  choices('preset', entries, active?.id);
+  el('scale-label').textContent = tr('Scale', '规模');
+  const sizes = [tr('1×', '单街'), tr('Cross', '十字'), '2×2', '3×3'];
+  choices('scale', WORLD_SCALES.map((value, i) => [value, sizes[i]]), bp.scale);
+  el('weather-label').textContent = tr('Weather', '天气');
   const climates = Object.keys(weathers);
   if (!climates.includes(bp.weatherPreset)) climates.push(bp.weatherPreset);
   options(
@@ -153,6 +171,9 @@ function sync() {
     slotId,
     tr('Room slot', '房间槽位'),
   );
+  el('rooms').ariaExpanded = String(state.roomsOpen);
+  document.querySelector('#studio-rooms').hidden = !state.roomsOpen;
+  el('rooms-label').textContent = tr('Rooms', '房间') + ' · ' + (el('slot').selectedOptions[0]?.text ?? '');
   const spec = bp.roomSlots.find((s) => s.id === slotId);
   const binding =
     spec?.profile === 'procedural'
@@ -333,6 +354,9 @@ function launch(action) {
 }
 function newPlan(changes) {
   return generate({
+    presetId: blueprint.presetId,
+    archetype: blueprint.archetype,
+    grid: { coastSide: blueprint.grid.coastSide },
     seed: blueprint.meta.seed,
     theme: blueprint.theme,
     scale: blueprint.scale,
@@ -342,11 +366,13 @@ function newPlan(changes) {
     ...changes,
   });
 }
-for (const id of ['theme', 'scale']) el(id).onchange = () => launch(() => newPlan({ [id]: el(id).value }));
+el('scale').onclick = e => {
+  if (e.target.value) launch(() => newPlan({ scale: e.target.value }));
+};
 el('seed').onclick = () =>
   launch(() => newPlan({ seed: crypto.getRandomValues(new Uint32Array(1))[0] % 100000 }));
-el('preset').onchange = () => {
-  if (el('preset').value) launch(() => applyScenePreset(el('preset').value));
+el('preset').onclick = e => {
+  if (e.target.value) launch(() => applyScenePreset(e.target.value));
 };
 el('weather').onchange = () => setWeather(el('weather').value);
 el('slot').onchange = () => {
@@ -361,7 +387,11 @@ el('lang').onclick = () => {
   refreshContext();
   sync();
 };
-el('fold').onclick = () => {
+el('rooms').onclick = () => {
+  state.roomsOpen = !state.roomsOpen;
+  sync();
+};
+el('reopen').onclick = el('fold').onclick = () => {
   state.fold = !state.fold;
   sync();
 };
