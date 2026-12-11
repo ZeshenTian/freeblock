@@ -33,8 +33,6 @@ npm ci
 npm run dev
 ```
 
-Open `http://localhost:4173/?mode=studio` in your browser.
-
 ---
 
 ## What is FreeBlock?
