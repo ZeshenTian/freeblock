@@ -416,7 +416,7 @@ export async function createStudioAmbient({ town, rooms, walking, grid, traffic,
     return tour?.react('horn',position) ?? 0;
   }
 
-  function tick(dt, player, language = 'en') {
+  function tick(dt, player, language = 'en', firstPersonEye = null) {
     if (disposed || !Number.isFinite(dt) || dt <= 0) return;
     const frame = Math.min(0.1, dt);
     elapsed += frame;
@@ -454,7 +454,7 @@ export async function createStudioAmbient({ town, rooms, walking, grid, traffic,
         return false;
       });
     }
-    tour?.tick(frame, language, stopAtRoad);
+    tour?.tick(frame, language, stopAtRoad, firstPersonEye);
   }
 
   return {

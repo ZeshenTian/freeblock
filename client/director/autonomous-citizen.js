@@ -164,7 +164,7 @@ export function createCitizenTour({ actor, rooms, grid, walking, town, spawn, oc
     } else nextRoom();
   }
   return {
-    tick(dt, lang, stopAtRoad) {
+    tick(dt, lang, stopAtRoad, firstPersonEye = null) {
       let speed = 0;
       const room = places[index];
       if (reaction > 0) {
@@ -197,6 +197,10 @@ export function createCitizenTour({ actor, rooms, grid, walking, town, spawn, oc
           }
         }
       }
+      // A wider exit radius keeps the mesh and its bubble from flickering at the boundary.
+      const clearance = actor.anchor.visible ? 0.65 : 0.85;
+      actor.anchor.visible = !firstPersonEye || firstPersonEye.y < position.y - 0.15 ||
+        firstPersonEye.y > position.y + 2.3 || distance(firstPersonEye, position) > clearance;
       actor.bubble?.draw(bubble?.[lang] ?? '');
       actor.mixer.play(speed ? 'walk' : stage === 'seated' ? 'sit_idle' : 'idle_neutral', 0.16);
       actor.mixer.speed = speed || null;

@@ -176,3 +176,76 @@ test('one citizen visits each attached room, sits, and interrupts a visit on ala
   assert.ok(interrupted);
   assert.equal(tour.getState().visits, 9);
 });
+
+test('shop text clears the player, citizen and car crossing its usual radar label', () => {
+  for (const width of [144, 192]) {
+    const drawn = [];
+    const ctx = new Proxy({
+      measureText: () => ({ width: 23 }),
+      fillText: (label, x, y) => drawn.push({ label, x, y }),
+      fill: () => drawn.push({ paint: ctx.fillStyle }),
+      stroke: () => drawn.push({ paint: ctx.strokeStyle }),
+    }, { get: (target, key) => target[key] ?? (() => {}) });
+    const radar = createRadarMinimap({ clientWidth: width, getContext: () => ctx });
+    radar.setWorld({
+      walkBounds: { minX: -20, maxX: 20, minZ: -20, maxZ: 20 },
+      roomSlots: [{ moduleId: 'mod_corner_cafe', position: { x: 0, z: 0 } }],
+    });
+    const mid = width / 2;
+    const scale = (mid - 19) * 2 / Math.hypot(40, 40);
+    const marker = { x: 0, z: -10 / scale };
+    for (const [kind, radius] of [['player', 9], ['npc', 3.2], ['car', 2.25]]) {
+      drawn.length = 0;
+      radar.pulse(marker);
+      radar.render(.16, {
+        position: kind === 'player' ? marker : { x: 18, z: 18 },
+        traffic: kind === 'car' ? [marker] : [],
+        npcs: kind === 'npc' ? [marker] : [],
+      });
+      const labelIndex = drawn.findIndex(call => call.label === 'Cafe');
+      assert.ok(labelIndex >= 0);
+      const label = drawn[labelIndex];
+      const dx = Math.max(0, Math.abs(label.x - mid) - 23 / 2);
+      const markerY = mid - 10;
+      const dy = Math.max(0, label.y - 9 - markerY, markerY - (label.y + 2));
+      assert.ok(Math.hypot(dx, dy) > radius, kind + ' overlaps Cafe at ' + width);
+      for (const paint of ['#f8f6e8', '#9dd9d2']) {
+        const overlay = drawn.findLastIndex(call => call.paint === paint);
+        assert.ok(overlay >= 0 && overlay < labelIndex, 'Player and event pulse render under shop text');
+      }
+    }
+    radar.dispose();
+  }
+});
+
+test('close first-person camera hides only the citizen rendering and restores it on exit', () => {
+  const anchor = new Group();
+  let updates = 0;
+  const actor = { id: 'resident', anchor, position: anchor.position, mixer: {
+    play() {}, update() { updates++; },
+  } };
+  const tour = createCitizenTour({
+    actor, rooms: new Map(), town: { roomSlots: [], roadGraph: { nodes: [] } },
+    walking: { floorAt: () => 0, blocks: () => false },
+  });
+  const tick = (x, y) => tour.tick(.016, 'en', () => false,
+    x === null ? null : { x: actor.position.x + x, y, z: actor.position.z });
+  tick(.11, 1.65);
+  assert.equal(anchor.visible, false);
+  assert.equal(updates, 1);
+  assert.equal(tour.react('horn', { x: 1, z: 0 }), 1);
+  tick(.70, 1.65);
+  assert.equal(anchor.visible, false);
+  assert.equal(tour.getState().state, 'react_to_horn_or_alarm');
+  assert.equal(tour.getState().position.x, actor.position.x);
+  tick(.95, 1.65);
+  assert.equal(anchor.visible, true);
+  tick(.70, 1.65);
+  assert.equal(anchor.visible, true);
+  tick(0, 1);
+  assert.equal(anchor.visible, false);
+  tick(null);
+  assert.equal(anchor.visible, true);
+  tick(.11, 5);
+  assert.equal(anchor.visible, true);
+});

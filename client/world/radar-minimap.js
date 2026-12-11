@@ -16,6 +16,50 @@ const labels = {
   mod_bank_lobby: ['Bank', '银行'],
   mod_afterglow_bar: ['Bar', '酒吧'],
 };
+// All extents are in canvas CSS pixels, independent of display density.
+function placeLabel(point, metrics, mid, radius, occupied) {
+  const half = (metrics?.width ?? point.label.length * 6) / 2 + 1;
+  const ascent = (metrics?.actualBoundingBoxAscent ?? 8) + 1;
+  const descent = (metrics?.actualBoundingBoxDescent ?? 2) + 1;
+  const side = half + 5;
+  const offsets = [
+    [0, -7], [0, 14], [side, 3], [-side, 3], [0, -16], [0, 22],
+    [side, -7], [-side, -7], [side, 15], [-side, 15],
+  ];
+  let best;
+  let leastOverlap = Infinity;
+  function tryPosition(dx, dy) {
+    const x = point.x + dx, y = point.y + dy;
+    const box = { left: x - half, right: x + half, top: y - ascent, bottom: y + descent };
+    const farX = Math.abs(x - mid) + half;
+    const farY = Math.max(Math.abs(box.top - mid), Math.abs(box.bottom - mid));
+    if (Math.hypot(farX, farY) >= radius) return false;
+    let overlap = 0;
+    for (const other of occupied) {
+      const w = Math.min(box.right, other.right) - Math.max(box.left, other.left);
+      const h = Math.min(box.bottom, other.bottom) - Math.max(box.top, other.top);
+      if (w > 0 && h > 0) overlap += w * h;
+    }
+    if (overlap < leastOverlap) {
+      best = { x, y, box };
+      leastOverlap = overlap;
+    }
+    return overlap === 0;
+  }
+
+  // On the compact radar, a gap can lie between the usual label anchors.
+  if (!offsets.some(([dx, dy]) => tryPosition(dx, dy))) {
+    for (let span = 3; span <= radius && leastOverlap > 0; span += 3) {
+      for (let step = -span; step <= span; step += 3) {
+        if (tryPosition(step, 4 - span) || tryPosition(step, 4 + span) ||
+            tryPosition(-span, 4 + step) || tryPosition(span, 4 + step)) break;
+      }
+    }
+  }
+  if (best) occupied.push(best.box);
+  return best ?? point;
+}
+
 export function createRadarMinimap(canvas) {
   const ctx = canvas?.getContext?.('2d');
   let world = {},
@@ -54,8 +98,13 @@ export function createRadarMinimap(canvas) {
       const nodes = new Map((roadGraph.nodes ?? []).map((node) => [node.id, project(node)]));
       const vehicles = traffic.cars ?? traffic;
       const visible = (p) => Math.hypot(p.x - mid, p.y - mid) <= radius;
-      function dot(p, r, color) {
+      const occupied = [{ left: mid - 5, right: mid + 5, top: 6, bottom: 18 }];
+      function reserveMarker(p, r) {
+        occupied.push({ left: p.x - r, right: p.x + r, top: p.y - r, bottom: p.y + r });
+      }
+      function dot(p, r, color, reserve = true) {
         if (!visible(p)) return false;
+        if (reserve) reserveMarker(p, r);
         ctx.beginPath();
         ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
         ctx.fillStyle = color;
@@ -102,38 +151,12 @@ export function createRadarMinimap(canvas) {
       }
       ctx.setLineDash([]);
 
-      const occupied = [];
-      ctx.font = '600 10px system-ui';
-      ctx.textAlign = 'center';
       const roomPoints = roomSlots.map((room, i) => {
         const slot = room.slot ?? room;
         const p = project(room.entry?.position ?? slot.position ?? slot);
         const canSee = dot(p, 4.2, /bank/.test(slot.id) ? '#f0bd72' : '#78bcb6');
-        if (canSee) dot(p, 1.5, '#14242a');
+        if (canSee) dot(p, 1.5, '#14242a', false);
         const label = labels[room.moduleId]?.[lang === 'zh' ? 1 : 0] ?? '#' + (i + 1);
-        const width = ctx.measureText?.(label).width ?? label.length * 6;
-        const options = [
-          [0, -6],
-          [0, 13],
-          [width / 2 + 6, 4],
-          [-width / 2 - 6, 4],
-          [0, 23],
-          [0, -16],
-        ];
-        const location = options
-          .map(([dx, dy]) => ({ x: p.x + dx, y: p.y + dy }))
-          .find(
-            (at) =>
-              !occupied.some(
-                (q) => Math.abs(q.x - at.x) < (q.w + width) / 2 + 2 && Math.abs(q.y - at.y) < 11,
-              ) && visible({ x: at.x + (Math.sign(at.x - mid) * width) / 2, y: at.y - 5 }),
-          ) ?? { x: p.x, y: p.y - 6 };
-        occupied.push({ ...location, w: width });
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = '#14242a';
-        ctx.strokeText?.(label, location.x, location.y);
-        ctx.fillStyle = '#f4f3eb';
-        ctx.fillText(label, location.x, location.y);
         return { id: slot.id, moduleId: room.moduleId, label, ...p, visible: canSee };
       });
       let trafficCount = 0;
@@ -161,6 +184,8 @@ export function createRadarMinimap(canvas) {
       ctx.globalAlpha = 1;
 
       const player = project(position);
+      reserveMarker(player, 9);
+      ctx.save();
       ctx.translate(player.x, player.y);
       ctx.rotate(-yaw);
       ctx.beginPath();
@@ -177,6 +202,18 @@ export function createRadarMinimap(canvas) {
       ctx.closePath();
       ctx.fillStyle = '#f8f6e8';
       ctx.fill();
+      ctx.restore();
+
+      ctx.font = '600 10px system-ui';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#14242a';
+      ctx.fillStyle = '#f4f3eb';
+      for (const room of roomPoints) {
+        const at = placeLabel(room, ctx.measureText?.(room.label), mid, radius, occupied);
+        ctx.strokeText?.(room.label, at.x, at.y);
+        ctx.fillText(room.label, at.x, at.y);
+      }
       ctx.restore();
 
       ctx.strokeStyle = '#8db8b6';

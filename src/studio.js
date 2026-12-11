@@ -1149,7 +1149,7 @@ renderer.setAnimationLoop(time => {
     if (play) walk(dt);
   }
   if (play) zones.step(dt,{player:position, vehicle:car.driving ? car.position : undefined});
-  world.ambient.tick(dt, position, state.lang);
+  world.ambient.tick(dt, position, state.lang, play && !car.driving ? camera.position : null);
   const people = world.ambient.residents().slice();
   if (play && !state.ghost && !car.driving) people.push(position);
   world.traffic.step(dt, car.dynamicEntity(), people);
