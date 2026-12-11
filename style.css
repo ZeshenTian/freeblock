@@ -1859,3 +1859,62 @@ body[data-mode="studio"] { background: #697887; }
   transition: opacity 180ms;
 }
 .studio-load.visible { opacity: 1; }
+
+.studio-command {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--surface);
+  padding: 4px 8px;
+  border-radius: 24px;
+  max-width: calc(100vw - 352px);
+  pointer-events: auto;
+}
+.studio-command input {
+  min-width: 48px;
+  width: 168px;
+  border: 0;
+  background: transparent;
+  padding: 4px 8px;
+  font: inherit;
+}
+#studio .studio-command button { font-size: 12px; }
+#studio:has(.studio-command:not([hidden])) output { bottom: 64px; max-width: min(480px, calc(100vw - 340px)); left: 16px; transform: none; }
+@media (max-height: 500px) and (min-width:480px) {
+  .studio-command { bottom: 4px; left: 4px; max-width: calc(100vw - 8px); }
+  .studio-command input { width: 120px; }
+  #studio .studio-command button { min-height: 24px; padding: 4px; }
+  .studio-dock:has(#studio-rooms:not([hidden])) { width: 268px; grid-template-columns: 1fr; }
+  #studio:has(.studio-dock:not([hidden]) #studio-rooms:not([hidden])) .studio-topbar { top: 4px; bottom: auto; max-width: calc(100vw - 280px); }
+  .studio-dock > #studio-rooms, .studio-dock > #studio-tools { position: absolute; right: calc(100% + 8px); top: 76px; width: 252px; background: var(--surface); border-radius: 12px; padding: 8px; }
+  .studio-dock { overflow: visible; }
+  #studio-rooms .studio-slot-map { display: flex; flex-wrap: wrap; }
+  #studio-rooms .studio-map-cell { display: none; }
+  #studio .studio-slot-map .studio-map-shop { min-width: 20px; height: 20px; }
+  #studio-rooms .studio-catalog { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  #studio .studio-catalog button { min-height: 16px; }
+}
+@media (min-height:501px) and (max-height:780px) {
+  #studio-rooms .studio-slot-map { padding: 4px; }
+  #studio #studio-rooms .studio-map-cell, #studio #studio-rooms .studio-map-shop { height: 16px; min-height: 16px; }
+  #studio #studio-rooms .studio-catalog button { min-height: 20px; padding: 0 4px; }
+}
+@media (max-height:500px) and (min-width:480px) {
+  #studio .studio-dock button { min-height: 20px; }
+  #studio .studio-dock > #studio-rooms, #studio .studio-dock > #studio-tools {
+    grid-area: auto;
+    position: fixed;
+    top: 80px;
+    right: 280px;
+    width: 264px;
+  }
+}
+@media (max-height:500px) and (min-width:480px) {
+  #studio .studio-dock { backdrop-filter: none; }
+  #studio .studio-dock > #studio-rooms, #studio .studio-dock > #studio-tools { padding: 4px; }
+  #studio #studio-rooms .studio-catalog button { min-height: 16px; padding: 0 4px; }
+  #studio #studio-rooms .studio-slot-heading { height: 16px; }
+}

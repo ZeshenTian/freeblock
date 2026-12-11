@@ -212,7 +212,7 @@ export async function compileTown(blueprint, warn, { requiredSlot, language, onB
         }
       },
     });
-    return { ...town, blueprint, rooms, walking, grid, traffic, vehicle, ambient, dispose };
+    return { ...town, blueprint, proxies: boxes, rooms, walking, grid, traffic, vehicle, ambient, dispose };
   } catch (error) {
     dispose();
     throw error;

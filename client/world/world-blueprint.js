@@ -624,7 +624,6 @@ function normalizeRoomSlots(raw, grid, baseLayout, warnings, legacy, theme) {
     const url = safeModelUrl(requestedUrl ?? (profile === 'mercer_shop' ? previous.url : undefined));
     if ((candidate.url || candidate.modelUrl || profile === 'baked_room') && !url) {
       warnings.push(`Room slot ${id} uses the default building because its GLB URL is invalid.`);
-      byId.set(id, { id, profile: OPEN_ROOM });
       continue;
     }
     const slot = { id, profile };
@@ -695,7 +694,7 @@ function normalizeSpawns(raw, limit, roomSlots, warnings) {
   return { trafficCount, autonomousNpcs, ...(player ? { player } : {}) };
 }
 
-function validate(raw = {}, gridVersion = 3) {
+function validate(raw = {}, gridVersion = 3, expandedShops = true) {
   const item = record(raw);
   const legacy = gridVersion === 1;
   const warnings = [];
@@ -749,7 +748,9 @@ function validate(raw = {}, gridVersion = 3) {
       : defaultGrid(seed, scale, theme, archetype, safeCoast);
   if (legacy && theme === 'sunlit_coastal') defaults.coastSide = 'south';
   const grid = normalizeGrid(item.grid, defaults, warnings);
-  const roomSlots = normalizeRoomSlots(item.roomSlots, grid, baseLayout, warnings, legacy, theme);
+  const olderRooms = !expandedShops && !legacy ? grid.tiles.filter(t => /^slot_shop_[4-9]$/.test(t.slotId))
+    .map(t => ({ id: t.slotId, profile: OPEN_ROOM })) : [];
+  const roomSlots = normalizeRoomSlots([...olderRooms, ...list(item.roomSlots)], grid, baseLayout, warnings, legacy, theme);
   const limit = baseLayout === 'mercer_flagship' ? 44 : grid.width * GRID_TILE_SIZE / 2 - 0.2;
   const blueprint = {
     schema: WORLD_BLUEPRINT_SCHEMA,
@@ -760,7 +761,12 @@ function validate(raw = {}, gridVersion = 3) {
     zones: normalizeZones(item.zones, limit, warnings),
     spawns: normalizeSpawns(item.spawns, limit, roomSlots, warnings),
   };
-  return { blueprint, warnings: [...new Set(warnings)] };
+  return { blueprint, warnings: [...new Set(warnings)].map(message => {
+    const zh = /scale|dimensions/i.test(message) ? '已修正地图规模，最大支持 3×3。'
+      : /GLB/i.test(message) ? '模型地址无效，已保留默认店铺。'
+      : /coordinates|bounds/i.test(message) ? '坐标超出范围或无效，已修正。' : '已修正无效的蓝图设置。';
+    return message + ' ' + zh;
+  }) };
 }
 
 export function validateAndRepairBlueprint(raw) {
@@ -789,7 +795,7 @@ export function encodeBlueprintToHash(raw) {
   const baseline = validate({ baseLayout, scale, theme, archetype, meta: { seed: meta.seed }, grid: { coastSide: grid.coastSide } }, version).blueprint;
   const differs = (left, right) => JSON.stringify(left) !== JSON.stringify(right);
   const tiles = grid.tiles.filter((tile, index) => differs(tile, baseline.grid.tiles[index]));
-  const delta = { v: version };
+  const delta = { v: version, shops: 9 };
   if (archetype !== 'auto') delta.a = archetype;
   if (presetId) delta.i = presetId;
   if (grid.coastSide) delta.c = grid.coastSide;
@@ -827,7 +833,7 @@ export function decodeBlueprintFromHash(hash) {
       weatherPreset: delta.w, timeOfDay: delta.t, weather: delta.k,
       grid: { tiles: delta.g, coastSide: delta.c },
       roomSlots: delta.r, props: delta.p, zones: delta.z, spawns: delta.s,
-    }, gridVersion).blueprint;
+    }, gridVersion, delta.shops === 9).blueprint;
   } catch {
     return null;
   }
