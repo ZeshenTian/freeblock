@@ -35,7 +35,7 @@ export async function connectStudioLive(controller, warn) {
   if (
     snapshot.source === 'default' ||
     location.hash.startsWith('#bp=') ||
-    ['seed','theme','scale','time','weather','preset'].some(key => new URLSearchParams(location.search).has(key))
+    ['bp','baseLayout','seed','theme','scale','time','weather','preset'].some(key => new URLSearchParams(location.search).has(key))
   ) {
     await publish(controller.exportBlueprint());
   } else accept(snapshot);

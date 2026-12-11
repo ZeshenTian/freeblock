@@ -175,3 +175,14 @@ test('live file saves import a new revision into the running server', async t =>
   }
   assert.fail('File watcher did not publish');
 });
+
+test('switching from a seeded coast preserves the four map sizes and their real shops', () => {
+  for (const [scale, count] of [['single_street', 3], ['crossroads', 4], ['district_2x2', 6], ['town_3x3', 9]]) {
+    const controller = createWorldController({ scale, seed: 42 });
+    for (const theme of ['sunlit_coastal', 'neon_chinatown', 'tokyo_shibuya_rain', 'ny_neon_dusk']) {
+      const { blueprint } = controller.applyPatch([{ op: 'set_theme', value: theme }]);
+      assert.equal(blueprint.roomSlots.length, count);
+      assert.ok(blueprint.roomSlots.every(slot => slot.url));
+    }
+  }
+});

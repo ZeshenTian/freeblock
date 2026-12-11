@@ -1260,6 +1260,7 @@ const initialWeatherPreset = requestedWeatherParam && !initialWeatherKind ? requ
 await generate(
   shared ??
     preset?.blueprint ?? {
+      baseLayout: params.get('baseLayout') || 'generated',
       seed: Number(params.get('seed') || 42),
       theme: params.get('theme') || 'ny_neon_dusk',
       scale: params.get('scale') || 'crossroads',

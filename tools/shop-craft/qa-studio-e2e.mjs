@@ -11,51 +11,17 @@
  *  6. Captures real Metal GPU screenshots of Studio dock + all 6 walk-in shops into artifacts/qa-studio/
  */
 
-import http from 'node:http';
+import { createStaticServer } from '../../scripts/dev.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 
 const ROOT = process.cwd();
-const PORT = 5192;
+const PORT = Number(process.env.STUDIO_QA_PORT || 5192);
 const OUT_DIR = path.join(ROOT, 'artifacts', 'qa-studio');
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
-const MIME = {
-  '.html': 'text/html; charset=utf-8',
-  '.js': 'application/javascript; charset=utf-8',
-  '.mjs': 'application/javascript; charset=utf-8',
-  '.css': 'text/css; charset=utf-8',
-  '.glb': 'model/gltf-binary',
-  '.json': 'application/json',
-  '.png': 'image/png',
-  '.jpg': 'image/jpeg',
-  '.svg': 'image/svg+xml',
-  '.wasm': 'application/wasm',
-};
-
-function resolveRequest(urlPath) {
-  // Mirror scripts/dev.mjs routing: serve /worlds/... from public/worlds/... and root files from ROOT
-  const clean = decodeURIComponent((urlPath || '/').split('?')[0]);
-  if (clean === '/' || clean === '/index.html') return path.join(ROOT, 'index.html');
-  const direct = path.resolve(ROOT, '.' + clean);
-  if (direct.startsWith(ROOT) && fs.existsSync(direct) && !fs.statSync(direct).isDirectory()) return direct;
-  const pub = path.resolve(ROOT, 'public', clean.replace(/^\/+/, ''));
-  if (pub.startsWith(path.join(ROOT, 'public')) && fs.existsSync(pub) && !fs.statSync(pub).isDirectory()) return pub;
-  return null;
-}
-
-const server = http.createServer((req, res) => {
-  const file = resolveRequest(req.url);
-  if (!file) {
-    res.writeHead(404);
-    res.end('Not found: ' + req.url);
-    return;
-  }
-  const ext = path.extname(file).toLowerCase();
-  res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' });
-  fs.createReadStream(file).pipe(res);
-});
+const server = createStaticServer(ROOT);
 
 class CDPClient {
   constructor(wsUrl) {
@@ -131,15 +97,15 @@ await new Promise((resolve, reject) => {
   server.listen(PORT, '127.0.0.1', resolve);
 });
 
-const chromeBin = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const chromeBin = process.env.CHROME_BIN || 'google-chrome';
 const cdpPort = PORT + 4000;
-const profileDir = `/tmp/fb-studio-e2e-${cdpPort}`;
-fs.rmSync(profileDir, { recursive: true, force: true });
+const profileDir = fs.mkdtempSync(path.join(OUT_DIR, 'chrome-profile-'));
 
 const chrome = spawn(chromeBin, [
   '--headless=new',
   '--use-gl=angle',
-  '--use-angle=metal',
+  ...(process.platform === 'darwin' ? ['--use-angle=metal'] : []),
+  '--disable-software-rasterizer',
   '--enable-webgl',
   '--ignore-gpu-blocklist',
   '--no-first-run',
@@ -173,7 +139,7 @@ try {
     width: 1280, height: 720, deviceScaleFactor: 1, mobile: false,
   });
 
-  await cdp.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/?mode=studio` });
+  await cdp.send('Page.navigate', { url: `http://127.0.0.1:${PORT}/?mode=studio&scale=single_street&seed=42` });
 
   // Wait for Studio + rooms to finish loading
   const boot = await cdp.evalJson(`(async () => {
@@ -258,8 +224,8 @@ try {
   if (uiCheck.enHasMercer || uiCheck.zhHasMercer) {
     throw new Error('User-visible Mercer / 默瑟 text found in DOM!');
   }
-  if (JSON.stringify(uiCheck.catalogButtons) !== JSON.stringify(uiCheck.zhCatalog)) {
-    throw new Error(`EN/ZH room names diverged: EN=${JSON.stringify(uiCheck.catalogButtons)} ZH=${JSON.stringify(uiCheck.zhCatalog)}`);
+  if (uiCheck.catalogButtons.length !== 10 || uiCheck.zhCatalog.length !== 10 || JSON.stringify(uiCheck.catalogButtons) !== JSON.stringify(uiCheck.zhCatalog)) {
+    throw new Error(`Incomplete localized room catalog: EN=${JSON.stringify(uiCheck.catalogButtons)} ZH=${JSON.stringify(uiCheck.zhCatalog)}`);
   }
   if (!uiCheck.foldedHidden || !uiCheck.reopenedVisible) {
     throw new Error('Dock fold/reopen state sync failed');
@@ -383,7 +349,7 @@ try {
 } finally {
   chrome.kill('SIGKILL');
   server.close();
-  try { fs.rmSync(profileDir, { recursive: true, force: true }); } catch {}
+  try { fs.rmSync(profileDir, { recursive: true, force: true, maxRetries: 4 }); } catch {}
 }
 
 fs.writeFileSync(path.join(OUT_DIR, 'studio-e2e-report.json'), JSON.stringify(report, null, 2));

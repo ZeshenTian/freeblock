@@ -91,9 +91,14 @@ const MIME = {
 };
 
 const server = http.createServer((req, res) => {
-  const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
-  const abs = path.resolve(ROOT, '.' + urlPath);
-  if (!abs.startsWith(ROOT) || !fs.existsSync(abs) || fs.statSync(abs).isDirectory()) {
+  let abs;
+  try {
+    const urlPath = decodeURIComponent(new URL(req.url, 'http://localhost').pathname);
+    abs = fs.realpathSync(path.resolve(ROOT, '.' + urlPath));
+  } catch { /* Treat missing and malformed URLs alike. */ }
+  const preview = path.join(ROOT, 'tools/shop-craft/shop-preview.html');
+  const three = path.join(ROOT, 'node_modules/three') + path.sep;
+  if (!abs || !(abs === preview || abs === GLB_ABS || abs.startsWith(three)) || !fs.statSync(abs).isFile()) {
     res.writeHead(404);
     res.end('Not found');
     return;
@@ -156,16 +161,16 @@ async function waitForJson(url, timeoutMs = 15000) {
   throw new Error(`Timeout waiting for ${url}`);
 }
 
-const chromeBin = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const chromeBin = process.env.CHROME_BIN || 'google-chrome';
 const cdpPort = PORT + 4000;
-const profileDir = `/tmp/fb-shop-cdp-${slug}-${cdpPort}`;
-fs.rmSync(profileDir, { recursive: true, force: true });
+const profileDir = fs.mkdtempSync(path.join(OUT_DIR, 'chrome-profile-'));
 
 await startServer();
 const chrome = spawn(chromeBin, [
   '--headless=new',
   '--use-gl=angle',
-  '--use-angle=metal',
+  ...(process.platform === 'darwin' ? ['--use-angle=metal'] : []),
+  '--disable-software-rasterizer',
   '--enable-webgl',
   '--ignore-gpu-blocklist',
   '--no-first-run',
@@ -243,7 +248,7 @@ try {
   // Stitch side-by-side Ref vs 3D Render comparison sheet
   const refDir = path.join(ROOT, 'refs', slug);
   const compPath = path.join(OUT_DIR, `${slug}-compare-sheet.jpg`);
-  execFileSync('python3', ['-c', `
+  execFileSync(process.env.SHOP_PYTHON || 'python3', ['-c', `
 import os, sys
 from PIL import Image, ImageDraw, ImageFont
 ref_dir, out_dir, comp_path, slug = sys.argv[1:5]
@@ -261,7 +266,7 @@ ch = 64 + len(ids) * (H + LH + PAD) + PAD
 canvas = Image.new('RGB', (cw, ch), (16, 18, 24))
 draw = ImageDraw.Draw(canvas)
 try:
-  font = ImageFont.truetype('/System/Library/Fonts/Supplemental/Arial Bold.ttf', 22)
+  font = ImageFont.truetype(os.environ.get('SHOP_FONT', 'DejaVuSans-Bold.ttf'), 22)
 except Exception:
   font = ImageFont.load_default()
 draw.text((PAD, 18), f'{slug} — Reference (Left) vs Real Metal GPU 3D Render (Right)', fill=(242, 245, 250), font=font)
@@ -294,5 +299,5 @@ canvas.save(compPath := comp_path, 'JPEG', quality=90, optimize=True)
 } finally {
   chrome.kill('SIGKILL');
   server.close();
-  fs.rmSync(profileDir, { recursive: true, force: true });
+  fs.rmSync(profileDir, { recursive: true, force: true, maxRetries: 4 });
 }

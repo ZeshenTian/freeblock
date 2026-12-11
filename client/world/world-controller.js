@@ -64,7 +64,12 @@ function upsert(target, entry) {
 
 function authoredTiles(blueprint) {
   const { baseLayout, theme, meta, scale, archetype, grid } = blueprint;
-  const defaults = validateAndRepairBlueprint({ baseLayout, theme, meta, scale, archetype, grid: { coastSide: grid.coastSide } }).blueprint.grid.tiles;
+  const recipe = { baseLayout, theme, meta, scale, archetype };
+  const seeded = validateAndRepairBlueprint(recipe).blueprint.grid;
+  // Replaying an implicit shore as an explicit override changes the seeded
+  // draw sequence. Only override it when the author actually changed sides.
+  const defaults = !grid.coastSide || seeded.coastSide === grid.coastSide ? seeded.tiles
+    : validateAndRepairBlueprint({ ...recipe, grid: { coastSide: grid.coastSide } }).blueprint.grid.tiles;
   return blueprint.grid.tiles.filter((tile, index) => !same(tile, defaults[index]));
 }
 

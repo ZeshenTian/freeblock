@@ -591,19 +591,16 @@ def _gen_barber_shop_sign(albedo_path: str, emissive_path: str):
     os.makedirs(os.path.dirname(albedo_path), exist_ok=True)
 
     serif_paths = [
-        "/System/Library/Fonts/Supplemental/Georgia Bold.ttf",
-        "/System/Library/Fonts/Supplemental/Times New Roman Bold.ttf",
-        "/System/Library/Fonts/Supplemental/Baskerville.ttc",
-        "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+        os.environ.get("SHOP_FONT", ""),
+        "DejaVuSans-Bold.ttf",
     ]
     font = None
     for p in serif_paths:
-        if os.path.exists(p):
-            try:
-                font = ImageFont.truetype(p, 114)
-                break
-            except Exception:
-                pass
+        try:
+            font = ImageFont.truetype(p, 114)
+            break
+        except (OSError, ValueError):
+            pass
     if font is None:
         font = ImageFont.load_default()
 
@@ -711,7 +708,7 @@ def _gen_barber_pole_helical(out_path: str, size: int = 512):
 
 if "--gen-textures" in sys.argv:
     idx = sys.argv.index("--gen-textures")
-    out_dir = sys.argv[idx + 1] if idx + 1 < len(sys.argv) else os.path.join(REPO_ROOT, "build_tmp", "barber_shop", "textures")
+    out_dir = sys.argv[idx + 1] if idx + 1 < len(sys.argv) else os.path.join(REPO_ROOT, "artifacts", "shop-craft", "barber_shop", "textures")
     generate_all_textures(out_dir)
     sys.exit(0)
 
@@ -1561,34 +1558,12 @@ def build_arched_mirror_bay(name: str, wall_x: float, cz: float, bay_w: float, y
 # MAIN SCENE ASSEMBLY
 # =============================================================================
 
-def _find_tex_python() -> str:
-    """Find a Python 3.10+ interpreter with numpy and Pillow installed."""
-    candidates = [
-        "/opt/homebrew/bin/python3.12",
-        "/opt/homebrew/bin/python3.11",
-        "/opt/homebrew/bin/python3",
-        "python3",
-    ]
-    for cand in candidates:
-        try:
-            r = subprocess.run(
-                [cand, "-c", "import sys, numpy, PIL; assert sys.version_info >= (3, 10)"],
-                capture_output=True,
-                timeout=5,
-            )
-            if r.returncode == 0:
-                return cand
-        except Exception:
-            pass
-    return "python3"
-
-
 def build_barber_shop():
-    tex_dir = os.path.join(REPO_ROOT, "build_tmp", "barber_shop", "textures")
+    tex_dir = os.path.join(REPO_ROOT, "artifacts", "shop-craft", "barber_shop", "textures")
     glb_path = os.path.join(REPO_ROOT, "public", "worlds", "assets", "shops", "mod_barber_shop.glb")
 
     # Step 1: Generate PBR textures using Python 3.10+ (with numpy + Pillow)
-    tex_py = _find_tex_python()
+    tex_py = os.environ.get("SHOP_PYTHON", "python3")
     subprocess.run([tex_py, os.path.abspath(__file__), "--gen-textures", tex_dir], check=True)
 
     # Step 2: Reset Blender scene

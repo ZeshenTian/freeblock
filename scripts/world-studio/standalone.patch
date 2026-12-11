@@ -1,0 +1,216 @@
+--- a/src/studio-world.js
++++ b/src/studio-world.js
+@@ -11,7 +11,6 @@
+ import { createPlayerVehicle } from '../client/world/player-vehicle.js';
+ import { createStudioAmbient, preloadAmbient } from './studio-ambient.js';
+ import catalog from '../public/worlds/room-catalog.json' with { type: 'json' };
+-import { disposeModelAssets } from '../client/world/dispose-assets.js';
+
+ const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).register(cityStreetSigns);
+
+@@ -72,7 +71,7 @@
+   const town = generateTown(blueprint, { language });
+   const { root } = town;
+   const bounds = town.groundBounds ?? town.walkBounds;
+-  let native, vehicleSource, walking, grid, traffic, vehicle, ambient, preloaded;
++  let walking, grid, traffic, vehicle, ambient, preloaded;
+   const collision = new Group();
+   const material = new MeshBasicMaterial();
+   const boxes = [];
+@@ -116,11 +115,6 @@
+     traffic?.dispose();
+     vehicle?.dispose();
+     rooms.dispose();
+-    if (vehicleSource && vehicleSource !== native) disposeModelAssets(vehicleSource);
+-    if (native) {
+-      native.removeFromParent();
+-      disposeModelAssets(native);
+-    }
+     boxes.forEach((mesh) => mesh.geometry.dispose());
+     material.dispose();
+     town.dispose();
+@@ -129,32 +123,7 @@
+   try {
+     onBaseReady?.(town);
+     preloaded = preloadAmbient();
+-    // Wait for every sibling before reclaiming a partially compiled town.
+-    const loads = [
+-      loader
+-        .loadAsync('./worlds/assets/mercer/mod_base_street.glb')
+-        .then(({ scene }) => {
+-          vehicleSource = scene;
+-          if (blueprint.baseLayout !== 'mercer_flagship') return;
+-          native = scene;
+-          native.traverse((node) => {
+-            if (/^proxy_/.test(node.name) || node.name === 'veh_templates') node.visible = false;
+-            if (node.isMesh) {
+-              node.receiveShadow = true;
+-              node.castShadow = /building|overpass|foliage/.test(node.parent?.name + node.name);
+-            }
+-          });
+-          root.add(native);
+-        })
+-        .catch((error) => {
+-          if (blueprint.baseLayout === 'mercer_flagship') throw error;
+-          warn(error.message);
+-        }),
+-      loadTownRooms(town.roomSlots, rooms, { requiredSlot, warn, onRoomProgress, language }),
+-    ];
+-    const results = await Promise.allSettled(loads);
+-    const failure = results.find((result) => result.status === 'rejected');
+-    if (failure) throw failure.reason;
++    await loadTownRooms(town.roomSlots, rooms, { requiredSlot, warn, onRoomProgress, language });
+     for (const b of town.buildingColliders) {
+       if (b.slotId && rooms.get(b.slotId)) continue;
+       box(
+@@ -169,7 +138,6 @@
+     root.updateMatrixWorld(true);
+     collision.updateMatrixWorld(true);
+     const modules = [{ id: 'generated', root: collision }];
+-    if (native) modules.push({ id: 'mod_base_street', root: native });
+     for (const room of rooms.values()) {
+       modules.push({ id: 'room', root: room.root });
+     }
+@@ -184,8 +152,6 @@
+       { gridCellSize: 0.6 },
+     );
+     traffic = createRoadTrafficGraph(town.roadGraph, {
+-      street: vehicleSource,
+-      batch: !native,
+       count: blueprint.spawns.trafficCount,
+     });
+     root.add(traffic.root);
+@@ -197,14 +163,14 @@
+     const onRoad = (x, z) => road.some(r => x >= r.minX && x <= r.maxX && z >= r.minZ && z <= r.maxZ);
+     vehicle = createPlayerVehicle({
+       scene: root,
+-      model: mercerVehicle(vehicleSource),
++      model: mercerVehicle(),
+       start,
+       floorAt,
+       blocked: (point, radius) =>
+         !inside(point.x, point.z) ||
+         walking.blocks(point, radius) ||
+         traffic.isBlocked(point.x, point.z, Math.min(radius, 0.38)),
+-      isDrivable: ({ x, z }, radius) => native ? Math.abs(x) + radius < 4.5 :
++      isDrivable: ({ x, z }, radius) =>
+         onRoad(x - radius, z) && onRoad(x + radius, z) && onRoad(x, z - radius) && onRoad(x, z + radius),
+       permitMove: (point, heading) => traffic.permitPlayer(point, heading),
+       getResidents: () => ambient.residents(),
+--- a/client/world/town-generator.js
++++ b/client/world/town-generator.js
+@@ -4,6 +4,7 @@
+   PlaneGeometry, SphereGeometry, Vector2,
+ } from 'three';
+ import { createStaticInstances } from './static-mesh-batch.js';
++import { buildClassicStreet } from './classic-street.js';
+ import mercer from './mercer/assets/street-slots.json' with { type: 'json' };
+ import { createTownTextures, createWindowMaterial } from './town-textures.js';
+ import { TOWN_THEMES } from './town-themes.js';
+@@ -1673,6 +1674,7 @@
+     };
+   });
+   output.dryShelters = [...mercer.dryShelters];
++  buildClassicStreet(output, batches.add, theme, output.dryShelters, box);
+   output.walkBounds = { minX: -19, maxX: 19, minZ: -40, maxZ: 12, minY: ROAD_Y, maxY: 32 };
+   output.spawn = { x: -7.39, y: 0, z: 4.4, yaw: 0 };
+   output.roomSlots.forEach((slot, index) => {
+--- a/client/world/mercer/walking.js
++++ b/client/world/mercer/walking.js
+@@ -10,10 +10,8 @@
+ // Curb step-up clearance lets players and NPCs smoothly cross the 16cm sidewalk curb
+ // while keeping full body collision against walls, props, pillars, and interiors.
+ export const CURB_STEP_CLEARANCE = 0.21;
+-const WALK_SURFACE_PATTERN = /^(road_asphalt|sidewalk_concrete)$/;
+
+ const collidable = {
+-  mod_base_street: /^(road_asphalt|sidewalk_concrete|elevated_steel_overpass|static_buildings_(east|west)|static_street_props|prop_(?:ped|traffic|mailbox|trash_bin|nyc_subway_entrance|bus_shelter_west)|proxy_|tree_west_\d+(?:_north)?_trunk)/,
+   mod_convenience_store: /^(shell_walls_floor|storefront_curtain_wall|beverage_chiller_3door|fresh_food_chiller|wall_snack_shelves|center_gondola|checkout_island|coffee_bar_counter)/,
+   mod_bank_lobby: /^(bank_(floor_and_shell|marble_floor)|front_facade_wall|glass_storefront|left_wall_front_upper|glass_teller_barrier|teller_counters|colonnade_props|queue_stanchions|emissive_kiosk|emissive_security_red)/,
+   mod_afterglow_bar: /^(bar_shell_interior|exterior_facade|exterior_bistro_sets|interior_(bar_counter|booths|jukebox|backbar))/,
+@@ -49,9 +47,7 @@
+     }
+     const triangles = index ? Uint32Array.from(index.array) : Uint32Array.from({ length: positions.count }, (_, i) => i);
+     groundWorld.createCollider(RAPIER.ColliderDesc.trimesh(vertices, triangles, RAPIER.TriMeshFlags.FIX_INTERNAL_EDGES));
+-    const isStreetGround =
+-      (module.id === 'mod_base_street' && hasAncestor(mesh, module.root, WALK_SURFACE_PATTERN)) ||
+-      Boolean(mesh.userData?.ciwStreetGround);
++    const isStreetGround = Boolean(mesh.userData?.ciwStreetGround);
+     if (!isStreetGround) {
+       obstacleWorld.createCollider(RAPIER.ColliderDesc.trimesh(vertices, triangles, RAPIER.TriMeshFlags.FIX_INTERNAL_EDGES));
+     }
+--- a/client/world/mercer/open-doors.js
++++ b/client/world/mercer/open-doors.js
+@@ -89,12 +89,6 @@
+
+ export function openModuleDoors(id, root) {
+   if (!root) return false;
+-  if (id === 'mod_base_street') {
+-    // Hide static vehicle templates while keeping child templates visible for dynamic vehicles.
+-    const templates = root.getObjectByName('veh_templates');
+-    if (templates) templates.visible = false;
+-    return false;
+-  }
+   if (isAlreadyOpened(root)) return false;
+   if (id === 'mod_bank_lobby') {
+     return openBankDoors(root);
+--- a/src/studio.js
++++ b/src/studio.js
+@@ -36,7 +36,7 @@
+ const action = (id, glyph, extra = '') =>
+   `<button type="button" data-id="${id}" ${extra}>${icon(glyph)}<span data-id="${id}-label"></span></button>`;
+
+-hud.innerHTML = `<header class="studio-topbar"><a href="?mode=play">FreeBlock ↗</a><strong>World Studio</strong>
++hud.innerHTML = `<header class="studio-topbar"><strong>World Studio</strong>
+ <button type="button" data-id="view"></button>${action('lang', 'globe')}</header>
+ ${action('reopen', 'sidebar', 'id="studio-reopen-btn" aria-controls="studio-dock" hidden')}
+ <aside id="studio-dock" class="studio-dock" hidden>
+@@ -332,7 +332,6 @@
+   for (const node of hud.querySelectorAll('header :is(a,strong,[data-id="lang"])')) node.hidden = play;
+   hud.querySelector('.studio-cross').hidden = true;
+   hud.querySelector('.studio-topbar').hidden = play;
+-  hud.querySelector('header a').href = `?mode=play&lang=${state.lang}`;
+   const toggle = el('view');
+   const nav = hud.querySelector('.studio-navigation');
+   if (play) {
+@@ -1168,7 +1167,7 @@
+   renderer.render(scene, camera);
+ });
+
+-window.__freeblockDebug = {
++window.worldStudio = window.__freeblockDebug = {
+   getStudioState: getState,
+   getMinimapStats: () => radar.getStats(), getSoundscapeState: () => sound.getState(),
+   getCitizenState: () => world?.ambient.citizenState() ?? [],
+--- a/client/world/world-controller.js
++++ b/client/world/world-controller.js
+@@ -196,7 +196,7 @@
+       const hash = `bp=${encodeBlueprintToHash(blueprint)}`;
+       if (!raw) return `#${hash}`;
+       const url = new URL(raw);
+-      url.searchParams.set('mode', 'studio');
++      url.searchParams.delete('mode');
+       for (const key of ['bp', 'seed', 'scale', 'theme', 'baseLayout']) url.searchParams.delete(key);
+       url.hash = hash;
+       return url.href;
+--- a/client/npc/locomotion-mixer.js
++++ b/client/npc/locomotion-mixer.js
+@@ -6,7 +6,7 @@
+ import {CORE_MOTION_IDS} from './core-motions.js';
+
+ const libraryCache=new Map();
+-export function loadStreetMocap(url='/foundry-assets/animations/street-mocap.glb') {
++export function loadStreetMocap(url='./worlds/assets/mercer/npc/street-mocap.glb') {
+   if(!libraryCache.has(url)){
+     const pending=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(url).then(gltf=>{
+       const nodes=new Map();gltf.scene.updateMatrixWorld(true);gltf.scene.traverse(o=>nodes.set(o.name,o));
+--- a/client/world/mercer/assets/street-slots.json
++++ b/client/world/mercer/assets/street-slots.json
+@@ -1,6 +1,6 @@
+ {
+   "version": "street-slots.v1",
+-  "moduleId": "mod_base_street",
++  "moduleId": "studio_classic_street",
+   "defaultPreset": "dusk_wet",
+   "coordinateSystem": {
+     "standard": "glTF 2.0",
