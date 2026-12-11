@@ -1,7 +1,6 @@
 import { createRadarMinimap } from '../client/world/radar-minimap.js';
 import { createSpatialSoundscape } from '../client/audio/spatial-soundscape.js';
 import { createWorldController } from '../client/world/world-controller.js';
-import { parseVibePrompt, setCustomParser } from '../client/world/vibe-command-parser.js';
 import { createCanvasBuilder } from '../client/world/canvas-builder.js';
 import { createWorldZones } from '../client/world/world-zones.js';
 import { connectStudioLive } from './studio-live.js';
@@ -20,7 +19,7 @@ import {
   splitWeatherPreset,
   validateAndRepairBlueprint,
 } from '../client/world/world-blueprint.js';
-import { TOWN_THEMES, TOWN_THEME_IDS } from '../client/world/town-themes.js';
+import { DEFAULT_TOWN_THEME, TOWN_THEMES, TOWN_THEME_IDS } from '../client/world/town-themes.js';
 import { loadWorldCatalog } from '../client/world/world-catalog.js';
 import { compileTown } from './studio-world.js';
 import { createStudioLighting } from './studio-lighting.js';
@@ -54,14 +53,15 @@ ${action('seed', 'shuffle', 'class="primary-btn"')}
 ${action('room', 'upload')}
 </div>
 <button type="button" data-id="edit" class="studio-drawer-btn" aria-controls="studio-tools"></button>
-<div id="studio-tools" class="studio-grid studio-cities" hidden data-id="tools"></div>
+<div id="studio-tools" hidden>
+<div class="studio-grid studio-cities" data-id="tools" role="group"></div>
+<div class="studio-grid studio-cities studio-history">
+<button type="button" data-id="undo"></button><button type="button" data-id="redo"></button>
+</div>
+</div>
 ${action('export', 'download', 'class="studio-export-btn"')}
 </aside>
 <div class="studio-navigation" hidden><canvas class="studio-radar" aria-label="Town radar"></canvas><button type="button" data-id="sound"></button></div>
-<form class="studio-command" autocomplete="off" hidden><input data-id="prompt" maxlength="1000" />
-<button data-id="send" type="submit">↑</button>
-${[0,1,2].map(i=>'<button type="button" data-id="quick'+i+'"></button>').join('')}
-<button type="button" data-id="undo">↶</button><button type="button" data-id="redo">↷</button></form>
 <input hidden type="file" accept=".glb" data-id="file"><output aria-live="polite"></output>
 <span class="studio-load" role="status"></span><span class="studio-cross" hidden>+</span><span class="studio-help" hidden></span><span class="studio-context" hidden></span>`;
 
@@ -72,7 +72,7 @@ const sound = createSpatialSoundscape();
 let audioWanted = false;
 const state = {
   lang: params.get('lang') === 'zh' ? 'zh' : 'en',
-  view: 'build',
+  view: params.get('view') === 'build' ? 'build' : 'play',
   fold: false,
   roomsOpen: false, editOpen: false, tool: 'view',
   ghost: false,
@@ -289,9 +289,6 @@ const tools = [
   ['bench','Bench','长椅'], ['vending_machine','Vending','售货机'], ['sports_car','Car','车辆'],
   ['zone','Alarm zone','警戒区'], ['npc_spawn','Citizen','市民'], ['delete','Delete','删道具'],
 ];
-const shortcuts = [
-  ['2×2 Shibuya rain night','2×2 涩谷雨夜'], ['Bank alarm zone','银行警戒区'], ['Blizzard','改成暴雪'],
-];
 const builder = createCanvasBuilder({canvas, camera, scene, getWorld: () => world,
   getTool: () => state.tool, isBuild: () => !loading && state.view === 'build' && state.editOpen && !state.fold,
   apply: ops => launch(() => applyWorldPatch(ops)),
@@ -305,22 +302,19 @@ function sync() {
   const editing = !play && state.editOpen && !state.fold && state.tool !== 'view';
   orbit.enabled = !play && !editing;
   if (!editing || loading) builder.clear();
-  const form = hud.querySelector('.studio-command');
-  form.hidden = play || !bp;
-  hud.querySelector('.studio-navigation').hidden = !play;
+  hud.querySelector('.studio-navigation').hidden = !play || !bp;
   el('sound').ariaPressed = String(audioWanted);
   el('sound').textContent = audioWanted ? tr('Sound on','声音开') : tr('Sound off','声音关');
-  el('prompt').placeholder = tr('Edit the town…','输入改城指令…');
-  el('prompt').ariaLabel = el('prompt').placeholder;
-  for (const [i, pair] of shortcuts.entries()) el('quick'+i).textContent = tr(...pair);
-  for (const [id, en, zh] of [['send','Send','发送'],['undo','Undo','撤销'],['redo','Redo','重做']])
-    el(id).title = el(id).ariaLabel = tr(en,zh);
+  el('undo').textContent = tr('↶ Undo', '↶ 撤销');
+  el('redo').textContent = tr('↷ Redo', '↷ 重做');
+  el('undo').title = el('undo').ariaLabel = tr('Undo', '撤销');
+  el('redo').title = el('redo').ariaLabel = tr('Redo', '重做');
   const history = controller?.historyState();
   el('undo').disabled = !history?.canUndo || loading;
   el('redo').disabled = !history?.canRedo || loading;
   el('edit').textContent = tr('Edit','编辑') + (state.editOpen ? ' ▴' : ' ▾');
   el('edit').ariaExpanded = String(state.editOpen);
-  el('tools').hidden = !state.editOpen;
+  hud.querySelector('#studio-tools').hidden = !state.editOpen;
   choices('tools', tools.map(([id,en,zh]) => [id,tr(en,zh)]), state.tool, tr('Edit tools','编辑工具'));
   if (play) canvas.style.cursor = '';
 
@@ -591,7 +585,10 @@ async function rebuild(raw, { requiredSlot, cameraMode = 'auto' } = {}) {
   keys.clear();
 
   lighting.set(world, { timeOfDay: bp.timeOfDay, weather: bp.weather });
-  if (cameraMode === 'overview') {
+  if (state.view === 'play') {
+    cancelCameraTween();
+    walk(0);
+  } else if (cameraMode === 'overview') {
     frameOverview(hadWorld);
   } else if (cameraMode === 'preserve' && hadWorld) {
     cancelCameraTween();
@@ -634,13 +631,6 @@ async function renderReceipt(receipt, cameraMode = 'preserve') {
 }
 function applyWorldPatch(ops, source = 'patch') {
   return renderReceipt(controller.applyPatch(ops, {source}));
-}
-async function applyCommand(text) {
-  const parsed = await parseVibePrompt(text, {blueprint:controller.exportBlueprint(), position, roomSlots:world.roomSlots,
-    tiles:world.tiles, selectedSlotId:slotId, lang:state.lang});
-  const receipt = parsed.ops.length ? controller.applyPatch(parsed.ops, {source:'vibe'}) : {...controller.getState(),applied:false,warnings:[]};
-  receipt.warnings.unshift(...parsed.warnings);
-  return renderReceipt(receipt, parsed.ops.some(op=>op.op==='set_scale') ? 'overview' : 'preserve');
 }
 function historyEdit(method) {
   return renderReceipt(controller[method]());
@@ -832,15 +822,6 @@ function newPlan(changes, rebuildOptions) {
   return renderReceipt(controller.applyPatch(ops),rebuildOptions?.cameraMode);
 }
 
-hud.querySelector('.studio-command').onsubmit = event => {
-  event.preventDefault();
-  const input = el('prompt');
-  const text = input.value.trim();
-  if (!text || !world) return;
-  input.value = '';
-  launch(() => applyCommand(text));
-};
-shortcuts.forEach((pair,i) => { el('quick'+i).onclick = () => launch(() => applyCommand(tr(...pair))); });
 for (const method of ['undo','redo']) el(method).onclick = () => launch(() => historyEdit(method));
 el('edit').onclick = () => {
   state.editOpen = !state.editOpen;
@@ -1030,7 +1011,20 @@ addEventListener('blur', () => {
 
 addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('keydown', e => {
-  if (!world || e.target.matches('input,textarea,select') || e.ctrlKey || e.metaKey) return;
+  if (!world || e.target.matches('input,textarea,select')) return;
+  if ((e.ctrlKey || e.metaKey) && state.view === 'build' && !loading) {
+    if (e.code === 'KeyZ') {
+      e.preventDefault();
+      launch(() => historyEdit(e.shiftKey ? 'redo' : 'undo'));
+      return;
+    }
+    if (e.code === 'KeyY') {
+      e.preventDefault();
+      launch(() => historyEdit('redo'));
+      return;
+    }
+  }
+  if (e.ctrlKey || e.metaKey) return;
   if (state.view === 'build' && ['KeyW', 'KeyG', 'KeyE'].includes(e.code)) setView('play');
   if (state.view !== 'play') return;
   if (e.code === 'Escape') { setView('build'); return; }
@@ -1172,7 +1166,7 @@ window.__freeblockDebug = {
   getStudioState: getState,
   getMinimapStats: () => radar.getStats(), getSoundscapeState: () => sound.getState(),
   getCitizenState: () => world?.ambient.citizenState() ?? [],
-  applyCommand, applyWorldPatch, setCustomParser, exportBlueprint: () => controller.exportBlueprint(),
+  applyWorldPatch, exportBlueprint: () => controller.exportBlueprint(),
   undo: () => historyEdit('undo'), redo: () => historyEdit('redo'),
   toShareUrl: () => controller.toShareUrl(), getZoneLog: () => zones.getLog(),
   probeCanvas: (x,y) => builder.probe(x,y),
@@ -1262,7 +1256,7 @@ await generate(
     preset?.blueprint ?? {
       baseLayout: params.get('baseLayout') || 'generated',
       seed: Number(params.get('seed') || 42),
-      theme: params.get('theme') || 'ny_neon_dusk',
+      theme: params.get('theme') || DEFAULT_TOWN_THEME,
       scale: params.get('scale') || 'crossroads',
       timeOfDay: WORLD_TIMES.includes(initialTimeParam) ? initialTimeParam : undefined,
       weather: initialWeatherKind,

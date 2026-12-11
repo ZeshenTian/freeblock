@@ -1028,9 +1028,9 @@ function building(tile, output, batches, theme, random, slotSpec, roadAt) {
 
   const signIndex = slotSpec ? (slotOrdinal % theme.signs.length) : ((tile.gridX + tile.gridZ + 3) % theme.signs.length);
   const faceDistance = depth / 2;
-  const signWidth = theme.shopStyle === 'billboard' ? 4.4 : 4.5;
-  const signHeight = theme.shopStyle === 'billboard' ? 1.18 : 0.82;
-  const signY = slotSpec ? facadeY + 0.34 : 3.08;
+  const signWidth = 4.4;
+  const signHeight = theme.shopStyle === 'billboard' ? 1.12 : 1.04;
+  const signY = slotSpec ? facadeY + 0.4 : 3.12;
   add('box', 'trim', ...lotPosition(direction, 0, signY, faceDistance + 0.17), signWidth + 0.16, signHeight + 0.16, 0.18, yaw);
   add('plane', `sign${signIndex}`, ...lotPosition(direction, 0, signY, faceDistance + 0.275), signWidth, signHeight, 1, yaw);
   if (theme.shopStyle === 'lanterns') {
@@ -1044,7 +1044,12 @@ function building(tile, output, batches, theme, random, slotSpec, roadAt) {
       add('box', 'facade', ...lotPosition(direction, colX * width, 1.64, faceDistance + 0.73), 0.27, 3.28, 0.29, yaw, 0x853849);
       add('box', 'trim', ...lotPosition(direction, colX * width, 0.17, faceDistance + 0.73), 0.35, 0.34, 0.38, yaw);
     }
-    add('plane', 'knife', ...lotPosition(direction, width * 0.375, 5.5, faceDistance + 0.91), 0.74, 2.04, 1, yaw + HALF_PI);
+    const knifeIdx = Math.abs(tile.gridX * 3 + tile.gridZ) % 4;
+    add('box', 'trim', ...lotPosition(direction, width * 0.375, 5.5, faceDistance + 0.91), 0.14, 2.12, 0.82, yaw);
+    for (const faceSign of [-1, 1]) {
+      add('plane', `knife${knifeIdx}`, ...lotPosition(direction, width * 0.375 + faceSign * 0.08, 5.5, faceDistance + 0.91),
+        0.74, 2.02, 1, yaw + faceSign * HALF_PI);
+    }
   } else if (theme.shopStyle === 'awning') {
     const y = facadeY - 0.38;
     const stripeA = isNy ? 0xb8382c : theme.neon[0];
@@ -1058,8 +1063,11 @@ function building(tile, output, batches, theme, random, slotSpec, roadAt) {
       }
     }
     if (!short && centrality > 0.62) {
-      add('plane', 'sign3', ...lotPosition(direction, 0, height + 0.85, (direction % 2 ? roofWidth : roofDepth) / 2 + 0.2),
-        roofWidth * 0.62, 0.78, 1, yaw);
+      const roofSignW = Math.min(roofWidth * 0.56, 4.4);
+      add('box', 'trim', ...lotPosition(direction, 0, height + 0.88, (direction % 2 ? roofWidth : roofDepth) / 2 + 0.12),
+        roofSignW + 0.16, 1.16, 0.14, yaw);
+      add('plane', 'sign3', ...lotPosition(direction, 0, height + 0.88, (direction % 2 ? roofWidth : roofDepth) / 2 + 0.21),
+        roofSignW, 1.04, 1, yaw);
     }
   }
   if (slotSpec) {
@@ -1285,7 +1293,7 @@ function streetFurniture(output, batches, theme, nodes, primary, landmarkId) {
         } else {
           add('box', 'fixture', kx, 0.91, kz, dx ? 2.2 : 1.4, 1.82, dx ? 1.4 : 2.2);
           add('box', 'red', kx, 1.9, kz, dx ? 2.43 : 1.61, 0.19, dx ? 1.61 : 2.43);
-          add('plane', 'sign3', ...frame(-edge + side * 0.71, 1.12, -1.85), 1.63, 0.79, 1, facing + Math.PI);
+          add('plane', 'sign3', ...frame(-edge + side * 0.71, 1.38, -1.85), 1.76, 0.46, 1, facing + Math.PI);
         }
       }
     } else if (theme.hasVendingClusters && index % 4 === 2) {
@@ -1404,8 +1412,15 @@ function chinatown(output, add, station, landmark, theme) {
       beam(add, 'concrete', point(side * width * 0.36, y + 0.61, back * 0.77),
         point(side * width * 0.51, y + 0.88, back * 0.79), 0.12, gold);
     }
-    if (y < 7) for (const side of [-1, 1]) {
-      add('plane', 'arch', ...point(0, y, side * 0.421), width - 1.35, 0.81, 1, yaw + (side < 0 ? Math.PI : 0));
+    if (y < 7) {
+      const plaqueW = Math.min(width - 1.4, 5.6);
+      const wingW = Math.max(0.8, (width - 1.35 - plaqueW) / 2 - 0.35);
+      for (const side of [-1, 1]) {
+        add('plane', 'arch', ...point(0, y, side * 0.425), plaqueW, 0.78, 1, yaw + (side < 0 ? Math.PI : 0));
+        for (const wing of [-1, 1]) {
+          add('box', 'concrete', ...point(wing * (plaqueW / 2 + wingW / 2 + 0.18), y, side * 0.42), wingW, 0.14, 0.04, yaw, gold);
+        }
+      }
     }
   }
   // Keep the colonnade outside the walkable approach to the gate.
@@ -1679,7 +1694,7 @@ function nativeStreet(blueprint, output, batches, theme) {
     registerShop(output, slot);
     drawFallbackRoom(slot, output, batches, theme, index);
     const x = slot.x - Math.sign(slot.x) * 0.11;
-    batches.add('plane', `sign${index % theme.signs.length}`, x, slot.height - 0.48, slot.z, Math.min(4.1, slot.width * 0.64), 0.72, 1, slot.yaw);
+    batches.add('plane', `sign${index % theme.signs.length}`, x, slot.height - 0.48, slot.z, Math.min(4.0, slot.width * 0.62), 0.94, 1, slot.yaw);
     if (theme.shopStyle === 'lanterns') {
       batches.add('sphere', 'glow', slot.x - Math.sign(slot.x) * 0.42, slot.height - 0.86, slot.z - 2.8, 0.44, 0.57, 0.44, slot.yaw, theme.neon[0]);
       batches.add('sphere', 'glow', slot.x - Math.sign(slot.x) * 0.42, slot.height - 0.86, slot.z + 2.8, 0.44, 0.57, 0.44, slot.yaw, theme.neon[1]);

@@ -66,12 +66,13 @@ test('repair oversized and malformed imports, preserve edited hash', () => {
   assert.equal(decodeBlueprintFromHash('broken'), null);
 });
 test('seeds change the road topology while all streets and shop frontages remain connected', () => {
+  assert.equal(validateAndRepairBlueprint({}).blueprint.theme, 'sunlit_coastal');
   const signatures = new Set();
   for (const seed of [42, 73, 314]) {
     const { blueprint, warnings } = validateAndRepairBlueprint({ seed, scale: 'town_3x3' });
     assert.deepEqual(warnings, []);
     const roads = blueprint.grid.tiles.filter(tile => isRoadTile(tile.type));
-    signatures.add(roads.map(tile => tile.type).sort().join('|'));
+    signatures.add(roads.map(tile => `${tile.x},${tile.z}:${tile.type}`).sort().join('|'));
     const visited = new Set([roads[0]]);
     for (const tile of visited) {
       for (const [dx, dz] of GRID_DIRECTIONS) {
@@ -156,6 +157,7 @@ test('Theme-aware room defaults bind verified local GLBs across all cities and a
 test('compact pre-upgrade share links retain their original tile placements and shop profiles', () => {
   const hash = '1.16.0.2.0';
   const old = decodeBlueprintFromHash(hash);
+  assert.equal(old.theme, 'ny_neon_dusk');
   assert.deepEqual(old.grid.tiles.filter(tile => tile.type === 'lot_shop'), [
     { x: 4, z: 0, type: 'lot_shop', rotation: 0, slotId: 'slot_bank_lobby' },
     { x: 0, z: 2, type: 'lot_shop', rotation: 0, slotId: 'slot_convenience_store' },

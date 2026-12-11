@@ -1,4 +1,4 @@
-import { TOWN_THEMES, TOWN_THEME_IDS } from './town-themes.js';
+import { DEFAULT_TOWN_THEME, TOWN_THEMES, TOWN_THEME_IDS } from './town-themes.js';
 import roomCatalog from '../../public/worlds/room-catalog.json' with { type: 'json' };
 
 export const WORLD_BLUEPRINT_SCHEMA = 'world.blueprint.v1';
@@ -341,7 +341,7 @@ function legacyV2Grid(seed = DEFAULT_SEED, scale = WORLD_SCALES[0], theme = TOWN
   return { width: size, height: size, tiles, ...(layout === 'coastal_strip' ? { coastSide: coast } : {}) };
 }
 
-export function defaultGrid(seed = DEFAULT_SEED, scale = WORLD_SCALES[0], theme = TOWN_THEME_IDS[0], archetype = 'auto', coastSide) {
+export function defaultGrid(seed = DEFAULT_SEED, scale = WORLD_SCALES[0], theme = DEFAULT_TOWN_THEME, archetype = 'auto', coastSide) {
   const size = GRID_SIZES[WORLD_SCALES.indexOf(scale)];
   const last = size - 1;
   const center = last / 2;
@@ -707,8 +707,8 @@ function validate(raw = {}, gridVersion = 3, expandedShops = true) {
   const scale = baseLayout === 'mercer_flagship' ? 'single_street' : WORLD_SCALES.includes(item.scale)
     ? item.scale : /[4-9]\d*\s*[x×]\s*\d+|\d{2,}\s*[x×]\s*\d+/iu.test(text(item.scale)) || number(record(item.grid).width, 0) > 7 || number(record(item.grid).height, 0) > 7 ? 'town_3x3' : 'single_street';
   if (item.scale != null && scale !== item.scale) warnings.push(`Town scale was repaired to ${scale}. The largest town is 3×3 blocks.`);
-  const theme = TOWN_THEME_IDS.includes(item.theme) ? item.theme : TOWN_THEME_IDS[0];
-  if (item.theme != null && theme !== item.theme) warnings.push('Unknown town theme. New York Neon Dusk was selected.');
+  const theme = TOWN_THEME_IDS.includes(item.theme) ? item.theme : DEFAULT_TOWN_THEME;
+  if (item.theme != null && theme !== item.theme) warnings.push(`Unknown town theme. ${TOWN_THEMES[DEFAULT_TOWN_THEME].label.en} was selected.`);
   const archetype = WORLD_ARCHETYPES.includes(item.archetype) ? item.archetype : 'auto';
   if (item.archetype != null && archetype !== item.archetype) warnings.push('Unknown town archetype. The theme default was selected.');
   const requestedPreset = text(item.presetId, 91);

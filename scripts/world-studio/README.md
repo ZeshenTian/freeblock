@@ -15,7 +15,7 @@ npm ci
 npm run dev
 ```
 
-Open the address printed in the terminal (normally http://127.0.0.1:4173/). Try “Generate a 2×2 Shibuya street at night in the rain, seed 42”. Use **Rooms** to swap a storefront. Open **Edit** to change a tile or place a lamp, rotate with **R**, then click to place. Undo and redo work on an entire command.
+Open the address printed in the terminal (normally http://127.0.0.1:4173/). Pick a city theme, scale, time, weather and seed in the side panel. Use **Rooms** to swap a storefront. Open **Edit** to change a tile or place a lamp, rotate with **R**, then click to place. Undo and redo work on each edit step (or press **Ctrl/Cmd+Z**).
 
 Switch to **Play**, click the street and use **WASD** to walk. Press **F** at a shop or seat, **E** beside the red car to drive and **H** to honk. The radar locates shops, cars and the citizen. Enable sound beside it to hear traffic soften as you enter a shop. **G** toggles free flight.
 

@@ -2,28 +2,17 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createWorldController } from '../client/world/world-controller.js';
 import { decodeBlueprintFromHash } from '../client/world/world-blueprint.js';
-import { parseVibeCommand, parseVibePrompt, setCustomParser } from '../client/world/vibe-command-parser.js';
-import { generateTown } from '../client/world/town-generator.js';
+import { TOWN_THEMES } from '../client/world/town-themes.js';
 
-function prompt(controller, text) {
-  const blueprint = controller.exportBlueprint();
-  const town = generateTown(blueprint);
-  try {
-    const parsed = parseVibeCommand(text, {
-      blueprint,
-      roomSlots: town.roomSlots,
-      tiles: town.tiles,
-      lang: 'zh',
-    });
-    const receipt = controller.applyPatch(parsed.ops, { source: 'vibe' });
-    return { ...receipt, warnings: [...parsed.warnings, ...receipt.warnings] };
-  } finally {
-    town.dispose();
-  }
-}
 test('Tokyo 2x2 seed 42 and traffic survive blueprint export and compact link', () => {
   const c = createWorldController({ seed: 17 });
-  const { blueprint: b, applied } = prompt(c, '生成一个 2x2 的东京雨夜街区，种子 42');
+  const { blueprint: b, applied } = c.applyPatch([
+    { op: 'set_scale', value: 'district_2x2' },
+    { op: 'set_theme', value: 'tokyo_shibuya_rain' },
+    { op: 'set_seed', value: 42 },
+    { op: 'set_time', value: 'night' },
+    { op: 'set_weather', value: 'rain' },
+  ]);
   assert.ok(applied);
   assert.deepEqual(
     [b.scale, b.theme, b.meta.seed, b.weatherPreset],
@@ -33,15 +22,33 @@ test('Tokyo 2x2 seed 42 and traffic survive blueprint export and compact link', 
   const parsed = new URL(c.toShareUrl('https://example.org/freeblock/?mode=studio'));
   assert.deepEqual(decodeBlueprintFromHash(parsed.hash), b);
 });
+
 test('bank entrance alarm and convenience-store citizen are one transaction', () => {
   const c = createWorldController({ seed: 42, scale: 'district_2x2' });
   const initial = c.exportBlueprint();
-  const { blueprint: b } = prompt(c, '把银行门口设成警戒区，进去就拉警报，再加一个爱逛便利店的市民');
+  const { blueprint: b } = c.applyPatch([
+    {
+      op: 'add_zone',
+      zone: {
+        id: 'bank-alarm',
+        label: 'Bank alarm',
+        x: 6,
+        z: 4,
+        radius: 3.5,
+        actions: [{ type: 'trigger_alarm', cooldown: 8 }],
+      },
+    },
+    {
+      op: 'spawn_npc',
+      npc: { id: 'citizen-store', targetSlotId: 'slot_convenience_store' },
+    },
+  ]);
   assert.ok(b.zones[0].actions.some((a) => a.type === 'trigger_alarm'));
   assert.equal(b.spawns.autonomousNpcs[0].targetSlotId, 'slot_convenience_store');
   assert.deepEqual(c.undo().blueprint, initial);
   assert.deepEqual(c.redo().blueprint, b);
 });
+
 test('manual plaza and rotated street light survive a weather edit and its undo', () => {
   const c = createWorldController({ scale: 'crossroads', seed: 42 });
   c.applyPatch([{ op: 'set_tile', x: 1, z: 1, type: 'plaza' }]);
@@ -49,19 +56,27 @@ test('manual plaza and rotated street light survive a weather edit and its undo'
     { op: 'place_prop', prop: { id: 'test-lamp', type: 'streetlight', x: 2, z: 1, rotation: Math.PI / 4 } },
   ]);
   assert.equal(b.grid.tiles.find((t) => t.x === 1 && t.z === 1).type, 'plaza');
-  const { blueprint: snow } = prompt(c, '把天气改成暴雪');
+  const { blueprint: snow } = c.applyPatch([{ op: 'set_weather', value: 'snow' }]);
   assert.match(snow.weatherPreset, /snow|blizzard/);
   assert.deepEqual(snow.grid, b.grid);
   assert.deepEqual(c.undo().blueprint, b);
   assert.deepEqual(decodeBlueprintFromHash(new URL(c.toShareUrl('https://example.org/')).hash), b);
 });
-test('oversized city and unknown castle produce a usable town and warnings', () => {
-  const c = createWorldController({});
-  const { blueprint: b, warnings } = prompt(c, '把地图改成 99x99，在坐标 9999 放一个不存在的城堡.glb');
-  assert.equal(b.scale, 'town_3x3');
-  assert.ok(warnings.length);
-  assert.ok(!b.roomSlots.some((s) => s.url?.includes('城堡')));
+
+test('all city theme signage is strictly English without CJK or Kana characters', () => {
+  const nonAscii = /[^\x20-\x7E·–—&]/u;
+  for (const [id, theme] of Object.entries(TOWN_THEMES)) {
+    for (const sign of theme.signs) {
+      assert.ok(sign.en && !nonAscii.test(sign.en), `${id} sign title must be English: ${sign.en}`);
+      if (sign.sub) assert.ok(!nonAscii.test(sign.sub), `${id} sign subtitle must be English: ${sign.sub}`);
+      assert.equal(sign.zh, undefined, `${id} sign should not carry non-English text`);
+    }
+    for (const blade of theme.verticalSigns ?? []) {
+      assert.ok(!nonAscii.test(blade), `${id} vertical sign must be English: ${blade}`);
+    }
+  }
 });
+
 test('invalid operations are atomic and exported values are detached', () => {
   const c = createWorldController({});
   const initial = c.exportBlueprint();
@@ -70,14 +85,6 @@ test('invalid operations are atomic and exported values are detached', () => {
   assert.deepEqual(c.exportBlueprint(), initial);
   result.blueprint.meta.seed = 800;
   assert.deepEqual(c.exportBlueprint(), initial);
-});
-test('external parser adapter can supply atomic patch commands', async () => {
-  setCustomParser(async () => ({ ops: [{ op: 'set_seed', value: 81 }], warnings: [] }));
-  try {
-    assert.equal((await parseVibePrompt('external')).ops[0].value, 81);
-  } finally {
-    setCustomParser(null);
-  }
 });
 
 test('loopback editor publishes a revision and streams one atomic external edit', async (t) => {
@@ -133,21 +140,6 @@ test('loopback editor publishes a revision and streams one atomic external edit'
     assert.equal(snapshot.blueprint.theme, 'sunlit_coastal');
   } finally {
     abort.abort();
-  }
-});
-
-test('nine Chinese and English storefront names attach the catalog asset', () => {
-  const names = [
-    ['便利店','24/7 Store','convenience_store'],['银行','Bank Lobby','bank_lobby'],
-    ['酒吧','Afterglow Bar','afterglow_bar'],['咖啡馆','Corner Cafe','corner_cafe'],
-    ['拉面馆','Ramen Shop','ramen_shop'],['游戏厅','Retro Arcade','retro_arcade'],
-    ['洗衣房','24h Laundromat','laundromat'],['理发店','Barber Shop','barber_shop'],
-    ['古董店','Antique Shop','antique_shop'],
-  ];
-  for (const [zh,en,module] of names) for (const word of [zh,en]) {
-    const parsed = parseVibeCommand(word,{selectedSlotId:'slot_shop_4'});
-    assert.equal(parsed.ops[0].slotId,'slot_shop_4');
-    assert.ok(parsed.ops[0].url.endsWith('mod_'+module+'.glb'));
   }
 });
 

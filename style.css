@@ -1726,7 +1726,7 @@ body[data-mode="studio"] { background: #697887; }
   white-space: nowrap;
 }
 .studio-drawer-btn[aria-expanded="true"] .icon-box { transform: rotate(180deg); }
-#studio-rooms { display: grid; gap: 8px; }
+#studio-rooms, #studio-tools { display: grid; gap: 8px; }
 .studio-slot-map {
   display: grid;
   gap: 4px;
@@ -1805,7 +1805,7 @@ body[data-mode="studio"] { background: #697887; }
 }
 @media (max-height: 700px) {
   .studio-dock { gap: 4px; padding: 8px 12px; }
-  #studio-rooms { gap: 4px; }
+  #studio-rooms, #studio-tools { gap: 4px; }
   .studio-slot-map { padding: 4px; gap: 4px; }
 }
 @media (max-height: 500px) and (min-width: 480px) {
@@ -1860,33 +1860,7 @@ body[data-mode="studio"] { background: #697887; }
 }
 .studio-load.visible { opacity: 1; }
 
-.studio-command {
-  position: absolute;
-  left: 16px;
-  bottom: 16px;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  background: var(--surface);
-  padding: 4px 8px;
-  border-radius: 24px;
-  max-width: calc(100vw - 352px);
-  pointer-events: auto;
-}
-.studio-command input {
-  min-width: 48px;
-  width: 168px;
-  border: 0;
-  background: transparent;
-  padding: 4px 8px;
-  font: inherit;
-}
-#studio .studio-command button { font-size: 12px; }
-#studio:has(.studio-command:not([hidden])) output { bottom: 64px; max-width: min(480px, calc(100vw - 340px)); left: 16px; transform: none; }
 @media (max-height: 500px) and (min-width:480px) {
-  .studio-command { bottom: 4px; left: 4px; max-width: calc(100vw - 8px); }
-  .studio-command input { width: 120px; }
-  #studio .studio-command button { min-height: 24px; padding: 4px; }
   .studio-dock:has(#studio-rooms:not([hidden])) { width: 268px; grid-template-columns: 1fr; }
   #studio:has(.studio-dock:not([hidden]) #studio-rooms:not([hidden])) .studio-topbar { top: 4px; bottom: auto; max-width: calc(100vw - 280px); }
   .studio-dock > #studio-rooms, .studio-dock > #studio-tools { position: absolute; right: calc(100% + 8px); top: 76px; width: 252px; background: var(--surface); border-radius: 12px; padding: 8px; }
