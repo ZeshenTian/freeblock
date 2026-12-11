@@ -1,6 +1,6 @@
-# Day 10 (`v0.4.0`) · World Studio 本地候选版
+# Day 10 (`v0.4.0`) · World Studio 第一章收官
 
-2026-12-11，`feat/day10-world-studio` 已实现前三阶段，待独立验收。试玩入口为本地开发服务器的 `/?mode=studio&scale=town_3x3&lang=zh`。
+2026-12-11，FreeBlock v0.4.0 已推送功能分支 `feat/day10-world-studio`。独立项目 World Studio 1.0.0 已公开发布，Pages 构建与部署均成功。两仓测试分别通过 55 和 52 项。[在线试玩](https://zeshentian.github.io/world-studio/) · [独立仓](https://github.com/ZeshenTian/world-studio) · [部署记录](https://github.com/ZeshenTian/world-studio/actions/runs/48724087584)。
 
 | 模块 | 当前效果 | 开发自测 |
 | --- | --- | --- |
