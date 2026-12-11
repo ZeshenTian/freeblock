@@ -74,7 +74,13 @@ export const THEME_DEFAULT_SHOP_IDS = Object.freeze({
 
 export function defaultShopUrlForSlot(slotId, theme) {
   const index = ROOM_SLOT_IDS.indexOf(slotId);
-  if (index === -1) return null;
+  if (index === -1) {
+    const extra = /^slot_shop_([4-9])$/.exec(slotId);
+    if (!extra) return null;
+    const first = new Set(THEME_DEFAULT_SHOP_IDS[theme] ?? []);
+    const remaining = roomCatalog.filter(room => room.profile === 'mercer_shop' && !first.has(room.id));
+    return remaining[Number(extra[1]) - 4]?.url ?? null;
+  }
   const themedIds = THEME_DEFAULT_SHOP_IDS[theme];
   const catalogId = themedIds?.[index];
   const url = catalogId ? CATALOG_BY_ID.get(catalogId)?.url : null;

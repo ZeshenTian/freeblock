@@ -50,7 +50,7 @@ ${action('room', 'upload')}
 ${action('export', 'download', 'class="studio-export-btn"')}
 </aside>
 <input hidden type="file" accept=".glb" data-id="file"><output aria-live="polite"></output>
-<span class="studio-cross" hidden>+</span><span class="studio-help" hidden></span><span class="studio-context" hidden></span>`;
+<span class="studio-load" role="status"></span><span class="studio-cross" hidden>+</span><span class="studio-help" hidden></span><span class="studio-context" hidden></span>`;
 
 const el = id => hud.querySelector(`[data-id="${id}"]`);
 const state = {
@@ -109,6 +109,8 @@ let message = '';
 let messageTimer;
 let helpUntil = 0;
 let loading = false;
+let preview;
+let progress;
 let closed = false;
 let slotId;
 let context = '';
@@ -281,7 +283,10 @@ function sync() {
   el('view').disabled = !world;
   el('lang-label').textContent = tr('中文', 'EN');
   el('fold').ariaLabel = tr('Fold panel', '折叠面板');
-  hud.querySelector('output').textContent = loading ? tr('Loading town…', '正在载入街区…') : message;
+  hud.querySelector('output').textContent = loading ? '' : message;
+  const load = hud.querySelector('.studio-load');
+  load.classList.toggle('visible', Boolean(loading && progress?.total));
+  if (progress) load.textContent = tr('Loading shops ', '正在加载店铺 ') + progress.loaded + '/' + progress.total;
 
   const help = hud.querySelector('.studio-help');
   const badge = hud.querySelector('.studio-context');
@@ -299,7 +304,7 @@ function sync() {
   badge.textContent = context;
   badge.hidden = !play || !context;
 
-  picker.setVisible(!play && Boolean(world));
+  picker.setVisible(!play && !preview && Boolean(world));
   if (!bp || !world) return;
 
   const slots = world.roomSlots;
@@ -377,8 +382,8 @@ function findPreset(id) {
   return catalog.presets.find(p => p.id === id) ?? (id === legacyPreset.id ? legacyPreset : undefined);
 }
 
-function computeOverviewPose() {
-  const b = world.groundBounds ?? world.walkBounds;
+function computeOverviewPose(town = world) {
+  const b = town.groundBounds ?? town.walkBounds;
   const span = Math.max(b.maxX - b.minX, b.maxZ - b.minZ);
   const cx = (b.minX + b.maxX) / 2;
   const cz = (b.minZ + b.maxZ) / 2;
@@ -452,13 +457,41 @@ async function rebuild(raw, { requiredSlot, cameraMode = 'auto' } = {}) {
   const savedTarget = orbit.target.clone();
   const hadWorld = Boolean(world);
   const { blueprint: bp, warnings } = validateAndRepairBlueprint(raw);
+  preview?.root.removeFromParent();
+  preview = null;
+  progress = null;
   loading = true;
   sync();
   let next;
   try {
-    next = await compileTown(bp, text => warnings.push(text), { requiredSlot, language: state.lang });
+    next = await compileTown(bp, text => warnings.push(text), {
+      requiredSlot, language: state.lang,
+      onBaseReady(town) {
+        if (closed || ticket !== own) return;
+        preview = town;
+        if (world) world.root.visible = false;
+        picker.setVisible(false);
+        scene.add(town.root);
+        const { camPos, target } = computeOverviewPose(town);
+        animateCameraTo(camPos, target, 0);
+        lighting.set(town, bp);
+      },
+      onRoomProgress(event) {
+        if (closed || ticket !== own) return;
+        progress = event;
+        sync();
+      },
+    });
+  } catch (error) {
+    if (world && !closed && ticket === own) {
+      lighting.set(world, blueprint);
+      animateCameraTo(savedPos, savedTarget, 0);
+    }
+    throw error;
   } finally {
     if (ticket === own) {
+      preview = null;
+      if (world) world.root.visible = true;
       loading = false;
       sync();
     }
@@ -991,6 +1024,10 @@ sync();
 renderer.setAnimationLoop(time => {
   const dt = Math.min(0.08, (time - previousTime) / 1000);
   previousTime = time;
+  if (preview) {
+    renderer.render(scene, camera);
+    return;
+  }
   if (!world) return;
   const play = state.view === 'play';
   const car = world.vehicle;

@@ -1,8 +1,9 @@
 import {
   BoxGeometry, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DoubleSide,
-  Float32BufferAttribute, Group, InstancedMesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial,
-  Object3D, PlaneGeometry, SphereGeometry, Vector2,
+  Float32BufferAttribute, Group, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial,
+  PlaneGeometry, SphereGeometry, Vector2,
 } from 'three';
+import { createStaticInstances } from './static-mesh-batch.js';
 import mercer from './mercer/assets/street-slots.json' with { type: 'json' };
 import { createTownTextures, createWindowMaterial } from './town-textures.js';
 import { TOWN_THEMES } from './town-themes.js';
@@ -266,8 +267,6 @@ function createBatches(root, theme, textures) {
     ...Object.fromEntries(theme.signs.map((_, index) => [`sign${index}`, basic({ color: textures.signs[index] ? 0xffffff : theme.neon[index % theme.neon.length], map: textures.signs[index] ?? null })])),
   };
   const groups = new Map();
-  const transform = new Object3D();
-  const color = new Color();
   function add(shape, material, x, y, z, w, h, d, yaw = 0, tint, pitch = 0, roll = 0, parent = root) {
     const key = `${parent === root ? '' : parent.name}/${shape}/${material}`;
     if (!groups.has(key)) groups.set(key, { shape, material, instances: [], parent });
@@ -279,21 +278,8 @@ function createBatches(root, theme, textures) {
   function flush() {
     for (const group of groups.values()) {
       const { shape, material, instances, parent } = group;
-      // Three r180 uses a uniform-backed instance buffer on WebGL2 for short batches.
-      const mesh = new InstancedMesh(geometries[shape], materials[material], Math.max(instances.length, 1001));
-      mesh.count = instances.length;
+      const mesh = createStaticInstances(geometries[shape], materials[material], instances);
       mesh.name = `Town · ${shape}/${material}`;
-      instances.forEach(({ x, y, z, w, h, d, yaw, pitch, roll, tint }, index) => {
-        transform.position.set(x, y, z);
-        transform.rotation.set(pitch, yaw, roll, 'YXZ');
-        transform.scale.set(w, h, d);
-        transform.updateMatrix();
-        mesh.setMatrixAt(index, transform.matrix);
-        if (tint !== undefined) mesh.setColorAt(index, color.set(tint));
-      });
-      mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-      mesh.computeBoundingSphere();
       mesh.receiveShadow = ['asphalt', 'pavement', 'facade', 'roof', 'cornice', 'concrete', 'deck', 'water', 'ocean'].includes(material);
       mesh.castShadow = ['facade', 'roof', 'cornice', 'shrub', 'leaf', 'deck', 'paint'].includes(material);
       parent.add(mesh);
@@ -744,21 +730,8 @@ function drawFallbackRoom(slot, output, batches, theme, slotOrdinal) {
     props('glow', x, pendantY - 0.095, -depth * 0.38, 0.44, 0.065, 0.36, false, style.pendant);
     props('lampPool', x, 0.013, -depth * 0.38, 2.7, 0.014, 2.7);
   }
-  const dummy = new Object3D();
-  const color = new Color();
   for (const [material, entries] of byMaterial) {
-    const mesh = new InstancedMesh(geometries.box, materials[material], Math.max(1001, entries.length));
-    mesh.count = entries.length;
-    entries.forEach((item, index) => {
-      dummy.position.set(item.x, item.y, item.z);
-      dummy.scale.set(item.w, item.h, item.d);
-      dummy.updateMatrix();
-      mesh.setMatrixAt(index, dummy.matrix);
-      if (item.tint !== undefined) mesh.setColorAt(index, color.set(item.tint));
-    });
-    mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-    mesh.computeBoundingSphere();
+    const mesh = createStaticInstances(geometries.box, materials[material], entries);
     mesh.receiveShadow = !materials[material].transparent;
     group.add(mesh);
   }
@@ -1435,7 +1408,22 @@ function chinatown(output, add, station, landmark, theme) {
       add('plane', 'arch', ...point(0, y, side * 0.421), width - 1.35, 0.81, 1, yaw + (side < 0 ? Math.PI : 0));
     }
   }
-  for (const along of [-5, 5, 11.5]) {
+  // Keep the colonnade outside the walkable approach to the gate.
+  for (const side of [-1, 1]) {
+    const line = side * (span / 2 + 2.4);
+    for (let i = 0; i < 4; i++) {
+      const along = i * 3.6 - 5.4;
+      add('box', 'concrete', ...point(line, 0.26, along), 0.56, 0.52, 0.56, yaw, gold);
+      add('cylinder', 'red', ...point(line, 2, along), 0.32, 3.5, 0.32);
+      add('box', 'facade', ...point(line, 3.86, along), 1.64, 0.28, 3.64, yaw, red);
+      add('box', 'glow', ...point(line - side * 0.8, 3.9, along), 0.055, 0.08, 3.64, yaw, gold);
+      for (const face of [-1, 1]) {
+        add('plane', 'knife'+i, ...point(line - side * 0.64, 2.82, along + face * 0.06),
+          0.72, 1.94, 1, yaw + (face < 0 ? Math.PI : 0));
+      }
+    }
+  }
+  for (const along of [-11.5, -8, -4.5, 4.5, 8, 11.5]) {
     let previous;
     for (let index = -5; index <= 5; index++) {
       const across = index * 1.01;
@@ -1617,6 +1605,46 @@ function coast(output, add, theme, random, boundary, landmark) {
       add('box', 'wood', ...frame(across + 1.1 + side * 0.98, 0.69, 3.62), 0.09, 0.41, 0.52, yaw);
       for (const front of [3.43, 3.81]) add('box', 'fixture', ...frame(across + 1.1 + side * 0.77, 0.24, front), 0.35, 0.47, 0.056, yaw);
     }
+  }
+  // A sand shelf beside the timber promenade, with a staffed-looking lookout.
+  const shelf = frame(0, -0.44, strip + 2.15);
+  add('box', 'concrete', ...shelf, fullWidth, 0.42, 4.4, yaw, 0xf5d296);
+  output.groundSurfaces.push(box(...shelf, east ? 4.4 : fullWidth, 0.42, east ? fullWidth : 4.4, { surface: 'sand' }));
+  const market = boundary * 0.76;
+  for (const [across, height, tint] of [[-market, 2.7, 0xe99156], [market, 1.2, 0x368f98]]) {
+    const out = strip + 2.4;
+    for (const dx of [-1.1, 1.1]) for (const dz of [-0.82, 0.82]) {
+      add('box', 'wood', ...frame(across + dx, height / 2, out + dz), 0.17, height, 0.17, yaw);
+    }
+    add('box', 'wood', ...frame(across, height, out), 2.64, 0.22, 2.16, yaw);
+    add('box', 'facade', ...frame(across, height + 0.55, out + 0.88), 2.48, 1, 0.12, yaw, tint);
+    add('hipRoof', 'facade', ...frame(across, height + 1.94, out), 3.1, 0.6, 2.78, yaw, tint);
+    for (const dx of [-1.08, 1.08]) add('box', 'wood', ...frame(across + dx, height + 0.88, out), 0.12, 1.76, 0.12, yaw);
+  }
+  let previousPost;
+  for (let across = -boundary + 4, i = 0; across < boundary - 2; across += 8, i++) {
+    add('box', 'wood', ...frame(across, 1.75, strip - 0.35), 0.12, 3.5, 0.12, yaw);
+    const post = frame(across, 3.5, strip - 0.35);
+    if (previousPost) {
+      beam(add, 'fixture', previousPost, post, 0.035);
+      for (const offset of [2,4,6]) {
+        const bulb = frame(across - offset, 3.42, strip - 0.35);
+        add('sphere', 'glow', ...bulb, 0.13, 0.19, 0.13, yaw, 0xffc07b);
+        if (offset === 4) output.lampSpecs.push({ position: position(...bulb), color: 0xffc07b });
+      }
+    }
+    previousPost = post;
+    if (centers.some(center => Math.abs(across - center) < 3) || Math.abs(Math.abs(across) - market) < 3) continue;
+    const out = strip + 1.7;
+    const tint = [0xf86759, 0x2baea8, 0xf5c34e][i % 3];
+    add('cone', 'facade', ...frame(across, 2.16, out), 2.5, 0.58, 2.5, yaw, tint);
+    add('cylinder', 'wood', ...frame(across, 0.98, out), 0.09, 2.42, 0.09);
+    for (const side of [-1,1]) {
+      add('box', 'facade', ...frame(across + side * 0.8, 0.13, out), 0.62, 0.14, 1.56, yaw, tint);
+      add('box', 'wood', ...frame(across + side * 0.8, 0.37, out - 0.8), 0.62, 0.64, 0.12, yaw, undefined, -0.42);
+    }
+    const [palmX, , palmZ] = frame(across + 1.8, 0, out);
+    tree(add, palmX, palmZ, theme, random, -0.23);
   }
   landmark.position = position(...frame(0, 0, strip / 2));
 }

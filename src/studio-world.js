@@ -44,7 +44,29 @@ function carStart(town, traffic) {
   return candidates.sort((a, b) => a.score - b.score)[0];
 }
 
-export async function compileTown(blueprint, warn, { requiredSlot, language } = {}) {
+export async function loadTownRooms(slots, rooms, { requiredSlot, warn, onRoomProgress }) {
+  const pending = slots.filter(slot => slot.url && slot.profile !== 'procedural');
+  let loaded = 0;
+  const report = slot => onRoomProgress?.({
+    loaded, total: pending.length, slotId: slot?.id ?? null, label: slot?.label ?? slot?.id ?? '',
+  });
+  report();
+  const results = await Promise.allSettled(pending.map(async slot => {
+    try {
+      await rooms.attach(slot.id, slot.url, slot.profile);
+    } catch (error) {
+      if (requiredSlot === slot.id) throw error;
+      warn(slot.id + ' · ' + error.message);
+    } finally {
+      loaded++;
+      report(slot);
+    }
+  }));
+  const failure = results.find(result => result.status === 'rejected');
+  if (failure) throw failure.reason;
+}
+
+export async function compileTown(blueprint, warn, { requiredSlot, language, onBaseReady, onRoomProgress } = {}) {
   const town = generateTown(blueprint, { language });
   const { root } = town;
   const bounds = town.groundBounds ?? town.walkBounds;
@@ -103,6 +125,7 @@ export async function compileTown(blueprint, warn, { requiredSlot, language } = 
     root.removeFromParent();
   }
   try {
+    onBaseReady?.(town);
     preloaded = preloadAmbient();
     // Wait for every sibling before reclaiming a partially compiled town.
     const loads = [
@@ -125,16 +148,7 @@ export async function compileTown(blueprint, warn, { requiredSlot, language } = 
           if (blueprint.baseLayout === 'mercer_flagship') throw error;
           warn(error.message);
         }),
-      ...town.roomSlots
-        .filter((slot) => slot.url && slot.profile !== 'procedural')
-        .map(async (slot) => {
-          try {
-            await rooms.attach(slot.id, slot.url, slot.profile);
-          } catch (error) {
-            if (requiredSlot === slot.id) throw error;
-            warn(slot.id + ' · ' + error.message);
-          }
-        }),
+      loadTownRooms(town.roomSlots, rooms, { requiredSlot, warn, onRoomProgress }),
     ];
     const results = await Promise.allSettled(loads);
     const failure = results.find((result) => result.status === 'rejected');

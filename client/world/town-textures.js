@@ -490,11 +490,12 @@ export function createTownTextures(theme, seed, language = 'en') {
   const roomAtlas = createRoomAtlas();
   const landmarkScreen = theme.landmark === 'scramble_jumbo' ? createJumboScreen() : null;
   const shibuyaCrown = theme.landmark === 'scramble_jumbo' ? createShibuya109Crown() : null;
-  const knifeSigns = theme.landmark === 'scramble_jumbo' ? createShibuyaBladeSigns() : [];
+  const knifeSigns = theme.landmark === 'scramble_jumbo' ? createShibuyaBladeSigns() :
+    theme.landmark === 'chinatown_arch' ? ['粵式茶樓','翡翠麵館','中華藥房','廣式燒臘'].map(createKnifeSign) : [];
   const knifeSign = theme.landmark === 'scramble_jumbo'
     ? (knifeSigns[0] ?? null)
     : theme.landmark === 'chinatown_arch'
-      ? createKnifeSign('chinatown_arch')
+      ? knifeSigns[0]
       : null;
   const arch = theme.landmark === 'chinatown_arch' ? createArch() : null;
   const lantern = theme.landmark === 'chinatown_arch' ? createLantern() : null;
@@ -503,7 +504,6 @@ export function createTownTextures(theme, seed, language = 'en') {
     asphaltRoughness, wetAsphaltRoughness, skyline, skylineLit, oceanNormal, foam, deck,
     crossing, contact, lampPool, ...signs, roomAtlas,
     landmarkScreen, shibuyaCrown, ...knifeSigns,
-    ...(theme.landmark === 'chinatown_arch' && knifeSign ? [knifeSign] : []),
     arch, lantern,
   ].filter(Boolean);
   return {
@@ -558,18 +558,17 @@ function createJumboScreen() {
   });
 }
 
-function createKnifeSign(landmark) {
-  const chinese = landmark === 'chinatown_arch';
+function createKnifeSign(text) {
   return surface(144, 384, (ctx, w, h) => {
-    ctx.fillStyle = chinese ? '#612c38' : '#2b2860';
+    ctx.fillStyle = '#612c38';
     ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = chinese ? '#f5b555' : '#75e4f8';
+    ctx.strokeStyle = '#f5b555';
     ctx.lineWidth = 6;
     ctx.strokeRect(10, 10, w - 20, h - 20);
-    ctx.fillStyle = chinese ? '#ffdb83' : '#f4c3f5';
+    ctx.fillStyle = '#ffdb83';
     ctx.font = 'bold 70px sans-serif';
     ctx.textAlign = 'center';
-    [...(chinese ? '翡翠麵家' : '東京夜街')].forEach((character, index) => {
+    [...text].forEach((character, index) => {
       ctx.fillText(character, w / 2, 87 + index * 87);
     });
   });

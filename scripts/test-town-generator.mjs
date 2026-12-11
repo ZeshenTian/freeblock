@@ -353,14 +353,9 @@ test('four scales produce distinct road topologies and exact 3/4/6/9 shop counts
 
       for (let i = 0; i < expectedShops; i++) {
         const slot = blueprint.roomSlots[i];
-        if (i < 3) {
-          assert.equal(slot.profile, 'mercer_shop');
-          assert.ok(slot.url?.endsWith('.glb'));
-        } else {
-          assert.equal(slot.id, `slot_shop_${i + 1}`);
-          assert.equal(slot.profile, 'procedural');
-          assert.equal(slot.url, undefined);
-        }
+        assert.equal(slot.profile, 'mercer_shop');
+        assert.ok(slot.url.endsWith('.glb'));
+        if (i >= 3) assert.equal(slot.id, `slot_shop_${i + 1}`);
       }
 
       const roads = blueprint.grid.tiles.filter(t => isRoadTile(t.type));
@@ -590,4 +585,38 @@ test('orthogonal lighting table, snowCover accumulation/restoration, and 9-shop 
   } finally {
     town.dispose();
   }
+});
+
+test('regional waterfront and lantern market landmarks generate at town scale', () => {
+  for (const theme of ['sunlit_coastal','neon_chinatown']) {
+    const town = generateTown({ seed:42, scale:'town_3x3', theme });
+    try {
+      assert.equal(new Set(town.roomSlots.map(slot => slot.url)).size, 9);
+      const landmark = town.root.getObjectByName(TOWN_THEMES[theme].landmark);
+      if (theme === 'sunlit_coastal') {
+        assert.ok(town.groundSurfaces.some(s => s.surface === 'sand'));
+        assert.ok(landmark.getObjectByName('Town · hipRoof/facade'));
+        assert.ok(town.lampSpecs.some(l => l.color === 0xffc07b));
+      } else {
+        for (let i = 0; i < 4; i++) assert.ok(landmark.getObjectByName('Town · plane/knife' + i));
+        assert.ok(landmark.getObjectByName('Town · sphere/lantern').count >= 60);
+      }
+    } finally { town.dispose(); }
+  }
+});
+
+test('parallel shop loading reports each settled slot even when one GLB fails', async () => {
+  const { loadTownRooms } = await import('../src/studio-world.js');
+  const slots = ['a','b','c'].map(id => ({id, url:id+'.glb', profile:'mercer_shop'}));
+  const pending = new Map(), events = [], warnings = [];
+  const result = loadTownRooms(slots, {attach(id) {
+    return new Promise((resolve,reject) => pending.set(id, {resolve,reject}));
+  }}, {warn:w => warnings.push(w), onRoomProgress:e => events.push(e)});
+  assert.equal(pending.size, 3);
+  pending.get('c').resolve();
+  pending.get('b').reject(Error('invalid shop'));
+  pending.get('a').resolve();
+  await result;
+  assert.deepEqual(events.map(e => [e.loaded,e.total,e.slotId]), [[0,3,null],[1,3,'c'],[2,3,'b'],[3,3,'a']]);
+  assert.equal(warnings.length, 1);
 });

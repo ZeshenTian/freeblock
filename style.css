@@ -1845,3 +1845,17 @@ body[data-mode="studio"] { background: #697887; }
   .studio-topbar { gap: 4px; padding: 4px; }
   .studio-topbar strong { margin: 0; }
 }
+
+.studio-load {
+  position: absolute;
+  top: 64px;
+  left: 16px;
+  padding: 4px 12px;
+  border-radius: 16px;
+  background: #181818;
+  color: white;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 180ms;
+}
+.studio-load.visible { opacity: 1; }
