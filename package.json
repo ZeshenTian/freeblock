@@ -1,7 +1,7 @@
 {
   "name": "freeblock",
-  "version": "0.3.9",
-  "description": "FreeBlock v0.3.9 — World Studio v2, 9 walk-in MIT shops, 4-theme seeded city generator & live 3D sandbox",
+  "version": "0.4.0",
+  "description": "FreeBlock World Studio — bilingual town editing, nine walk-in shops and an autonomous citizen",
   "type": "module",
   "license": "MIT",
   "engines": {

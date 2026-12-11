@@ -73,7 +73,7 @@ function normalizeLoadedInput(loaded) {
 }
 
 let init;
-export async function createWalking(loaded) {
+export async function createWalking(loaded, { thresholdClearance = 0 } = {}) {
   const { root, modules } = normalizeLoadedInput(loaded);
   await (init ??= RAPIER.init());
   const groundWorld = new RAPIER.World({ x: 0, y: -9.81, z: 0 });
@@ -101,9 +101,9 @@ export async function createWalking(loaded) {
       return hit ? fromY - hit.timeOfImpact : NaN;
     }
     function blocks({ x, y, z }, radius = .28, height = 1.68) {
-      const capsule = getCapsule(radius, height);
+      const capsule = getCapsule(radius, height - thresholdClearance);
       // Full body collision against all walls, door jambs, counters, pillars, and street props.
-      if (obstacleWorld.intersectionWithShape({ x, y: y + height / 2 + .023, z }, IDENTITY, capsule)) {
+      if (obstacleWorld.intersectionWithShape({ x, y: y + (height + thresholdClearance) / 2 + .023, z }, IDENTITY, capsule)) {
         return true;
       }
       // Step-tolerant check against road/sidewalk surfaces so 16cm curbs never snag feet.

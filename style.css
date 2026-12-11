@@ -1918,3 +1918,11 @@ body[data-mode="studio"] { background: #697887; }
   #studio #studio-rooms .studio-catalog button { min-height: 16px; padding: 0 4px; }
   #studio #studio-rooms .studio-slot-heading { height: 16px; }
 }
+.studio-navigation { position:absolute; left:16px; bottom:16px; display:grid; justify-items:start; gap:4px; }
+.studio-radar { width:192px; height:192px; }
+#studio .studio-navigation button { pointer-events:auto; background:var(--surface); }
+@media (max-height:500px) {
+  .studio-navigation { left:4px; bottom:4px; }
+  .studio-radar { width:144px; height:144px; }
+}
+#studio .studio-navigation [data-id="view"] { background:transparent; padding:0; border-radius:50%; }

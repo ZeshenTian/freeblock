@@ -19,7 +19,7 @@ const PROP_PATTERNS = [
 ];
 const MODEL_URL = /(?:https?:\/\/|\.\/|\/worlds\/)[^\s"'<>，。]+?\.glb(?:\?[^\s"'<>，。]+)?/iu;
 const scaleMatch = /\b(\d{1,5})\s*(?:x|×|\*|乘)\s*(\d{1,5})\b/iu;
-const positiveAction = /加|放|摆|投|种|添加|放置|place|add|drop|plant|spawn|create|put/iu;
+const positiveAction = /刷|加|放|摆|投|种|添加|放置|place|add|drop|plant|spawn|create|put/iu;
 
 function words(context, en, zh) {
   return context.lang === 'zh' ? zh + ' / ' + en : en + ' / ' + zh;
@@ -57,7 +57,8 @@ function namedShop(command) {
 function selectedSlot(command, context) {
   const shop = namedShop(command);
   const slots = context.blueprint?.roomSlots ?? context.roomSlots ?? [];
-  return slots.find(slot => slot.url === shop?.url)?.id ?? context.selectedSlotId ?? slots[0]?.id;
+  const matching = shop && slots.find(slot => slot.url === shop.url);
+  return matching?.id ?? context.selectedSlotId ?? slots[0]?.id;
 }
 
 function zonePoint(command, context, explicit, warnings) {
@@ -146,7 +147,8 @@ export function parseVibeCommand(input, context = {}) {
     const point = zonePoint(command, context, explicitPosition, warnings);
     ops.push({ op: 'add_zone', zone: { x: point.x, z: point.z, radius: isAlarm ? 2.4 : 3, label, actions } });
   }
-  if (/市民|居民|行人|citizens?|pedestrians?|autonomous\s+npc/iu.test(command) && positiveAction.test(command)) {
+  if (/删除市民|移除市民|remove (?:the )?citizen|delete (?:the )?citizen/iu.test(command)) ops.push({op:'remove_npc'});
+  else if (/市民|居民|行人|citizens?|pedestrians?|autonomous\s+npc/iu.test(command) && positiveAction.test(command)) {
     const count = /(?:加|放|spawn|add)\s*(?:出|进|入)?\s*([1-3一二两三])\s*(?:个|名|位|\bcitizens?\b|\bpedestrians?\b)/iu.exec(command)?.[1];
     const amount = Number(count) || ({ 一: 1, 二: 2, 两: 2, 三: 3 })[count] || 1;
     for (let index = 0; index < amount; index += 1) {

@@ -1,7 +1,7 @@
 <div align="center">
 
-<a href="https://github.com/ZeshenTian/freeblock/releases/download/v0.1/freeblock-teaser-en.mp4">
-  <img src="docs/media/freeblock-hero-en.jpg" alt="FreeBlock — Open-Source 3D Living World in the Browser" width="100%" />
+<a href="docs/VIBE-WORLD-STUDIO.md">
+  <img src="docs/media/day10-cover.jpg" alt="World Studio · New York, Shibuya, Coast, Chinatown" width="100%" />
 </a>
 
 # FreeBlock
@@ -12,7 +12,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Three.js WebGPU](https://img.shields.io/badge/Three.js-WebGPU%20%2F%20WebGL2-black.svg)](#quick-start)
-[![Current Drop](https://img.shields.io/badge/Release-Day%209%20%C2%B7%20v0.3.9--world--studio--v2-brightgreen.svg)](#whats-new)
+[![Current Drop](https://img.shields.io/badge/Release-Day%2010%20%C2%B7%20v0.4.0--world--studio-brightgreen.svg)](#whats-new)
 [![Live World Studio](https://img.shields.io/badge/%E2%9C%A8%20Play%20World%20Studio-GitHub%20Pages-0071e3.svg)](https://zeshentian.github.io/freeblock/?mode=studio)
 [![Watch Teaser](https://img.shields.io/badge/%E2%96%B6%20Watch%2020s%20Teaser-MP4-ff2e63.svg)](https://github.com/ZeshenTian/freeblock/releases/download/v0.1/freeblock-teaser-en.mp4)
 
@@ -97,6 +97,14 @@ Optional URL params: `?mode=studio` (Day 9 World Studio v2 & 9 walk-in shops), `
 
 ## What's New
 
+### Day 10 · World Studio · v0.4.0
+
+Build a six-shop Shibuya block by typing `2×2 Shibuya rain night, seed 42`. Paint a plaza, rotate a streetlight with **R**, then ask for a blizzard. Undo restores the previous weather and keeps your plaza and light. In play mode, follow one resident between shops or use the labeled radar to find the bank. With sound enabled, stepping through a shop door muffles the street.
+
+[Day 10 release notes](docs/drops/day-10.md) · [Editor and local API guide](docs/VIBE-WORLD-STUDIO.md)
+
+![Nine walk-in shop interiors captured in World Studio](docs/media/day10-nine-shops.jpg)
+
 ### Day 9 (`v0.3.9` · M3) — World Studio v2, 4-Theme Seeded Towns & 9 Walk-In MIT Shops
 
 Branch: [`day9`](https://github.com/ZeshenTian/freeblock/tree/day9) (merged into `main` & live on [GitHub Pages](https://zeshentian.github.io/freeblock/?mode=studio)) · Details: [Day 9](docs/drops/day-09.md) · Guide: [`docs/WORLD-GENERATOR.md`](docs/WORLD-GENERATOR.md) · Assets: [`ASSETS.md`](ASSETS.md) · AI Skill: [`skills/vibe-world-generator`](skills/vibe-world-generator/SKILL.md) · **100% MIT Code, 9 Walk-In Shops & Blender Craft Scripts**
@@ -173,7 +181,7 @@ Every drop lands on its own branch (`day1`, `day2`, ...) with a dedicated page, 
 | **Day 7** | ✅ Live | Drivable coupe (`player-vehicle.js`, `mercer-vehicle.js`), yielding 6-car two-way street traffic AI (`street-traffic.js`), headlights, dual-tone horn & `drivable-street-traffic` AI Skill | [Day 7](docs/drops/day-07.md) | [`day7`](https://github.com/ZeshenTian/freeblock/tree/day7) |
 | **Day 8** | ✅ Live | Street coffee heist chaos director (`god-director.js`), 10-citizen cast (`town-cast.js`), 3D coffee props (`coffee-props.js`), 45° God View, Tabloid recap, offline Web Audio SFX (`town-sfx.js`) & `street-chaos-director` AI Skill | [Day 8](docs/drops/day-08.md) | [`day8`](https://github.com/ZeshenTian/freeblock/tree/day8) |
 | **Day 9** | ✅ Live | World Studio v2 (4-theme seeded towns, 4 scales, orthogonal Time×Weather, 2D/3D storefront picker), **6 brand-new walk-in MIT shops** (9 total + `[F]` FX), Blender `tools/shop-craft/` pipeline & `vibe-world-generator` AI Skill | [Day 9](docs/drops/day-09.md) | [`day9`](https://github.com/ZeshenTian/freeblock/tree/day9) |
-| **Day 10** | 🔜 Coming Soon | Complete walk/fly/drive/interact world foundation + first autonomous NPC | — | — |
+| **Day 10** | ✅ Implemented locally | Bilingual commands, canvas editing, revisioned live updates, one autonomous shopper, radar and indoor audio | [Day 10](docs/drops/day-10.md) | v0.4.0 |
 
 <details>
 <summary><strong>Chapter 2 · Living Citizens (Day 11 – 21)</strong> — click to expand</summary>

@@ -1,7 +1,7 @@
 <div align="center">
 
-<a href="https://github.com/ZeshenTian/freeblock/releases/download/v0.1/freeblock-teaser-zh.mp4">
-  <img src="docs/media/freeblock-hero-zh.jpg" alt="FreeBlock — 开源浏览器 3D 活世界街区" width="100%" />
+<a href="docs/VIBE-WORLD-STUDIO.md">
+  <img src="docs/media/day10-cover.jpg" alt="World Studio · New York, Shibuya, Coast, Chinatown" width="100%" />
 </a>
 
 # FreeBlock
@@ -12,7 +12,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Three.js WebGPU](https://img.shields.io/badge/Three.js-WebGPU%20%2F%20WebGL2-black.svg)](#快速运行)
-[![当前进度](https://img.shields.io/badge/Release-Day%209%20%C2%B7%20v0.3.9--world--studio--v2-brightgreen.svg)](#最新更新)
+[![当前进度](https://img.shields.io/badge/Release-Day%2010%20%C2%B7%20v0.4.0--world--studio-brightgreen.svg)](#最新更新)
 [![在线试玩 World Studio](https://img.shields.io/badge/%E2%9C%A8%20%E5%9C%A8%E7%BA%BF%E8%AF%95%E7%8E%A9%20World%20Studio-GitHub%20Pages-0071e3.svg)](https://zeshentian.github.io/freeblock/?mode=studio&lang=zh)
 [![观看 20 秒预告片](https://img.shields.io/badge/%E2%96%B6%20%E8%A7%82%E7%9C%8B%2020%E7%A7%92%E9%A2%84%E5%91%8A%E7%89%87-MP4-ff2e63.svg)](https://github.com/ZeshenTian/freeblock/releases/download/v0.1/freeblock-teaser-zh.mp4)
 
@@ -97,6 +97,14 @@ npm run dev
 
 ## 最新更新
 
+### Day 10 · 第一章收官 · v0.4.0
+
+输入「生成一个 2×2 的涩谷雨夜街区，种子 42」搭出六店街区。打开「编辑」，把路口改成广场，按 **R** 转好路灯再落位。接着输入「改成暴雪」，点撤销即可回到刚才的天气，广场和路灯都在。切到游玩，跟着市民进店，或看小雷达找银行。打开声音，走过门槛就能听到街声变闷。
+
+[Day 10 更新说明](docs/drops/day-10.zh-CN.md) · [编辑器与本地接口指南](docs/VIBE-WORLD-STUDIO.md)
+
+![九间店铺的浏览器实机内景](docs/media/day10-nine-shops.jpg)
+
 ### Day 9（`v0.3.9` · M3）— World Studio v2、四城强拉差造城器与 9 间可走入 MIT 精品真店
 
 对应分支：[`day9`](https://github.com/ZeshenTian/freeblock/tree/day9)（已合入 `main` 并上线 [GitHub Pages](https://zeshentian.github.io/freeblock/?mode=studio&lang=zh)）· 详情：[Day 9](docs/drops/day-09.zh-CN.md) · 接入指南：[`docs/WORLD-GENERATOR.md`](docs/WORLD-GENERATOR.md) · 资产清单：[`ASSETS.md`](ASSETS.md) · AI Skill：[`skills/vibe-world-generator`](skills/vibe-world-generator/SKILL.md) · **100% MIT 代码、9 间可走入真店与 Blender 建模脚本**
@@ -173,7 +181,7 @@ npm run dev
 | **Day 7** | ✅ 已开源 | 可驾驶玩家跑车（`player-vehicle.js`、`mercer-vehicle.js`）、6 车双向实时让行车流 AI（`street-traffic.js`）、大灯与双音鸣笛及 `drivable-street-traffic` AI Skill | [Day 7](docs/drops/day-07.zh-CN.md) | [`day7`](https://github.com/ZeshenTian/freeblock/tree/day7) |
 | **Day 8** | ✅ 已开源 | 抢咖啡街头大乱斗导演（`god-director.js`）、10 人市民群演（`town-cast.js`）、3D 咖啡道具（`coffee-props.js`）、45° 上帝视角、头条小报、零素材音效（`town-sfx.js`）及 `street-chaos-director` AI Skill | [Day 8](docs/drops/day-08.zh-CN.md) | [`day8`](https://github.com/ZeshenTian/freeblock/tree/day8) |
 | **Day 9** | ✅ 已开源 | World Studio v2（四城强拉差、4 档规模、正交时间×天气、2D/3D 店面点选）、**6 间全新可走入 MIT 精品真店**（共 9 间 + `[F]` 互动）、Blender `tools/shop-craft/` 造店管线与 `vibe-world-generator` AI Skill | [Day 9](docs/drops/day-09.zh-CN.md) | [`day9`](https://github.com/ZeshenTian/freeblock/tree/day9) |
-| **Day 10** | 🔜 即将开源 | 完整步行/飞行/驾驶/交互世界底座 + 首个自主寻路互动 NPC | — | — |
+| **Day 10** | ✅ 本地实现 | 双语改城、画布编辑、热同步、单市民逛店、小雷达与进店隔音 | [Day 10](docs/drops/day-10.zh-CN.md) | v0.4.0 |
 
 <details>
 <summary><strong>第二章 · 活的市民（Day 11 – 21）</strong> — 点击展开</summary>

@@ -691,7 +691,7 @@ function normalizeSpawns(raw, limit, roomSlots, warnings) {
   const trafficCount = clamp(Math.round(requested), 0, 16);
   if (requested !== trafficCount) warnings.push('Traffic count was adjusted to the range 0–16.');
   const player = item.player ? validPosition(item.player, limit, warnings, 'Player spawn') : null;
-  return { trafficCount, autonomousNpcs, ...(player ? { player } : {}) };
+  return { trafficCount, autonomousNpcs, ...(item.citizenEnabled === false ? {citizenEnabled:false} : {}), ...(player ? { player } : {}) };
 }
 
 function validate(raw = {}, gridVersion = 3, expandedShops = true) {

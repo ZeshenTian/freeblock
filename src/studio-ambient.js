@@ -1,17 +1,17 @@
 import {
-  CanvasTexture, Group, MathUtils, Mesh, MeshBasicMaterial, SphereGeometry,
+  CanvasTexture, Group, Mesh, MeshBasicMaterial, SphereGeometry,
   Sprite, SpriteMaterial, SRGBColorSpace,
 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
+import { createCitizenTour } from '../client/director/autonomous-citizen.js';
 import { createActions } from '../client/world/mercer/actions.js';
 import { loadStreetMocap, LocomotionMixer } from '../client/npc/locomotion-mixer.js';
 import { disposeModelAssets } from '../client/world/dispose-assets.js';
 
 const NPC_ASSETS = './worlds/assets/mercer/npc/';
 const RADIUS = 0.32;
-const REACTION_TIME = 2.6;
 const CUES = {
   seat: { en: 'Taking a break', zh: '坐下歇一会儿' },
   stand: { en: 'Back on your feet', zh: '起身继续走' },
@@ -72,10 +72,6 @@ const SHOP_FX_SPECS = Object.freeze({
     flicker: t => 1.35 + 0.35 * Math.cos(t * 5),
   },
 });
-const REACTIONS = [
-  { en: 'Hey, easy there!', zh: '嘿，慢点儿！' },
-  { en: 'I hear you!', zh: '听见啦！' },
-];
 const horizontal = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const point = ({ x, y, z }) => ({ x, y, z });
 
@@ -161,60 +157,11 @@ function reactionBubble() {
   };
 }
 
-function makeRoutes(town, grid, walking) {
-  const nodes = new Map(town.roadGraph.nodes.map(node => [node.id, node]));
-  const spans = [];
-  for (const node of nodes.values()) {
-    const junction = node.neighbors.length >= 3 ||
-      town.blueprint.theme === 'tokyo_shibuya_rain' && node.id === town.center?.id;
-    for (const id of node.neighbors) {
-      const other = nodes.get(id);
-      const dx = Math.sign(other.x - node.x);
-      const dz = Math.sign(other.z - node.z);
-      const width = (node.width ?? 8.8) / 2 + 1.38;
-      const beside = (along, across) => ({ x: node.x + dx * along + dz * across, z: node.z + dz * along - dx * across });
-      if (junction) spans.push({ start: beside(5.55, width), end: beside(5.55, -width), crossing: true });
-      if (node.id < other.id) {
-        const length = horizontal(node, other);
-        for (const side of [-1, 1]) {
-          spans.push({ start: beside(1.1, side * width), end: beside(length - 1.1, side * width), crossing: false });
-        }
-      }
-    }
-  }
-  function onSidewalk(candidate) {
-    const floor = walking.floorAt(candidate.x, candidate.z, 0.6, 1.05);
-    if (Number.isFinite(floor) && floor >= -0.09 && !walking.blocks({ ...candidate, y: floor }, RADIUS, 1.7)) return { ...candidate, y: floor };
-    const nearest = grid.project({ ...candidate, y: 0 });
-    return nearest && nearest.y >= -0.09 && horizontal(nearest, candidate) <= 1.2 ? nearest : null;
-  }
-  const routes = [];
-  spans.sort((a, b) => {
-    const score = ({ start, end, crossing }) => Math.min(horizontal(start, town.spawn), horizontal(end, town.spawn)) - (crossing ? 3 : 0);
-    return score(a) - score(b);
-  });
-  for (const span of spans.slice(0, 18)) {
-    const start = onSidewalk(span.start);
-    const end = onSidewalk(span.end);
-    if (!start || !end) continue;
-    const from = horizontal(start, town.spawn) <= horizontal(end, town.spawn) ? start : end;
-    const to = from === start ? end : start;
-    if (routes.some(route => horizontal(route[0], from) < 2.4)) continue;
-    const route = grid.route(from, to, { maxVisited: 620 });
-    if (!route.points?.length) continue;
-    routes.push([from, ...route.points]);
-    if (routes.length === 2) break;
-  }
-  return routes;
-}
-
-function spawnCitizen(root, scene, library, route, index) {
+function spawnCitizen(root, scene, library, position, id) {
   const anchor = new Group();
-  const id = `studio-citizen-${index + 1}`;
   const model = clone(scene);
   anchor.name = id;
-  anchor.position.copy(route[0]);
-  anchor.rotation.y = Math.atan2(route[1].x - route[0].x, route[1].z - route[0].z);
+  anchor.position.copy(position);
   model.traverse(node => {
     if (/briefcase/i.test(node.name)) node.visible = false;
     if (!node.isMesh) return;
@@ -224,7 +171,7 @@ function spawnCitizen(root, scene, library, route, index) {
     if (!/blazer/i.test(node.name)) return;
     const tint = material => {
       const copy = material.clone();
-      copy.color.setHex(index === 0 ? 0x587d7a : 0x77547d);
+      copy.color.setHex(0x587d7a);
       return copy;
     };
     node.material = Array.isArray(node.material) ? node.material.map(tint) : tint(node.material);
@@ -235,73 +182,16 @@ function spawnCitizen(root, scene, library, route, index) {
   const mixer = new LocomotionMixer({ scene: model, userData: {} }, library, { groundY: anchor.position.y });
   const bubble = reactionBubble();
   if (bubble) anchor.add(bubble.sprite);
-  return {
-    id, anchor, mixer, bubble, route, waypoint: 1, direction: 1, pause: index * 0.45,
-    reaction: 0, reactions: 0, face: null, state: 'idle', text: '',
-    position: anchor.position, radius: RADIUS, speed: 1.16 + index * 0.15,
-  };
+  return { id, anchor, mixer, bubble, position: anchor.position, radius: RADIUS };
 }
 
-function rotate(anchor, yaw, dt) {
-  const difference = MathUtils.euclideanModulo(yaw - anchor.rotation.y + Math.PI, Math.PI * 2) - Math.PI;
-  anchor.rotation.y += difference * Math.min(1, dt * 9);
-}
-
-function stepCitizen(citizen, dt, language, walking, stopAtRoad) {
-  const { position, anchor, mixer } = citizen;
-  let speed = 0;
-  if (citizen.reaction > 0) {
-    citizen.reaction = Math.max(0, citizen.reaction - dt);
-    citizen.state = 'reacting';
-    rotate(anchor, Math.atan2(citizen.face.x - position.x, citizen.face.z - position.z), dt);
-  } else if (citizen.pause > 0) {
-    citizen.pause -= dt;
-    citizen.state = 'idle';
-  } else {
-    const goal = citizen.route[citizen.waypoint];
-    const distance = horizontal(position, goal);
-    const step = Math.min(distance, citizen.speed * dt);
-    const fraction = step / Math.max(.0001, distance);
-    const x = MathUtils.lerp(position.x, goal.x, fraction);
-    const z = MathUtils.lerp(position.z, goal.z, fraction);
-    const y = walking.floorAt(x, z, position.y + 0.33, 0.68);
-    const next = { x, y, z };
-    if (stopAtRoad(position, next, goal)) {
-      citizen.state = 'yielding';
-    } else if (Number.isFinite(y) && !walking.blocks(next, RADIUS, 1.7)) {
-      citizen.state = 'walking';
-      if (distance > .0001) rotate(anchor, Math.atan2(goal.x - position.x, goal.z - position.z), dt);
-      position.set(x, y, z);
-      speed = step / dt;
-      if (step >= distance - .001) {
-        if ((citizen.direction === 1 && citizen.waypoint === citizen.route.length - 1) ||
-          (citizen.direction === -1 && citizen.waypoint === 0)) {
-          citizen.direction *= -1;
-          citizen.pause = .4;
-        }
-        citizen.waypoint += citizen.direction;
-      }
-    } else {
-      citizen.state = 'idle';
-    }
-  }
-  citizen.text = citizen.reaction ? language === 'zh' ? citizen.line.zh : citizen.line.en : '';
-  citizen.bubble?.draw(citizen.text);
-  mixer.play(speed ? 'walk' : 'idle_neutral', .12);
-  if (citizen.reaction === 0) mixer.play(null, .14, true);
-  mixer.speed = speed || null;
-  mixer.groundY = position.y;
-  anchor.updateMatrixWorld(true);
-  mixer.update(dt, null, { springs: false });
-}
-
-export async function createStudioAmbient({ town, rooms, walking, grid, traffic, warn = () => {}, preloaded = preloadAmbient() }) {
+export async function createStudioAmbient({ town, rooms, walking, grid, traffic, getAudioInput, warn = () => {}, preloaded = preloadAmbient() }) {
   const { scene, library, error } = await preloaded.take();
   const root = new Group();
   root.name = 'Studio street life';
   root.userData.ciwNavigationExcluded = true;
   town.root.add(root);
-  const citizens = [];
+  let actor, tour;
   let elapsed = 0;
   let perched = null;
   let horns = 0;
@@ -315,6 +205,10 @@ export async function createStudioAmbient({ town, rooms, walking, grid, traffic,
   let detectedRoomSeats = 0;
   if (rooms?.values) {
     for (const room of rooms.values()) {
+      const doorway = interactions.find(item => item.id === room.slot.id);
+      if (doorway) {
+        interactions.push({ ...doorway, id: room.slot.id + '-threshold', point: room.entry.inside });
+      }
       for (const [index, seat] of (room.affordances?.seats ?? []).entries()) {
         detectedRoomSeats += 1;
         const approach = seat.standUpPosition ?? seat.seatPosition;
@@ -353,19 +247,26 @@ export async function createStudioAmbient({ town, rooms, walking, grid, traffic,
       { action: 'use_checkout', tone: [784, .19, .25, 'sine'] },
     ] },
     modules: [],
-  });
+  }, { getAudioInput });
   if (error) warn(`Could not load city pedestrians: ${error.message ?? error}`);
   try {
-    if (scene && library) {
-      const routes = makeRoutes(town, grid, walking);
-      for (const [index, route] of routes.entries()) citizens.push(spawnCitizen(root, scene, library, route, index));
+    if (scene && library && town.blueprint.spawns.citizenEnabled !== false) {
+      const spec = town.blueprint.spawns.autonomousNpcs[0];
+      const all = rooms.values();
+      const first = all.find(r=>r.slot.id === spec?.targetSlotId) ?? all.find(r=>r.moduleId === 'mod_corner_cafe')
+        ?? all.find(r=>r.moduleId === 'mod_ramen_shop') ?? all[0];
+      const home = spec?.x !== undefined ? spec : first?.entry.outside ?? town.spawn;
+      const at = grid.project({...home,y:home.y ?? 0}) ?? town.spawn;
+      actor = spawnCitizen(root,scene,library,at,spec?.id ?? 'studio-citizen-1');
+      tour = createCitizenTour({actor,rooms,grid,walking,town,spawn:spec,
+        occupiedSeat: seat => perched && seat && horizontal(perched.target.seat ?? perched.origin,seat.seatPosition)<0.5});
     }
   } catch (failure) {
     warn(`Could not add all city pedestrians: ${failure.message}`);
   }
   const road = (town.groundSurfaces ?? []).filter(surface => surface.surface === 'road');
   const onRoad = ({ x, z }) => road.some(bounds => x >= bounds.minX && x <= bounds.maxX && z >= bounds.minZ && z <= bounds.maxZ);
-  const residents = citizens.map(({ id, position, radius }) => ({ id, position, radius }));
+  const residents = actor ? [{id:actor.id,position:actor.position,radius:RADIUS}] : [];
 
   function nearest(position) {
     if (disposed || !position) return null;
@@ -409,13 +310,14 @@ export async function createStudioAmbient({ town, rooms, walking, grid, traffic,
   }
 
   function playShopAudio(spec) {
-    if (typeof AudioContext === 'undefined') return;
+    const input = getAudioInput?.();
+    if (!input) return;
     try {
-      if (!fxAudio && navigator.userActivation?.hasBeenActive) {
-        fxAudio = new AudioContext();
+      if (!fxAudio) {
+        fxAudio = input.context;
         fxBus = fxAudio.createGain();
         fxBus.gain.value = 0.11;
-        fxBus.connect(fxAudio.destination);
+        fxBus.connect(input);
       }
       if (!fxAudio) return;
       if (fxAudio.state === 'suspended') fxAudio.resume().catch(() => {});
@@ -478,6 +380,7 @@ export async function createStudioAmbient({ town, rooms, walking, grid, traffic,
       const active = !effects.state.alarm;
       effects.triggerAction(active ? 'trigger_bank_alarm' : 'reset_bank_alarm');
       if (alarm) alarm.visible = active;
+      if (active) tour?.react('alarm',target.position);
       showFeedback(type, active ? CUES.alarmOn : CUES.alarmOff);
       return { id, type, active };
     }
@@ -510,19 +413,7 @@ export async function createStudioAmbient({ town, rooms, walking, grid, traffic,
   function honk(position) {
     if (disposed || !position) return 0;
     horns += 1;
-    let reactions = 0;
-    for (const [index, citizen] of citizens.entries()) {
-      if (horizontal(position, citizen.position) > 28) continue;
-      citizen.face = point(position);
-      citizen.line = REACTIONS[index % REACTIONS.length];
-      citizen.reaction = REACTION_TIME;
-      citizen.reactions += 1;
-      citizen.state = 'reacting';
-      citizen.mixer.play('idle_neutral', .12);
-      citizen.mixer.play(index === 0 ? 'wave_greet' : 'point_at', .12, true);
-      reactions += 1;
-    }
-    return reactions;
+    return tour?.react('horn',position) ?? 0;
   }
 
   function tick(dt, player, language = 'en') {
@@ -563,7 +454,7 @@ export async function createStudioAmbient({ town, rooms, walking, grid, traffic,
         return false;
       });
     }
-    for (const citizen of citizens) stepCitizen(citizen, frame, language, walking, stopAtRoad);
+    tour?.tick(frame, language, stopAtRoad);
   }
 
   return {
@@ -572,6 +463,12 @@ export async function createStudioAmbient({ town, rooms, walking, grid, traffic,
     nearest,
     trigger,
     honk,
+    alarm(at) {
+      effects.triggerAction('trigger_bank_alarm');
+      if (alarm) alarm.visible = true;
+      tour?.react('alarm',at);
+    },
+    citizenState: () => tour ? [tour.getState()] : [],
     residents: () => disposed ? [] : residents,
     getState: () => ({
       seated: Boolean(perched), seatId: perched?.target.id ?? null,
@@ -579,10 +476,7 @@ export async function createStudioAmbient({ town, rooms, walking, grid, traffic,
       detectedRoomSeats,
       shopFxCounts: { ...shopFxCounts },
       activeShopFx: [...shopFxActive.values()].map(entry => entry.type),
-      citizens: citizens.map(citizen => ({
-        id: citizen.id, position: point(citizen.position), yaw: citizen.anchor.rotation.y,
-        state: citizen.state, bubble: citizen.text, reactions: citizen.reactions,
-      })),
+      citizens: tour ? [tour.getState()] : [],
       feedback: feedback?.until > elapsed
         ? { type: feedback.type, label: { ...feedback.label }, timeRemaining: feedback.until - elapsed }
         : null,
@@ -595,19 +489,17 @@ export async function createStudioAmbient({ town, rooms, walking, grid, traffic,
         for (const item of entry.materials) item.material.emissiveIntensity = item.base;
       }
       shopFxActive.clear();
-      fxAudio?.close().catch(() => {});
+      fxBus?.disconnect();
       fxAudio = null;
       fxBus = null;
       perched = null;
       feedback = null;
       effects.state.alarm = false;
       effects.state.jukebox = false;
-      for (const citizen of citizens) {
-        citizen.mixer.dispose();
-        citizen.bubble?.dispose();
-      }
+      actor?.mixer.dispose();
+      actor?.bubble?.dispose();
       disposeModelAssets([scene, root]);
-      citizens.length = 0;
+      tour = null;
       residents.length = 0;
       root.clear();
       root.removeFromParent();

@@ -1,3 +1,5 @@
+import { createRadarMinimap } from '../client/world/radar-minimap.js';
+import { createSpatialSoundscape } from '../client/audio/spatial-soundscape.js';
 import { createWorldController } from '../client/world/world-controller.js';
 import { parseVibePrompt, setCustomParser } from '../client/world/vibe-command-parser.js';
 import { createCanvasBuilder } from '../client/world/canvas-builder.js';
@@ -55,6 +57,7 @@ ${action('room', 'upload')}
 <div id="studio-tools" class="studio-grid studio-cities" hidden data-id="tools"></div>
 ${action('export', 'download', 'class="studio-export-btn"')}
 </aside>
+<div class="studio-navigation" hidden><canvas class="studio-radar" aria-label="Town radar"></canvas><button type="button" data-id="sound"></button></div>
 <form class="studio-command" autocomplete="off" hidden><input data-id="prompt" maxlength="1000" />
 <button data-id="send" type="submit">↑</button>
 ${[0,1,2].map(i=>'<button type="button" data-id="quick'+i+'"></button>').join('')}
@@ -63,6 +66,10 @@ ${[0,1,2].map(i=>'<button type="button" data-id="quick'+i+'"></button>').join(''
 <span class="studio-load" role="status"></span><span class="studio-cross" hidden>+</span><span class="studio-help" hidden></span><span class="studio-context" hidden></span>`;
 
 const el = id => hud.querySelector(`[data-id="${id}"]`);
+const radarCanvas = hud.querySelector('.studio-radar');
+const radar = createRadarMinimap(radarCanvas);
+const sound = createSpatialSoundscape();
+let audioWanted = false;
 const state = {
   lang: params.get('lang') === 'zh' ? 'zh' : 'en',
   view: 'build',
@@ -98,6 +105,7 @@ const LEGACY_WEATHERS = new Set([
 
 const scene = new Scene();
 const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.info.autoReset = false;
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
 const lighting = createStudioLighting(renderer, scene);
 const picker = createStudioSlotPicker(scene);
@@ -299,6 +307,9 @@ function sync() {
   if (!editing || loading) builder.clear();
   const form = hud.querySelector('.studio-command');
   form.hidden = play || !bp;
+  hud.querySelector('.studio-navigation').hidden = !play;
+  el('sound').ariaPressed = String(audioWanted);
+  el('sound').textContent = audioWanted ? tr('Sound on','声音开') : tr('Sound off','声音关');
   el('prompt').placeholder = tr('Edit the town…','输入改城指令…');
   el('prompt').ariaLabel = el('prompt').placeholder;
   for (const [i, pair] of shortcuts.entries()) el('quick'+i).textContent = tr(...pair);
@@ -319,9 +330,20 @@ function sync() {
   el('reopen').hidden = !state.fold || play || !bp;
   for (const id of ['fold', 'reopen']) el(id).ariaExpanded = String(!dock.hidden);
   for (const node of hud.querySelectorAll('header :is(a,strong,[data-id="lang"])')) node.hidden = play;
-  hud.querySelector('.studio-cross').hidden = !play;
+  hud.querySelector('.studio-cross').hidden = true;
+  hud.querySelector('.studio-topbar').hidden = play;
   hud.querySelector('header a').href = `?mode=play&lang=${state.lang}`;
-  el('view').textContent = play ? tr('Build', '建造') : tr('Play ▸', '游玩 ▸');
+  const toggle = el('view');
+  const nav = hud.querySelector('.studio-navigation');
+  if (play) {
+    if (toggle.parentElement !== nav) nav.insertBefore(toggle,el('sound'));
+    if (radarCanvas.parentElement !== toggle) toggle.replaceChildren(radarCanvas);
+  } else {
+    if (radarCanvas.parentElement === toggle) nav.prepend(radarCanvas);
+    if (toggle.parentElement === nav) el('lang').before(toggle);
+    toggle.textContent = tr('Play ▸','游玩 ▸');
+  }
+  toggle.title = toggle.ariaLabel = play ? tr('Return to build · Esc','返回建造 · Esc') : tr('Play','游玩');
   el('view').disabled = !world;
   el('lang-label').textContent = tr('中文', 'EN');
   el('fold').ariaLabel = tr('Fold panel', '折叠面板');
@@ -341,10 +363,10 @@ function sync() {
         'WASD move · Click to look · E drive · F interact · G fly',
         'WASD 行走 · 点击环顾 · E 驾驶 · F 互动 · G 航拍',
       );
-  help.hidden = !play;
+  help.hidden = true;
   help.classList.toggle('faded', performance.now() > helpUntil);
   badge.textContent = context;
-  badge.hidden = !play || !context;
+  badge.hidden = true;
 
   picker.setVisible(!play && !preview && Boolean(world));
   if (!bp || !world) return;
@@ -507,7 +529,8 @@ async function rebuild(raw, { requiredSlot, cameraMode = 'auto' } = {}) {
   let next;
   try {
     next = await compileTown(bp, text => warnings.push(text), {
-      requiredSlot, language: state.lang,
+      requiredSlot, language: state.lang, getAudioInput: sound.getInput,
+      onHorn: at => sound.playSfx('horn', at),
       onBaseReady(town) {
         if (closed || ticket !== own) return;
         preview = town;
@@ -545,6 +568,7 @@ async function rebuild(raw, { requiredSlot, cameraMode = 'auto' } = {}) {
   const previous = world;
   world = next;
   blueprint = bp;
+  radar.setWorld({...next,roomSlots:next.rooms.values(),zones:bp.zones});
   zones?.dispose();
   zones = createWorldZones({zones: bp.zones, root: next.root, onAction: zoneAction});
   if (!controller) controller = createWorldController(bp);
@@ -587,7 +611,9 @@ async function rebuild(raw, { requiredSlot, cameraMode = 'auto' } = {}) {
 
 function zoneAction(event) {
   if (event.action === 'trigger_alarm') {
-    world.ambient.honk(event.position);
+    world.ambient.alarm(event.position);
+    radar.pulse(event.position,'alarm');
+    sound.playSfx('alarm',event.position);
     notify(tr('Alarm!','警报！'));
   } else if (event.action === 'show_toast') notify(event.message || event.label);
 }
@@ -653,7 +679,7 @@ function getState() {
       .map(({ id, type, position: pos, seat }) => ({ id, type, position: pos, seat })),
     loadedRooms: world?.rooms.values().map(r => ({
       id: r.slot.id,
-      profile: r.profile,
+      profile: r.profile, moduleId:r.moduleId, bounds:r.bounds,
       entry: r.entry,
       floors: r.floorMeshes.length,
       affordances: r.affordances.summary,
@@ -686,6 +712,7 @@ function vehicleState() {
 function setView(view) {
   if (!world || !['play', 'build'].includes(view)) return;
   cancelCameraTween();
+  sound.setMuted(view !== 'play' || !audioWanted);
   state.view = view;
   context = '';
   helpUntil = performance.now() + 6500;
@@ -876,6 +903,11 @@ el('lang').onclick = () => {
   sync();
 };
 
+el('sound').onclick = async () => {
+  audioWanted = audioWanted ? false : await sound.unlock();
+  sound.setMuted(!audioWanted || state.view !== 'play');
+  sync();
+};
 el('rooms').onclick = () => {
   state.editOpen = false;
   state.roomsOpen = !state.roomsOpen;
@@ -1001,6 +1033,7 @@ addEventListener('keydown', e => {
   if (!world || e.target.matches('input,textarea,select') || e.ctrlKey || e.metaKey) return;
   if (state.view === 'build' && ['KeyW', 'KeyG', 'KeyE'].includes(e.code)) setView('play');
   if (state.view !== 'play') return;
+  if (e.code === 'Escape') { setView('build'); return; }
   if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
   keys.add(e.code);
   if (e.repeat) return;
@@ -1008,7 +1041,11 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyE' && !state.ghost && !world.ambient.seated) applyPose(car.toggle(position));
   if (e.code === 'KeyG' && !car.driving && !world.ambient.seated) state.ghost = !state.ghost;
   if (e.code === 'KeyL') car.toggleLights();
-  if (e.code === 'KeyH') car.honk();
+  if (e.code === 'KeyH') {
+    if (!car.driving) { world.ambient.honk(position); sound.playSfx('horn',position); }
+    else car.honk();
+    radar.pulse(car.driving ? car.position : position,'horn');
+  }
   if (e.code === 'KeyF') interact();
   refreshContext();
   sync();
@@ -1086,6 +1123,7 @@ resize();
 sync();
 
 renderer.setAnimationLoop(time => {
+  renderer.info.reset();
   const dt = Math.min(0.08, (time - previousTime) / 1000);
   previousTime = time;
   if (preview) {
@@ -1122,12 +1160,18 @@ renderer.setAnimationLoop(time => {
     hudClock = 0.2;
   }
   lighting.step(dt, camera);
+  if (play) {
+    radar.render(dt,{position,yaw,traffic:[...world.traffic.stats().cars,{position:car.position}],npcs:world.ambient.citizenState(),lang:state.lang});
+    sound.update(dt,{position,yaw,slots:world.rooms.values(),weather:blueprint.weather,vehicle:car.driving ? car : null});
+  }
   world.rooms.updateDetail(camera);
   renderer.render(scene, camera);
 });
 
 window.__freeblockDebug = {
   getStudioState: getState,
+  getMinimapStats: () => radar.getStats(), getSoundscapeState: () => sound.getState(),
+  getCitizenState: () => world?.ambient.citizenState() ?? [],
   applyCommand, applyWorldPatch, setCustomParser, exportBlueprint: () => controller.exportBlueprint(),
   undo: () => historyEdit('undo'), redo: () => historyEdit('redo'),
   toShareUrl: () => controller.toShareUrl(), getZoneLog: () => zones.getLog(),
@@ -1193,6 +1237,8 @@ addEventListener('pagehide', e => {
   closed = true;
   renderer.setAnimationLoop(null);
   disconnectLive?.();
+  radar.dispose();
+  sound.dispose();
   builder.dispose();
   zones?.dispose();
   picker.dispose();

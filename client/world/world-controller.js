@@ -47,7 +47,8 @@ export function validatePatchOps(ops) {
       const zone = operation.zone ?? operation;
       const bounds = zone.bounds ?? zone;
       valid = coords(zone.position ?? zone) || ['minX', 'maxX', 'minZ', 'maxZ'].every(name => numeric(bounds[name]));
-    } else if (op === 'spawn_npc') {
+    } else if (op === 'remove_npc') valid = true;
+    else if (op === 'spawn_npc') {
       const npc = operation.npc ?? operation;
       valid = record(npc) && (!npc.position || coords(npc.position));
     }
@@ -117,7 +118,11 @@ function patchBlueprint(value, operations) {
       upsert(next.zones, operation.zone ?? operation);
     } else if (op === 'remove_zone') {
       next.zones = next.zones.filter((zone) => zone.id !== operation.id);
+    } else if (op === 'remove_npc') {
+      next.spawns.autonomousNpcs = [];
+      next.spawns.citizenEnabled = false;
     } else if (op === 'spawn_npc') {
+      delete next.spawns.citizenEnabled;
       const npc = operation.npc ?? operation;
       next.spawns.autonomousNpcs = [{ ...npc, id: npc.id || 'citizen_1' }];
     }

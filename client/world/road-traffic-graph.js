@@ -1,4 +1,4 @@
-import { DynamicDrawUsage, Group, InstancedMesh, Matrix4 } from 'three';
+import { DynamicDrawUsage, Float32BufferAttribute, MeshStandardMaterial, Group, InstancedMesh, Matrix4 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bakeStaticGeometry } from './static-mesh-batch.js';
 import { mercerVehicle } from './mercer-vehicle.js';
@@ -91,9 +91,39 @@ function locateCar(car, y) {
   model.group.rotation.y = car.yaw;
 }
 
+// The authored fleet uses solid paints, metals and trims. Keep their individual
+// PBR response in vertex attributes so each make needs just one opaque body pass.
+function fleetBodyMaterial() {
+  const material = new MeshStandardMaterial({vertexColors:true});
+  material.onBeforeCompile = shader => {
+    shader.vertexShader = 'attribute vec2 fleetSurface; varying vec2 vFleetSurface;\n' + shader.vertexShader
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFleetSurface = fleetSurface;');
+    shader.fragmentShader = 'varying vec2 vFleetSurface;\n' + shader.fragmentShader
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vFleetSurface.x;')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vFleetSurface.y;');
+  };
+  return material;
+}
+
+function bakeFleetSurface(part, material) {
+  const count = part.attributes.position.count;
+  const colors = new Float32Array(count * 3), surface = new Float32Array(count * 2);
+  for (let i=0;i<count;i++) {
+    material.color.toArray(colors,i*3);
+    surface[i*2]=material.roughness;
+    surface[i*2+1]=material.metalness;
+  }
+  for (const name of Object.keys(part.attributes)) {
+    if (name !== 'position' && name !== 'normal') part.deleteAttribute(name);
+  }
+  part.setAttribute('color',new Float32BufferAttribute(colors,3));
+  part.setAttribute('fleetSurface',new Float32BufferAttribute(surface,2));
+}
+
 // Cars of the same make share batched body parts. Tail lights retain independent intensity.
 function batchFleet(root, cars) {
   const batches = [];
+  const bodyMaterial = fleetBodyMaterial();
   const pose = new Matrix4();
   for (const name of modelNames) {
     const fleet = cars.filter(car => car.model.group.name === name);
@@ -103,8 +133,14 @@ function batchFleet(root, cars) {
     const byMaterial = new Map();
     source.group.traverse(node => {
       if (!node.isMesh || node.material === source.tailMat) return;
-      if (!byMaterial.has(node.material)) byMaterial.set(node.material, []);
-      byMaterial.get(node.material).push(bakeStaticGeometry(node, node.matrixWorld));
+      const original = node.material;
+      const solid = original.isMeshStandardMaterial && !original.transparent && !original.map && !original.normalMap
+        && !original.emissive?.getHex() && !original.vertexColors && !original.metalnessMap && !original.roughnessMap;
+      const part = bakeStaticGeometry(node,node.matrixWorld);
+      const material = solid ? bodyMaterial : original;
+      if (solid) bakeFleetSurface(part,original);
+      if (!byMaterial.has(material)) byMaterial.set(material,[]);
+      byMaterial.get(material).push(part);
     });
     for (const [material, parts] of byMaterial) {
       const geometry = mergeGeometries(parts);
@@ -150,6 +186,7 @@ function batchFleet(root, cars) {
       }
     },
     dispose() {
+      bodyMaterial.dispose();
       for (const { batch } of batches) {
         batch.geometry.dispose();
         batch.dispose();
