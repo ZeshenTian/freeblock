@@ -63,3 +63,32 @@ test('shop audit rejects a misspelled protected material and uploaded names cann
     null,
   );
 });
+
+test('overview batches retain opaque and transparent meshes, indices, transforms and emission', async () => {
+  const { createRoomOverview } = await import('../client/world/room-overview.js');
+  const { BoxGeometry, Group, Mesh, MeshStandardMaterial } = await import('three');
+  const group = new Group();
+  group.position.x = 4;
+  for (const x of [0, 2, 6]) {
+    const mesh = new Mesh(new BoxGeometry(), new MeshStandardMaterial({ transparent: x === 6, emissive: 0xff0000 }));
+    if (x === 2) mesh.geometry = mesh.geometry.toNonIndexed();
+    mesh.position.x = x;
+    group.add(mesh);
+  }
+  group.updateMatrixWorld(true);
+  const old = globalThis.document;
+  try {
+    globalThis.document = { createElement: () => ({ getContext: () => ({ fillRect() {} }) }) };
+    const [opaque, glass] = createRoomOverview(group).children;
+    assert.equal(opaque.geometry.index.count, 72);
+    assert.equal(opaque.geometry.index.getX(36), 24);
+    assert.equal(opaque.geometry.attributes.position.count, 60);
+    assert.equal(opaque.geometry.attributes.position.getX(24), 2.5);
+    assert.equal(glass.geometry.attributes.position.getX(0), 6.5);
+    assert.equal(glass.geometry.attributes.roomEmission.getX(0), 1);
+    assert.equal(glass.material.transparent, true);
+  } finally {
+    if (old === undefined) delete globalThis.document;
+    else globalThis.document = old;
+  }
+});

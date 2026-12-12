@@ -31,7 +31,7 @@
      town.dispose();
 @@ -129,32 +123,7 @@
    try {
-     onBaseReady?.(town);
+     onBaseReady?.(town, rooms);
      preloaded = preloadAmbient();
 -    // Wait for every sibling before reclaiming a partially compiled town.
 -    const loads = [

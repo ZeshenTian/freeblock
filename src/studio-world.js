@@ -127,7 +127,7 @@ export async function compileTown(blueprint, warn, { requiredSlot, language, get
     root.removeFromParent();
   }
   try {
-    onBaseReady?.(town);
+    onBaseReady?.(town, rooms);
     preloaded = preloadAmbient();
     // Wait for every sibling before reclaiming a partially compiled town.
     const loads = [

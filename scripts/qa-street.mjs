@@ -124,12 +124,15 @@ async function measure(page, room) {
       prev = draws;
       last = t;
     }
+    const intervals = times.slice();
     times.sort((a, b) => a - b);
     return {
       p50: times[Math.floor(times.length * 0.5)],
       p95: times[Math.floor(times.length * 0.95)],
       peak: Math.max(...calls),
       frames: times.length,
+      intervals,
+      calls,
       textures: qa.getRenderStats().textures,
     };
   }, start);
@@ -183,7 +186,11 @@ export async function capture(browser, base, out, perf, all = false) {
         await page.close();
       }
       await save(out, 'metrics', results);
-      console.log(theme, i, row.runs[i] ?? row.shots.length);
+      console.log(
+        theme,
+        i,
+        row.runs[i] ? (({ intervals, calls, ...summary }) => summary)(row.runs[i]) : row.shots.length,
+      );
     }
   }
   return results;

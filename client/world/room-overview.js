@@ -1,7 +1,7 @@
 // Keep the complete authored shop silhouette and albedo visible from across town.
 // Furniture, facade and signs share an atlas in the distant representation.
 import {
-  BufferGeometry, CanvasTexture, Float32BufferAttribute, Group, Matrix3, Matrix4,
+  BufferGeometry, CanvasTexture, BufferAttribute, Group, Matrix3, Matrix4,
   Mesh, MeshStandardMaterial, SRGBColorSpace, Vector2, Vector3,
 } from 'three';
 
@@ -57,38 +57,47 @@ export function createRoomOverview(group) {
   const inverse = group.matrixWorld.clone().invert();
   const point = new Vector3(), normal = new Vector3(), uv = new Vector2();
   for (const transparent of [false, true]) {
-    const positions = [], normals = [], colors = [], emission = [], coords = [], tiles = [], indices = [];
-    for (const mesh of sources) {
+    // Allocate the final buffers once instead of growing seven arrays and copying them.
+    const meshes = sources.filter(mesh => Boolean(mesh.material.transparent) === transparent);
+    if (!meshes.length) continue;
+    const vertices = meshes.reduce((count, m) => count + m.geometry.attributes.position.count, 0);
+    const elements = meshes.reduce((count, m) => count + (m.geometry.index ?? m.geometry.attributes.position).count, 0);
+    const positions = new Float32Array(vertices * 3), normals = new Float32Array(vertices * 3);
+    const colors = new Float32Array(vertices * 3), emission = new Float32Array(vertices * 3);
+    const coords = new Float32Array(vertices * 2), tiles = new Float32Array(vertices * 2);
+    const indices = vertices > 65535 ? new Uint32Array(elements) : new Uint16Array(elements);
+    let start = 0, cursor = 0;
+    for (const mesh of meshes) {
       const mat = mesh.material;
-      if (Boolean(mat.transparent) !== transparent) continue;
       const { position, normal: norm, uv: tex } = mesh.geometry.attributes;
       const matrix = new Matrix4().multiplyMatrices(inverse, mesh.matrixWorld);
       const normalMatrix = new Matrix3().getNormalMatrix(matrix);
       const index = maps.indexOf(mat.map || null);
-      const start = positions.length / 3;
       const glow = mat.emissive?.toArray().map(channel => channel * mat.emissiveIntensity) ?? [0, 0, 0];
       for (let i = 0; i < position.count; i++) {
         point.fromBufferAttribute(position, i).applyMatrix4(matrix);
-        positions.push(point.x, point.y, point.z);
+        const v = start + i;
+        point.toArray(positions, v * 3);
         if (norm) normal.fromBufferAttribute(norm, i).applyNormalMatrix(normalMatrix);
         else normal.set(0, 1, 0);
-        normals.push(normal.x, normal.y, normal.z);
-        colors.push(mat.color.r, mat.color.g, mat.color.b);
-        emission.push(...glow);
+        normal.toArray(normals, v * 3);
+        mat.color.toArray(colors, v * 3);
+        emission.set(glow, v * 3);
         if (tex) uv.fromBufferAttribute(tex, i);
         else uv.set(0, 0);
-        coords.push(uv.x, uv.y);
-        tiles.push(index % columns, Math.floor(index / columns));
+        uv.toArray(coords, v * 2);
+        tiles[v * 2] = index % columns;
+        tiles[v * 2 + 1] = Math.floor(index / columns);
       }
       const original = mesh.geometry.index;
-      for (let i = 0; i < (original?.count ?? position.count); i++) indices.push(start + (original ? original.getX(i) : i));
+      for (let i = 0; i < (original?.count ?? position.count); i++) indices[cursor++] = start + (original ? original.getX(i) : i);
+      start += position.count;
     }
-    if (!positions.length) continue;
     const geometry = new BufferGeometry();
     for (const [name, data, size] of [['position', positions, 3], ['normal', normals, 3], ['color', colors, 3], ['roomEmission', emission, 3], ['uv', coords, 2], ['atlasCell', tiles, 2]]) {
-      geometry.setAttribute(name, new Float32BufferAttribute(data, size));
+      geometry.setAttribute(name, new BufferAttribute(data, size));
     }
-    geometry.setIndex(indices);
+    geometry.setIndex(new BufferAttribute(indices, 1));
     const material = new MeshStandardMaterial({
       map: texture, vertexColors: true, roughness: transparent ? .18 : .72,
       transparent, opacity: transparent ? .36 : 1, depthWrite: !transparent,

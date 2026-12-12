@@ -525,9 +525,9 @@ async function rebuild(raw, { requiredSlot, cameraMode = 'auto' } = {}) {
     next = await compileTown(bp, text => warnings.push(text), {
       requiredSlot, language: state.lang, getAudioInput: sound.getInput,
       onHorn: at => sound.playSfx('horn', at),
-      onBaseReady(town) {
+      onBaseReady(town, rooms) {
         if (closed || ticket !== own) return;
-        preview = town;
+        preview = { root: town.root, rooms, dirty: true };
         if (world) world.root.visible = false;
         picker.setVisible(false);
         scene.add(town.root);
@@ -538,6 +538,7 @@ async function rebuild(raw, { requiredSlot, cameraMode = 'auto' } = {}) {
       onRoomProgress(event) {
         if (closed || ticket !== own) return;
         progress = event;
+        if (preview) preview.dirty = true;
         sync();
       },
     });
@@ -1124,6 +1125,7 @@ function walk(dt) {
 }
 
 function resize() {
+  if (preview) preview.dirty = true;
   renderer.setSize(innerWidth, innerHeight, false);
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
@@ -1137,7 +1139,11 @@ renderer.setAnimationLoop(time => {
   const dt = Math.min(0.08, (time - previousTime) / 1000);
   previousTime = time;
   if (preview) {
-    renderer.render(scene, camera);
+    // The overview camera is stationary during loading. Only a new room or a resize changes it.
+    if (preview.dirty) {
+      preview.dirty = false;
+      preview.rooms.drawPreview(() => renderer.render(scene, camera));
+    }
     return;
   }
   if (!world) return;

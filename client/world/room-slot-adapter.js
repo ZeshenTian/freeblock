@@ -356,6 +356,12 @@ export function createRoomSlotAdapter({ root, roomSlots, loader, queries, onChan
     disposeModelAssets(record.scenes);
   }
 
+  function prepareOverview(record) {
+    if (record.overview) return;
+    record.finish ??= dressShop(record, blueprint);
+    record.overview = createRoomOverview(record.root);
+  }
+
   function detach(slotId) {
     pending.delete(slotId);
     const record = rooms.get(slotId);
@@ -423,18 +429,37 @@ export function createRoomSlotAdapter({ root, roomSlots, loader, queries, onChan
       onChange?.(slotId, record);
       return record;
     },
-    // Initialize only after collision and affordance scans have consumed the originals.
+    // Temporarily draw the same atlas that will be used at this distance in play.
+    // Restore the original hierarchy before the walking and seat scans run.
+    drawPreview(draw) {
+      const swapped = [];
+      try {
+        for (const record of rooms.values()) {
+          if (record.profile !== 'mercer_shop' || !record.moduleId || !record.model.visible) continue;
+          prepareOverview(record);
+          if (!record.overview) continue;
+          swapped.push(record);
+          record.model.visible = false;
+          record.root.add(record.overview);
+        }
+        draw();
+      } finally {
+        for (const record of swapped) {
+          record.overview.removeFromParent();
+          record.model.visible = true;
+        }
+      }
+    },
     updateDetail(camera) {
       for (const record of rooms.values()) {
         if (record.profile !== 'mercer_shop' || !record.moduleId) continue;
         const far = camera.position.distanceTo(record.root.position) > Math.max(10, record.slot.depth + 1);
-        if (!record.overview) {
-          record.finish = dressShop(record, blueprint);
-          record.overview = createRoomOverview(record.root);
-          if (record.finish) record.root.add(record.finish);
-          if (record.overview) record.root.add(record.overview);
-        }
+        prepareOverview(record);
         if (record.overview) {
+          if (!record.overview.parent) {
+            if (record.finish) record.root.add(record.finish);
+            record.root.add(record.overview);
+          }
           record.overview.visible = far;
           if (record.finish) record.finish.visible = camera.position.distanceToSquared(record.root.position) < 28 ** 2;
           if (!far && !record.detail) {
