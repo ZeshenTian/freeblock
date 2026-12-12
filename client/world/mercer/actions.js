@@ -67,7 +67,7 @@ export function createActions(loaded, { getAudioInput } = {}) {
   };
   const signals = [];
   const lamps = [];
-  let audio, bus, beat = 0, nextBeat = 0;
+  let audio, bus, beat = 0, nextBeat = 0, record;
 
   for (const mod of modules) {
     if (!['mod_bank_lobby', 'mod_afterglow_bar'].includes(mod.id)) continue;
@@ -156,6 +156,10 @@ export function createActions(loaded, { getAudioInput } = {}) {
 
   return {
     state,
+    setRecord(notes) {
+      record = notes.slice();
+      beat = nextBeat = 0;
+    },
     triggerAction,
     nearest([x, y, z], maxDist = 1.6, filter) {
       return nearest([x, y, z], maxDist, filter)?.item ?? null;
@@ -185,7 +189,11 @@ export function createActions(loaded, { getAudioInput } = {}) {
       if (!audio || audio.state !== 'running' || t < nextBeat) return;
       nextBeat = t + 0.49;
       if (state.alarm) tone(146, 0.24, 0.44, 'triangle');
-      if (state.jukebox) {
+      if (state.jukebox && record) {
+        const note = record[beat++ % record.length];
+        tone(note, .43, .23, 'triangle');
+        tone(note / 2, .34, .13, 'sine');
+      } else if (state.jukebox) {
         const chords = [
           [130.81, 164.81, 196, 246.94],
           [110, 130.81, 164.81, 196],

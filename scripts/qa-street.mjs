@@ -36,7 +36,7 @@ export async function open(browser, base, theme, extra = '&hud=0', count = 9, vi
     viewport: { width: 1280, height: 720 },
     deviceScaleFactor: 1,
     serviceWorkers: 'block',
-    recordVideo: video ? {dir: video, size: {width: 1280,height: 720}} : undefined,
+    recordVideo: video ? { dir: video, size: { width: 1280, height: 720 } } : undefined,
   });
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -68,7 +68,13 @@ export async function open(browser, base, theme, extra = '&hud=0', count = 9, vi
     });
   });
   await page.goto(
-    base + '?mode=studio&view=play&lang=zh&scale=town_3x3&seed=42&theme=' + theme + '&time=day&weather=clear' + extra,
+    base +
+      '?mode=studio&view=play&lang=zh&scale=' +
+      (count === 3 ? 'single_street' : 'town_3x3') +
+      '&seed=42&theme=' +
+      theme +
+      '&time=day&weather=clear' +
+      extra,
   );
   await page.waitForFunction((n) => window.__freeblockDebug?.getStudioState().loadedRooms?.length === n, count, {
     timeout: 90000,

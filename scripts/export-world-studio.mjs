@@ -53,7 +53,7 @@ async function assemble(stage) {
   }
   for (const file of ['LICENSE', 'client/audio/town-sfx.js', 'client/director/room-interactions.js',
     'scripts/dev-world.mjs', 'scripts/dev.mjs', 'scripts/test-town-generator.mjs',
-    'scripts/test-town-studio-systems.mjs', 'scripts/test-street-style.mjs', 'scripts/test-vibe-world-studio.mjs',
+    'scripts/test-town-studio-systems.mjs', 'scripts/test-street-style.mjs', 'scripts/test-shop-events.mjs', 'scripts/test-vibe-world-studio.mjs',
     'public/worlds/assets/mercer/npc/office.glb', 'public/worlds/assets/mercer/npc/street-mocap.glb']) files.add(file);
   const rooms = JSON.parse(await readFile(path.join(root, 'public/worlds/room-catalog.json')));
   const shops = new Set(rooms.filter(room => room.url).map(room => room.url));

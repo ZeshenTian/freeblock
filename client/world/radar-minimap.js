@@ -78,7 +78,7 @@ export function createRadarMinimap(canvas) {
       pulses.push({ position: { ...position }, type, born: time });
       if (pulses.length > 8) pulses.shift();
     },
-    render(dt, { position, yaw = 0, traffic = [], npcs = [], lang = 'en' } = {}) {
+    render(dt, { position, target, yaw = 0, traffic = [], npcs = [], lang = 'en' } = {}) {
       if (!ctx || disposed || !Number.isFinite(position?.x) || !Number.isFinite(position?.z)) return;
       time += Math.max(0, dt || 0);
       const size = canvas.clientWidth || 168;
@@ -155,6 +155,14 @@ export function createRadarMinimap(canvas) {
         const slot = room.slot ?? room;
         const p = project(room.entry?.position ?? slot.position ?? slot);
         const canSee = dot(p, 4.2, /bank/.test(slot.id) ? '#f0bd72' : '#78bcb6');
+        if (canSee && target === slot.id) {
+          ctx.strokeStyle = '#ffd267';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(p.x,p.y,7.5+1.25*Math.sin(time*5),0,Math.PI*2);
+          ctx.stroke();
+          reserveMarker(p,9);
+        }
         if (canSee) dot(p, 1.5, '#14242a', false);
         const label = labels[room.moduleId]?.[lang === 'zh' ? 1 : 0] ?? '#' + (i + 1);
         return { id: slot.id, moduleId: room.moduleId, label, ...p, visible: canSee };
@@ -232,7 +240,7 @@ export function createRadarMinimap(canvas) {
         height: pixels,
         roads: (roadGraph.edges ?? []).length,
         player: { x: position.x, z: position.z, yaw },
-        rooms: roomPoints,
+        target, rooms: roomPoints,
         npcs: npcPoints,
         roomCount: roomPoints.length,
         npcCount: npcPoints.length,

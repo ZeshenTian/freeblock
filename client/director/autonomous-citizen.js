@@ -33,6 +33,7 @@ export function createCitizenTour({ actor, rooms, grid, walking, town, spawn, oc
   let waiting = 0,
     lookAt,
     returnPath = [];
+  let guidance;
   const visited = new Set();
   const crossings = town.roadGraph.nodes.filter((n) => n.neighbors.length >= 3);
   const floor = (p) => {
@@ -57,9 +58,7 @@ export function createCitizenTour({ actor, rooms, grid, walking, town, spawn, oc
         if (!near || near === (horizontal ? Math.sign(goal.x - n.x) : Math.sign(goal.z - n.z))) continue;
         for (const side of [-1, 1]) {
           const corner = (k) =>
-            horizontal
-              ? { x: n.x + k * 5.55, z: n.z + side * 5.55 }
-              : { x: n.x + side * 5.55, z: n.z + k * 5.55 };
+            horizontal ? { x: n.x + k * 5.55, z: n.z + side * 5.55 } : { x: n.x + side * 5.55, z: n.z + k * 5.55 };
           const a = floor(corner(near)),
             b = floor(corner(-near));
           if (!a || !b || distance(position, a) + distance(b, goal) > span * 1.3) continue;
@@ -73,6 +72,7 @@ export function createCitizenTour({ actor, rooms, grid, walking, town, spawn, oc
     return route(position, goal);
   }
   function nextRoom() {
+    guidance = null;
     index = (index + 1) % Math.max(1, places.length);
     path = [];
     returnPath = [];
@@ -106,6 +106,7 @@ export function createCitizenTour({ actor, rooms, grid, walking, town, spawn, oc
         nextRoom();
         return;
       }
+      guidance = null;
       visited.add(room.slot.id);
       bubble = dialogue(lines[room.moduleId] ?? ['I like this room.', '这间屋子布置得真好。']);
       const seats = [...(room.affordances?.seats ?? [])]
@@ -163,19 +164,55 @@ export function createCitizenTour({ actor, rooms, grid, walking, town, spawn, oc
       bubble = null;
     } else nextRoom();
   }
+  function guide(id, line, pickup, remaining = 100) {
+    const goal = places.findIndex((r) => r.slot.id === id);
+    if (goal < 0) return;
+    stand();
+    const current = places.find((r) => roomContains(r, position));
+    const exit = current && route(position, current.entry.outside);
+    if (current && !exit) {
+      nextRoom();
+      return;
+    }
+    index = goal;
+    path = exit ?? [];
+    returnPath = [];
+    stage = 'approach';
+    waiting = 0;
+    dwell = 0.75;
+    const meeting = pickup && rooms.get(pickup)?.entry.outside;
+    if (meeting && distance(position, meeting) > 1) {
+      const approachPickup = route(path.at(-1) ?? position, meeting);
+      if (approachPickup) path.push(...approachPickup);
+      else pickup = null;
+    } else pickup = null;
+    guidance = { line, pickup, remaining };
+    bubble = line;
+    actor.mixer.play('wave_greet', 0.1, true);
+  }
   return {
+    guide,
+    skipMeeting() {
+      if (guidance?.pickup) guide(places[index].slot.id, guidance.line, null, guidance.remaining);
+    },
     tick(dt, lang, stopAtRoad, firstPersonEye = null) {
+      if (guidance && (guidance.remaining -= dt) <= 0) nextRoom();
       let speed = 0;
       const room = places[index];
       if (reaction > 0) {
         reaction = Math.max(0, reaction - dt);
         if (!reaction) {
-          bubble = null;
+          if (guidance) guide(places[index].slot.id, guidance.line, guidance.pickup, guidance.remaining);
+          else bubble = null;
           actor.mixer.play(null, 0.14, true);
         }
       } else if (dwell > 0) dwell -= dt;
       else if (room) {
-        if (!path?.length) arrive(room);
+        if (!path?.length && guidance?.pickup) {
+          guidance.pickup = null;
+          dwell = .85;
+          actor.mixer.play('wave_greet', .1, true);
+        } else if (!path?.length) arrive(room);
         else {
           const goal = path[0],
             gap = distance(position, goal);
@@ -199,8 +236,11 @@ export function createCitizenTour({ actor, rooms, grid, walking, town, spawn, oc
       }
       // A wider exit radius keeps the mesh and its bubble from flickering at the boundary.
       const clearance = actor.anchor.visible ? 0.65 : 0.85;
-      actor.anchor.visible = !firstPersonEye || firstPersonEye.y < position.y - 0.15 ||
-        firstPersonEye.y > position.y + 2.3 || distance(firstPersonEye, position) > clearance;
+      actor.anchor.visible =
+        !firstPersonEye ||
+        firstPersonEye.y < position.y - 0.15 ||
+        firstPersonEye.y > position.y + 2.3 ||
+        distance(firstPersonEye, position) > clearance;
       actor.bubble?.draw(bubble?.[lang] ?? '');
       actor.mixer.play(speed ? 'walk' : stage === 'seated' ? 'sit_idle' : 'idle_neutral', 0.16);
       actor.mixer.speed = speed || null;
@@ -222,9 +262,7 @@ export function createCitizenTour({ actor, rooms, grid, walking, town, spawn, oc
       reaction = 2.5;
       reactions++;
       bubble = dialogue(
-        type === 'alarm'
-          ? ['Was that the alarm?', '警报响了？']
-          : ['Hey, I heard you!', '听见了，我让一下！'],
+        type === 'alarm' ? ['Was that the alarm?', '警报响了？'] : ['Hey, I heard you!', '听见了，我让一下！'],
       );
       const direction = Math.atan2(at.x - position.x, at.z - position.z);
       actor.anchor.rotation.y = direction;
@@ -244,6 +282,8 @@ export function createCitizenTour({ actor, rooms, grid, walking, town, spawn, oc
         position: { x: position.x, y: position.y, z: position.z },
         yaw: actor.anchor.rotation.y,
         state: reaction > 0 ? 'react_to_horn_or_alarm' : stage,
+        guiding: Boolean(guidance),
+        pickupSlotId: guidance?.pickup,
         targetSlotId: room?.slot.id,
         moduleId: room?.moduleId,
         inShop: Boolean(room && roomContains(room, position)),

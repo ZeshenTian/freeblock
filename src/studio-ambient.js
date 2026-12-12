@@ -1,3 +1,7 @@
+import { createShopEvents } from '../client/director/shop-events.js';
+import { stories } from '../client/director/shop-stories.js';
+import { shopIdentity } from '../client/world/shop-style.js';
+import { roomContains } from '../client/world/world-zones.js';
 import {
   CanvasTexture, Group, Mesh, MeshBasicMaterial, SphereGeometry,
   Sprite, SpriteMaterial, SRGBColorSpace,
@@ -22,7 +26,8 @@ const CUES = {
   bell: { en: 'Shop bell rang', zh: '便利店门铃响了' },
   cafe_espresso: { en: 'Espresso steam & extraction started', zh: '意式浓缩咖啡机蒸汽萃取中' },
   ramen_noren: { en: 'Ramen shop chime & simmering broth', zh: '拉面馆招客门铃响起，热汤翻滚' },
-  arcade_coin: { en: '8-bit coin inserted — ready to play!', zh: '投币成功！8-bit 街机屏幕已启动' },
+  arcade_coin: { en: 'Arcade demo · Screens on', zh: '街机演示 · 屏幕已点亮' },
+  findToken: { en: 'Demo · Try the washer for a token', zh: '街机演示 · 去洗衣房启动滚筒找游戏币' },
   laundromat_drum: { en: 'Washer drum spin cycle started', zh: '滚筒洗衣机已启动运转' },
   barber_clipper: { en: 'Barber pole lit & clippers humming', zh: '三色灯柱亮起，复古剪发器启动' },
   antique_clock: { en: 'Grandfather clock chimes & gramophone plays', zh: '老座钟报时，留声机响起复古旋律' },
@@ -359,7 +364,72 @@ export async function createStudioAmbient({ town, rooms, walking, grid, traffic,
     }
   }
 
-  function trigger(position) {
+  // Only accept the action actually bound to an attached, catalog-backed room.
+  const venues = new Map();
+  for (const room of rooms.values()) {
+    const moduleId = shopIdentity(room);
+    const binding = moduleId && interactions.find(i => i.id === room.slot.id && i.moduleId === moduleId);
+    if (binding) venues.set(room.slot.id, { room, type: binding.type });
+  }
+  function destination(action, from) {
+    const start = venues.get(from).room.entry.outside;
+    const candidates = [];
+    for (const [id, venue] of venues) {
+      if (venue.type !== action) continue;
+      const goal = venue.room.entry;
+      const path = grid.route(start, goal.outside, {maxVisited:18000}).points;
+      if (!path || !grid.route(goal.outside, goal.inside, {maxVisited:18000}).points) continue;
+      let length = 0, last = start;
+      for (const node of path) {
+        length += horizontal(last, node);
+        last = node;
+      }
+      candidates.push({ id, length });
+    }
+    candidates.sort((a,b)=>a.length-b.length || a.id.localeCompare(b.id));
+    return candidates[0]?.id;
+  }
+  let storyRevision = 0;
+  function storyEffect({type,target,story}) {
+    storyRevision++;
+    if (type === 'playing' || type === 'track') tour?.skipMeeting();
+    if (type === 'guide') {
+      tour?.guide(target,story.lead,events.source);
+      playShopAudio({notes:[[988,.11,.18,'sine',0],[1318,.15,.15,'sine',.09]]});
+    } else if (type === 'track') {
+      effects.setRecord(story.notes);
+    } else if (type === 'playing') {
+      const fx=shopFxActive.get(target);
+      if (fx) {
+        fx.until=elapsed+5.1;
+        fx.spec={flicker:()=>.58};
+      }
+    } else if (type === 'flash' || type === 'won') {
+      const fx=shopFxActive.get(target);
+      if (fx) {
+        fx.flash=elapsed+(type==='won'?2:.3);
+        fx.until=Math.max(fx.until, fx.flash);
+      }
+      playShopAudio({notes:(type==='won'?[523,659,784,1047]:[880]).map((f,i)=>[f,.13,.17,'triangle',i*.11])});
+    } else if (type === 'interrupted') {
+      const fx=shopFxActive.get(target);
+      if(fx) fx.until=elapsed;
+    }
+  }
+  const events=createShopEvents(stories,destination,storyEffect);
+  function insideTarget(player) {
+    const venue=venues.get(events.target);
+    return Boolean(venue && roomContains(venue.room,player));
+  }
+  function trigger(player) {
+    if (events.playing && insideTarget(player) && events.hit()) return {type:'beat'};
+    const receipt=originalTrigger(player);
+    const venue=venues.get(receipt?.slotId);
+    if (venue && receipt.type===venue.type && roomContains(venue.room,player)) events.accept(receipt);
+    return receipt;
+  }
+
+  function originalTrigger(position) {
     const target = nearest(position);
     if (!target) return null;
     const { id, slotId, type, yaw, seat } = target;
@@ -382,13 +452,13 @@ export async function createStudioAmbient({ town, rooms, walking, grid, traffic,
       if (alarm) alarm.visible = active;
       if (active) tour?.react('alarm',target.position);
       showFeedback(type, active ? CUES.alarmOn : CUES.alarmOff);
-      return { id, type, active };
+      return { id, slotId, type, active };
     }
     if (type === 'bar_music') {
       effects.triggerAction('toggle_jukebox');
       const active = effects.state.jukebox;
       showFeedback(type, active ? CUES.musicOn : CUES.musicOff);
-      return { id, type, active };
+      return { id, slotId, type, active };
     }
     const shopSpec = SHOP_FX_SPECS[type];
     if (shopSpec) {
@@ -401,7 +471,10 @@ export async function createStudioAmbient({ town, rooms, walking, grid, traffic,
       shopFxActive.set(key, { type, spec: shopSpec, materials, until: elapsed + shopSpec.duration });
       shopFxCounts[type] = (shopFxCounts[type] || 0) + 1;
       playShopAudio(shopSpec);
-      showFeedback(type, CUES[type]);
+      const hint = type === 'arcade_coin' && !events.target && venues.has(key)
+        && [...venues.values()].some(v => v.type === 'laundromat_drum')
+        && !events.snapshot().completed.includes('token');
+      showFeedback(type, hint ? CUES.findToken : CUES[type]);
       return { id, slotId: key, type, active: true, materialsAnimated: materials.length };
     }
     if (type !== 'shop_bell') return null;
@@ -420,6 +493,8 @@ export async function createStudioAmbient({ town, rooms, walking, grid, traffic,
     if (disposed || !Number.isFinite(dt) || dt <= 0) return;
     const frame = Math.min(0.1, dt);
     elapsed += frame;
+    if (events.playing && !insideTarget(player)) events.interrupt();
+    events.step(frame);
     if (alarm?.visible) {
       const pulse = 0.5 + 0.5 * Math.cos(elapsed * 12);
       alarm.scale.setScalar(.84 + .55 * pulse);
@@ -430,7 +505,7 @@ export async function createStudioAmbient({ town, rooms, walking, grid, traffic,
         for (const item of entry.materials) item.material.emissiveIntensity = item.base;
         shopFxActive.delete(key);
       } else {
-        const mult = entry.spec.flicker(elapsed);
+        const mult = entry.flash > elapsed ? 4.6 : entry.spec.flicker(elapsed);
         for (const item of entry.materials) item.material.emissiveIntensity = Math.max(0.4, item.base) * mult;
       }
     }
@@ -464,6 +539,20 @@ export async function createStudioAmbient({ town, rooms, walking, grid, traffic,
   }
 
   return {
+    get storyRevision() { return storyRevision; },
+    get storySource() { return events.source; },
+    get storyTarget() { return events.target; },
+    get playing() { return events.playing; },
+    get announcing() { return events.announcing; },
+    storyState: events.snapshot,
+    cancelChallenge: events.interrupt,
+    prompt(lang, player) {
+      const inside = insideTarget(player);
+      if (events.target && !inside && nearest(player)?.slotId === events.target) {
+        return lang === 'zh' ? '进店后按 F 使用物品' : 'Step inside and press F to use your item';
+      }
+      return events.prompt(lang, inside);
+    },
     get seated() { return Boolean(perched); },
     tick,
     nearest,

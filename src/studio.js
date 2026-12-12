@@ -360,7 +360,7 @@ function sync() {
   help.hidden = true;
   help.classList.toggle('faded', performance.now() > helpUntil);
   badge.textContent = context;
-  badge.hidden = true;
+  badge.hidden = !play || !context || loading || Boolean(message);
 
   picker.setVisible(!play && !preview && Boolean(world));
   if (!bp || !world) return;
@@ -708,6 +708,7 @@ function setView(view) {
   helpUntil = performance.now() + 6500;
   keys.clear();
   if (view === 'build') {
+    world.ambient.cancelChallenge();
     document.exitPointerLock?.();
     if (world.vehicle.driving) applyPose(world.vehicle.forceExit());
     if (world.ambient.seated) applyPose(world.ambient.trigger(position));
@@ -1003,7 +1004,14 @@ addEventListener('mousemove', e => {
   }
 });
 
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    keys.clear();
+    world?.ambient.cancelChallenge();
+  }
+});
 addEventListener('blur', () => {
+  world?.ambient.cancelChallenge();
   dragging = false;
   buildPointerDown = null;
   keys.clear();
@@ -1040,6 +1048,7 @@ addEventListener('keydown', e => {
     else car.honk();
     radar.pulse(car.driving ? car.position : position,'horn');
   }
+  if (state.ghost || car.driving) world.ambient.cancelChallenge();
   if (e.code === 'KeyF') interact();
   refreshContext();
   sync();
@@ -1058,7 +1067,7 @@ function refreshContext() {
       shop_bell: tr('[F] Ring bell', '[F] 店门铃'),
       cafe_espresso: tr('[F] Brew espresso', '[F] 启动意式咖啡机'),
       ramen_noren: tr('[F] Ring chime / boil', '[F] 摇门铃 / 煮拉面'),
-      arcade_coin: tr('[F] Insert coin', '[F] 投币启动街机'),
+      arcade_coin: tr('[F] Arcade demo', '[F] 街机演示'),
       laundromat_drum: tr('[F] Start washer', '[F] 启动滚筒洗衣机'),
       barber_clipper: tr('[F] Barber clippers', '[F] 启动灯柱与剪发器'),
       antique_clock: tr('[F] Chime & gramophone', '[F] 座钟报时 / 留声机'),
@@ -1066,9 +1075,16 @@ function refreshContext() {
     if (seat) next = tr('[F] Stand up', '[F] 起身');
     else if (world.vehicle.canBoard(position)) next = tr('[E] Drive the red coupe', '[E] 驾驶红跑车');
     else next = labels[target?.type] ?? '';
+    const ambient = world.ambient;
+    const feedback = ambient.getState().feedback;
+    const story = ambient.prompt(state.lang, position);
+    const destination = ambient.storyTarget && ambient.storyTarget === target?.slotId;
+    if (story && (ambient.playing || destination || !next || ambient.announcing && target?.slotId === ambient.storySource)) {
+      next = story;
+    } else if (feedback && (!target || target.type === feedback.type)) {
+      next = feedback.label[state.lang];
+    }
   }
-  const feedback = world.ambient.getState().feedback;
-  if (state.view === 'play' && feedback) next = feedback.label[state.lang];
   context = next;
   sync();
 }
@@ -1143,19 +1159,20 @@ renderer.setAnimationLoop(time => {
     if (play) walk(dt);
   }
   if (play) zones.step(dt,{player:position, vehicle:car.driving ? car.position : undefined});
+  const revision = world.ambient.storyRevision;
   world.ambient.tick(dt, position, state.lang, play && !car.driving ? camera.position : null);
   const people = world.ambient.residents().slice();
   if (play && !state.ghost && !car.driving) people.push(position);
   world.traffic.step(dt, car.dynamicEntity(), people);
   hudClock -= dt;
-  if (hudClock <= 0) {
+  if (hudClock <= 0 || revision !== world.ambient.storyRevision) {
     world.updateSignals(world.traffic.stats().signals);
     refreshContext();
-    hudClock = 0.2;
+    hudClock = world.ambient.playing ? .04 : .2;
   }
   lighting.step(dt, camera);
   if (play) {
-    radar.render(dt,{position,yaw,traffic:[...world.traffic.stats().cars,{position:car.position}],npcs:world.ambient.citizenState(),lang:state.lang});
+    radar.render(dt,{position,yaw,target:world.ambient.storyTarget,traffic:[...world.traffic.stats().cars,{position:car.position}],npcs:world.ambient.citizenState(),lang:state.lang});
     sound.update(dt,{position,yaw,slots:world.rooms.values(),weather:blueprint.weather,vehicle:car.driving ? car : null});
   }
   world.rooms.updateDetail(camera);
@@ -1182,6 +1199,7 @@ window.__freeblockDebug = {
   attachCatalogRoom,
   getLightingState: () => lighting.getState(),
   getVehicleState: vehicleState,
+  getStoryState: () => world?.ambient.storyState(),
   getAmbientState: () => world.ambient.getState(),
   triggerNearestInteraction: interact,
   setCameraPose({ position: pos, target }) {
