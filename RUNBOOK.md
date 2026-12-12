@@ -28,3 +28,9 @@ node tools/shop-craft/check-shop-style.mjs
 运行 `node scripts/verify-street.mjs --functional`。命令输出目录在 artifacts/street，与性能采样分开。摄像机对照和逐店测试会从门口摆位，journey.mp4 从出生点走完全程。录屏无声，音序测试检查浏览器音频节点，听感另验。
 
 历史性能基线只采一次。在同机的独立干净检出 `b579dff` 安装依赖后运行 `node scripts/verify-street.mjs --baseline`，将生成的 artifacts/street/baseline 保留到当前检出相同位置。已有基线不要覆盖。运行 `node scripts/verify-street.mjs --all`，看 report.json、comparison.json 与 metrics.json。性能按每城三轮中位数，p95 帧间隔和包大小最多增加 10%，峰值绘制与就绪时间最多增加 15%。
+
+## Day 11 角色工作台
+
+`npm ci && npm run dev` 后打开终端地址加 `?mode=studio&soul=1&lang=zh`。本机 Ollama 已安装模型时，用 `FREEBLOCK_SOUL_MODEL=ollama OLLAMA_MODEL=qwen2.5:0.5b npm run dev`。也支持显式注入 OPENCODE_API_KEY 的 Go 套餐，二者并存时默认 Go。发送会提交预览所列记忆和对话到所选提供商。仅回环开发服提供试聊，静态站和未配置环境不生成回复。
+
+在空目录名下运行 `node scripts/export-soul-studio.mjs --out artifacts/day11/demo`，再带同一路径加 `--check`。进入该目录执行 `npm ci && npm test && npm run dev`。重做实验时先固定种子和玩家距离，再看物件是否实际变化。合批后源 model 会隐藏，判断物件移除时需同时看渲染替身与节点状态。回归见 scripts/test-soul-life.mjs。

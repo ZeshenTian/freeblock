@@ -73,6 +73,8 @@ export function createVisit(renderer,params,hud,getWorld,position,notify,tr) {
   let angle = .38;
   function update(camera,lang,play) {
     const world = getWorld();
+    const verticalFov = play && following && camera.aspect < .85 ? 72 : 54;
+    if (camera.fov !== verticalFov) { camera.fov = verticalFov; camera.updateProjectionMatrix(); }
     bar.hidden = !play;
     if (!play) return;
     const state = world.ambient.soulState(lang);
@@ -97,6 +99,10 @@ export function createVisit(renderer,params,hud,getWorld,position,notify,tr) {
     }
     angle = next;
     camera.position.copy(aim).addScaledVector(delta.set(Math.sin(angle),.22,Math.cos(angle)),Math.max(1,best-.2));
+    if (camera.aspect < .85 && state.target?.kind === 'operate' && ['operate','finish'].includes(state.state)) {
+      aim.x += Math.sin(state.yaw)*.48;
+      aim.z += Math.cos(state.yaw)*.48;
+    }
     camera.lookAt(aim);
   }
   return {soul,update,wave,setFollow,get following(){return following;}};

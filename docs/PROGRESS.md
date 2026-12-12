@@ -1,3 +1,9 @@
+# Day 11 · 角色灵魂工作台 v0.4.5
+
+[试玩](https://zeshentian.github.io/freeblock/?mode=studio&soul=1&lang=zh) · [操作指南](drops/day-11.zh-CN.md) · [创建角色](../skills/soul-studio/SKILL.md)
+
+复用 Foundry 摄影棚与编辑面板。四位市民可独立保存，支持私备与分享。网页可检查最终上下文，本地服务可试聊。进街后可挥手、跟拍和重放。外貌编辑和独立仓发布留给后续阶段。
+
 # World Studio · 四城近景和跨店任务
 
 2026-12-12 · [试玩九店城镇](https://zeshentian.github.io/freeblock/?mode=studio&view=play&lang=zh&theme=tokyo_shibuya_rain&scale=town_3x3&seed=42) · [编辑指南](VIBE-WORLD-STUDIO.md) · [本机运行和验收](../RUNBOOK.md)

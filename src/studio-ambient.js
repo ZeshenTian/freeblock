@@ -593,6 +593,10 @@ export async function createStudioAmbient({ town, rooms, walking, grid, traffic,
       });
     }
     (soulLife ?? tour)?.tick(frame, language, stopAtRoad, firstPersonEye, player);
+    if (actor?.bubble && soul && !firstPersonEye) {
+      const scale = Math.min(1, window.innerWidth / window.innerHeight * 1.45);
+      actor.bubble.sprite.scale.set(1.95 * scale, .49 * scale, 1);
+    }
     if (actor?.bubble && firstPersonEye) {
       // Cap the apparent size as the player passes the speaker in a doorway.
       const scale = Math.min(1, horizontal(firstPersonEye, actor.position) / 4);
