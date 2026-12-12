@@ -1,7 +1,7 @@
 <div align="center">
 
-<a href="docs/VIBE-WORLD-STUDIO.md">
-  <img src="docs/media/day10-cover.jpg" alt="World Studio · New York, Shibuya, Coast, Chinatown" width="100%" />
+<a href="https://zeshentian.github.io/world-studio/?lang=zh">
+  <img src="docs/media/day10-cover.jpg" alt="World Studio · 纽约、涩谷、滨海、唐人街四城实机" width="100%" />
 </a>
 
 # FreeBlock
@@ -22,8 +22,9 @@
 
 ## 快速运行
 
-> 🌐 **免安装直接在线试玩 World Studio v2 与 9 间可走入真店**：**[https://zeshentian.github.io/world-studio/?lang=zh](https://zeshentian.github.io/world-studio/?lang=zh)** *（也可打开 [Mercer 街头大乱斗工作台](https://zeshentian.github.io/freeblock/)）*
-> 打开浏览器就能体验四大强拉差城市主题（纽约、涩谷、滨海、唐人街）、4 档路网规模（`3 / 4 / 6 / 9` 店）、正交时间×天气、**9 间可走入 MIT 精品真店**（街角咖啡馆、深夜拉面馆、复古游戏厅、通宵洗衣房、复古理发店、红木古董店 + 原版 3 店）与专属 `[F]` 声光互动、可驾驶跑车（`E`）与实时让行车流，以及 Day 1 – Day 8 全部工作台（由 `main` 自动部署至 GitHub Pages）。
+**在线试玩：** [zeshentian.github.io/world-studio](https://zeshentian.github.io/world-studio/?lang=zh)（独立版）· [zeshentian.github.io/freeblock](https://zeshentian.github.io/freeblock/?mode=studio&lang=zh)（完整工作台，免安装）
+
+**本地运行：**
 
 ```bash
 git clone https://github.com/ZeshenTian/freeblock.git
@@ -31,9 +32,6 @@ cd freeblock
 npm ci
 npm run dev
 ```
-
-启动后打开终端里显示的本地地址即可体验（默认端口 `4173`，加 `?mode=studio&lang=zh` 直达 World Studio v2）。
-可选 URL 参数：`?mode=studio&lang=zh`（Day 9 World Studio v2 与 9 间真店）、`?mode=studio&seed=42&scale=district_2x2&theme=tokyo_shibuya_rain&time=night&weather=rain`、`?mode=play`（Day 8 抢咖啡大乱斗与 45° 上帝视角）、`?mode=walk`（Day 7 步行、驾驶与互动）、`?drive=1`（直接坐进驾驶座）、`?ghost=1`（幽灵自由飞）、`?mode=lighting`（Day 3 雨雪光影）、`?mode=slots`（Day 2 乐高槽位）、`?mode=inspector`（Day 1 资产检视）、`?backend=webgl2` 体验 WebGL2 回退、`?lang=zh` 切中文界面、`?hud=0` 隐藏界面录屏。
 
 ---
 
@@ -62,6 +60,36 @@ npm run dev
     <td width="50%">
       <img src="docs/media/scene-afterglow-bar.jpg" alt="可走入 Afterglow 霓虹酒吧" width="100%" />
       <p align="center"><em>Afterglow 霓虹酒吧 — 吧台、卡座与调酒师</em></p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="docs/media/scene-corner-cafe.jpg" alt="可走入街角咖啡馆室内" width="100%" />
+      <p align="center"><em>街角咖啡馆 — 暖砖意式吧台、甜点柜与卡座</em></p>
+    </td>
+    <td width="50%">
+      <img src="docs/media/scene-ramen-shop.jpg" alt="可走入深夜拉面馆室内" width="100%" />
+      <p align="center"><em>深夜拉面馆 — 木梁吧台、开放明厨与暖光灯笼</em></p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="docs/media/scene-retro-arcade.jpg" alt="可走入复古游戏厅室内" width="100%" />
+      <p align="center"><em>复古游戏厅 — 黑白格地板、霓虹墙饰与经典街机</em></p>
+    </td>
+    <td width="50%">
+      <img src="docs/media/scene-laundromat.jpg" alt="可走入通宵洗衣房室内" width="100%" />
+      <p align="center"><em>通宵洗衣房 — 工业滚筒洗衣机墙、折叠台与贩卖机</em></p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="docs/media/scene-barber-shop.jpg" alt="可走入复古理发店室内" width="100%" />
+      <p align="center"><em>复古理发店 — 经典皮质理发椅、黑白格地砖与复古陈列柜</em></p>
+    </td>
+    <td width="50%">
+      <img src="docs/media/scene-antique-shop.jpg" alt="可走入红木古董店室内" width="100%" />
+      <p align="center"><em>红木古董店 — 红木博古架、黄铜留声机与怀表展柜</em></p>
     </td>
   </tr>
   <tr>
@@ -97,11 +125,11 @@ npm run dev
 
 ## 最新更新
 
-### Day 10 · 第一章收官 · v0.4.0
+### Day 10（`v0.4.0` · 第一章收官）— World Studio 1.0、画布编辑、热同步与自主市民
 
-输入「生成一个 2×2 的涩谷雨夜街区，种子 42」搭出六店街区。打开「编辑」，把路口改成广场，按 **R** 转好路灯再落位。接着输入「改成暴雪」，点撤销即可回到刚才的天气，广场和路灯都在。切到游玩，跟着市民进店，或看小雷达找银行。打开声音，走过门槛就能听到街声变闷。
+对应分支：[`day10`](https://github.com/ZeshenTian/freeblock/tree/day10)（已合入 `main` 并上线 [World Studio 独立版](https://zeshentian.github.io/world-studio/?lang=zh) / [FreeBlock Pages](https://zeshentian.github.io/freeblock/?mode=studio&lang=zh)）· 详情：[Day 10](docs/drops/day-10.zh-CN.md) · 编辑与接口指南：[`docs/VIBE-WORLD-STUDIO.md`](docs/VIBE-WORLD-STUDIO.md) · 独立开源仓：[`ZeshenTian/world-studio`](https://github.com/ZeshenTian/world-studio)
 
-[Day 10 更新说明](docs/drops/day-10.zh-CN.md) · [编辑器与本地接口指南](docs/VIBE-WORLD-STUDIO.md) · [独立开源仓](https://github.com/ZeshenTian/world-studio)
+在右侧面板自由切换纽约、涩谷、滨海、唐人街（统一纯英文建筑招牌与地标）与四档规模，打开「编辑」直接把路口改成广场，按 **R** 旋转路灯、长椅或警戒区落位；后续切时间或天气，所有手工改动自动保留并支持整步撤销重做，本地开发服务支持 HTTP/SSE 与文件保存热同步。切到游玩，跟随自主市民穿梭 9 间流式加载的真店、看小雷达找店，开启声音跨过门槛即可听到街声低通变闷。
 
 ![九间店铺的浏览器实机内景](docs/media/day10-nine-shops.jpg)
 
@@ -121,37 +149,7 @@ npm run dev
 2. **9 间可走入 MIT 精品真店 + 开源 Blender 造店管线**：全新上线 **6 间博物馆级可走入 `.glb` 真店**（**Corner Cafe**、**Ramen Shop**、**Retro Arcade**、**24h Laundromat**、**Barber Shop**、**Antique Shop**，均 `<2.7 MB` Meshopt + WebP PBR，配 `[F]` 专属声光互动）与 3 间经典 Mercer 店铺，同步开源全套 Blender 建模脚本（[`tools/shop-craft/`](tools/shop-craft/)）。支持 **2D 街区位图** 与 **3D 店面边框/悬浮牌** 双向点选秒换，或直接拖入 `≤4 MB` 自制 `.glb`。
 3. **造完即玩、开车穿街、一键分享**：点击 **游玩** 即可 `WASD` 直接走进任意开放门洞的店铺、按 `F` 触发店内互动、按 `E` 驾驶深红跑车穿行在双向让行车流中、按 `G` 自由航拍，或导出 `#bp=` 蓝图链接分享给他人。
 
-
-### Day 8（`v0.3.8` · M3）— 抢咖啡街头大乱斗、45° 上帝视角、头条小报结算与 AI Skill
-
-对应分支：[`day8`](https://github.com/ZeshenTian/freeblock/tree/day8) · 详情：[Day 8](docs/drops/day-08.zh-CN.md) · 技术规范：[`docs/COFFEE-HEIST.md`](docs/COFFEE-HEIST.md) · AI Skill：[`skills/street-chaos-director`](skills/street-chaos-director/SKILL.md) · **100% MIT 代码与街区 · 无需任何 API Key**
-
-<p align="center">
-  <img src="docs/media/day8-cover-16x9.jpg" alt="FreeBlock Day 8 — Mercer 街头抢咖啡接力追逐、出租车急刹与市民实时吐槽气泡" width="100%" />
-</p>
-
-1. **逗猫棒式三招点选搞事 + 45° 上帝视角与街头头条小报**
-   - **直接点市民引发连锁大乱斗（`1 抢/截胡` · `2 推搡拱火` · `3 惊吓乱窜`）**：选招直接点击街上任意一位市民，瞬间触发 10 位市民连环抢夺热拿铁的街头追逐、推搡吵架或抱头鼠窜，冲上斑马线逼停双向出租车急刹点头，全程配纯代码 Web Audio 音效。
-   - **一键 45° 上帝视角（`V`）与双语头条小报**：按 `V` 拉高至 45° 上帝视角俯瞰整条街（`WASD` 平移），随时可切回地面按 `E` 上车参与混乱，或开启 **30 秒冲榜** 生成中英双语《Mercer 街区头条画报》。
-
-2. **零 UI 耦合独立街头导演模块 + AI Skill**
-   直接复用 [`client/director/god-director.js`](client/director/god-director.js)、[`client/director/town-cast.js`](client/director/town-cast.js)、[`client/world/coffee-props.js`](client/world/coffee-props.js) 与 [`client/audio/town-sfx.js`](client/audio/town-sfx.js)，或直接把 [`skills/street-chaos-director/SKILL.md`](skills/street-chaos-director/SKILL.md) 交给 AI 编程助手：
-
-   ```js
-   import { createTownCast } from './client/director/town-cast.js';
-   import { createGodDirector } from './client/director/god-director.js';
-   import { createTownSfx } from './client/audio/town-sfx.js';
-
-   const sfx = createTownSfx();
-   const cast = await createTownCast({ scene, grid, floorAt, isBlocked });
-   const director = createGodDirector(cast.citizens, {
-     onSpeech: (c, text) => cast.say(c.id, text),
-     onSfx: type => sfx.play(type),
-     onCoffeeChange: (holderId, spillPos) => cast.syncCoffee(holderId, spillPos),
-   });
-   ```
-
-> 想看往期每日内容（[Day 7](docs/drops/day-07.zh-CN.md) 可驾驶跑车与双向让行车流、[Day 6](docs/drops/day-06.zh-CN.md) 街区互动与无标记座椅检测器、[Day 5](docs/drops/day-05.zh-CN.md) 物理行走与幽灵自由飞、[Day 4](docs/drops/day-04.zh-CN.md) 零烘焙自动寻路与向导 NPC、[Day 3](docs/drops/day-03.zh-CN.md) 4 轴实时雨雪光影、[Day 2](docs/drops/day-02.zh-CN.md) 乐高街区槽位，或 [Day 1](docs/drops/day-01.zh-CN.md) 4 套原创 `.glb` 资产）？直接在下方 [30 天逐日开源路线图](#30-天逐日开源路线图) 里点开对应日期即可。
+> 想看往期每日内容（[Day 8](docs/drops/day-08.zh-CN.md) 抢咖啡街头大乱斗、[Day 7](docs/drops/day-07.zh-CN.md) 可驾驶跑车与双向让行车流、[Day 6](docs/drops/day-06.zh-CN.md) 街区互动与无标记座椅检测器、[Day 5](docs/drops/day-05.zh-CN.md) 物理行走与幽灵自由飞、[Day 4](docs/drops/day-04.zh-CN.md) 零烘焙自动寻路与向导 NPC、[Day 3](docs/drops/day-03.zh-CN.md) 4 轴实时雨雪光影、[Day 2](docs/drops/day-02.zh-CN.md) 乐高街区槽位，或 [Day 1](docs/drops/day-01.zh-CN.md) 4 套原创 `.glb` 资产）？直接在下方 [30 天逐日开源路线图](#30-天逐日开源路线图) 里点开对应日期即可。
 
 ---
 
@@ -181,7 +179,7 @@ npm run dev
 | **Day 7** | ✅ 已开源 | 可驾驶玩家跑车（`player-vehicle.js`、`mercer-vehicle.js`）、6 车双向实时让行车流 AI（`street-traffic.js`）、大灯与双音鸣笛及 `drivable-street-traffic` AI Skill | [Day 7](docs/drops/day-07.zh-CN.md) | [`day7`](https://github.com/ZeshenTian/freeblock/tree/day7) |
 | **Day 8** | ✅ 已开源 | 抢咖啡街头大乱斗导演（`god-director.js`）、10 人市民群演（`town-cast.js`）、3D 咖啡道具（`coffee-props.js`）、45° 上帝视角、头条小报、零素材音效（`town-sfx.js`）及 `street-chaos-director` AI Skill | [Day 8](docs/drops/day-08.zh-CN.md) | [`day8`](https://github.com/ZeshenTian/freeblock/tree/day8) |
 | **Day 9** | ✅ 已开源 | World Studio v2（四城强拉差、4 档规模、正交时间×天气、2D/3D 店面点选）、**6 间全新可走入 MIT 精品真店**（共 9 间 + `[F]` 互动）、Blender `tools/shop-craft/` 造店管线与 `vibe-world-generator` AI Skill | [Day 9](docs/drops/day-09.zh-CN.md) | [`day9`](https://github.com/ZeshenTian/freeblock/tree/day9) |
-| **Day 10** | ✅ 已发布 | 双语改城、画布编辑、热同步、单市民逛店、小雷达与进店隔音 | [Day 10](docs/drops/day-10.zh-CN.md) | v0.4.0 |
+| **Day 10** | ✅ 已开源 | World Studio 1.0（`v0.4.0`）：四城统一英文招牌、画布地块/道具/警戒区编辑、HTTP/SSE 热同步、9 店流式加载、自主巡店市民、雷达、进店隔音与独立开源仓 | [Day 10](docs/drops/day-10.zh-CN.md) | [`day10`](https://github.com/ZeshenTian/freeblock/tree/day10) |
 
 <details>
 <summary><strong>第二章 · 活的市民（Day 11 – 21）</strong> — 点击展开</summary>
@@ -215,4 +213,4 @@ npm run dev
 
 ## 开源协议
 
-Day 1 – Day 9（`v0.3.9`）全部原创代码、文档、Skill、Blender 造店脚本（`tools/shop-craft/`）与街区/9 间真店 `.glb` 资产均采用 [MIT License](LICENSE) 开源；开源许可向导 NPC 与动捕动作库（CC0 / CC BY / CMU）完整署名见 [ASSETS.md](ASSETS.md)。槽位、氛围、自动寻路、物理行走、街区互动、无标记交互点检测、驾驶车流、抢咖啡大乱斗与造城器规范见 [docs/SLOTS.md](docs/SLOTS.md)、[docs/ATMOSPHERE.md](docs/ATMOSPHERE.md#中文技术规范与接入说明)、[docs/AUTO-NAV.md](docs/AUTO-NAV.md#中文技术规范与接入说明)、[docs/MOVEMENT.md](docs/MOVEMENT.md#中文技术规范与接入说明)、[docs/INTERACTIONS.md](docs/INTERACTIONS.md)、[docs/affordance-detector.md](docs/affordance-detector.md)、[docs/DRIVING.md](docs/DRIVING.md)、[docs/COFFEE-HEIST.md](docs/COFFEE-HEIST.md) 与 [docs/WORLD-GENERATOR.md](docs/WORLD-GENERATOR.md)。
+全部原创代码、文档、Skill 与 3D 资产均采用 [MIT License](LICENSE) 开源；第三方开源资产署名见 [ASSETS.md](ASSETS.md)。
