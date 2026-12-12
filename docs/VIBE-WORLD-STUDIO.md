@@ -26,3 +26,9 @@ curl -N http://127.0.0.1:4173/api/world-events
 多个编辑者同时工作时，在请求中附上最近读取的 `expectedRevision`。一次 POST 只产生一个修订。也可把完整蓝图保存到 `public/worlds/live-blueprint.json`，已打开的 Studio 将通过 SSE 收到变更。静态 Pages 使用浏览器本地编辑。
 
 可用操作包括 `set_seed`、`set_scale`、`set_theme`、`set_time`、`set_weather`、`set_base_layout`、`set_tile`、`attach_room`、`place_prop`、`remove_prop`、`add_zone`、`remove_zone`、`spawn_npc`、`remove_npc` 和 `set_traffic_count`。道具用世界坐标，地块用格子坐标。
+
+## 制作四城店面
+
+同一间店只保留一份原始 GLB。先在房间目录核实资产路径，再在 `client/world/shop-style.js` 的 shopProfiles 里给出入口左右门框离中心的距离 jamb、偏置 offset、窗台 sill、上沿 top 和受保护材质 protect，单位为米。银行与酒吧选 portal 只加工侧边，便利店入口左移 1.3 米。没有匹配目录或材质会跳过装饰，原店仍可加载。门框最内侧与真实门洞不相交，吊饰不得挡住视线和座位。
+
+执行 `node tools/shop-craft/check-shop-style.mjs`，用生成的 `artifacts/street/shop-index.json` 对照节点、纹理材质名、保护区和四城预览索引。再执行 `node scripts/verify-street.mjs --phase 2` 检查门外与店内实拍。静态检查无法证明能穿门，必须实际走进每家店、按 F 再退出。换城市、修改天气和撤销后确认商店身份与位置不变。

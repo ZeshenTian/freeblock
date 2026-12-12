@@ -50,3 +50,16 @@ test('the mounted shop owns its fascia without a second unrelated business sign'
     }
   }
 });
+
+test('shop audit rejects a misspelled protected material and uploaded names cannot impersonate a shop', async () => {
+  const { shopProfiles, shopIdentity } = await import('../client/world/shop-style.js');
+  const { inspectShops } = await import('../tools/shop-craft/check-shop-style.mjs');
+  const copy = structuredClone(shopProfiles);
+  copy.mod_laundromat.protect = 'emissive_washer_led_typo';
+  await assert.rejects(inspectShops(copy), /mod_laundromat missing material/);
+  assert.equal((await inspectShops()).length, 9);
+  assert.equal(
+    shopIdentity({ profile: 'mercer_shop', source: './other/mod_laundromat.glb', moduleId: 'mod_laundromat' }),
+    null,
+  );
+});

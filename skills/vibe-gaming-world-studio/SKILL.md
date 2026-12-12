@@ -9,3 +9,5 @@ description: 用画布工具或本地 HTTP/SSE 接口编辑 FreeBlock 城镇并�
 4. 切到游玩，实际穿过目标店门或警戒区，核对雷达位置、隔音和市民反应。回到建造，导出蓝图。
 
 协议样例、坐标和接口见 [World Studio 编辑指南](../../docs/VIBE-WORLD-STUDIO.md)。
+
+更换店铺时核对目录 URL、已挂载的 moduleId 与真正的门位。运行 `node tools/shop-craft/check-shop-style.mjs` 检查保护材质与入口锚点，再用 `node scripts/verify-street.mjs --phase 2` 比较四城同店近景。不要用槽位序号推断业态，也不要把用户临时文件当作内置店。

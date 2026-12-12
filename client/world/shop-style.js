@@ -16,6 +16,14 @@ import catalog from '../../public/worlds/room-catalog.json' with { type: 'json' 
 
 // Entrance dimensions are authored in meters relative to the threshold.
 export const shopProfiles = {
+  mod_convenience_store: { jamb: 1.1, offset: -1.3, sill: 0.28, top: 2.63, protect: 'pos_screen_emissive' },
+  mod_bank_lobby: { jamb: 1.55, sill: 0.36, top: 3.12, protect: 'Mat_SecurityRedGlow', portal: true },
+  mod_afterglow_bar: { jamb: 1.12, sill: 0.38, top: 2.61, protect: 'emissive_sign_afterglow', portal: true },
+  mod_ramen_shop: { jamb: 0.95, sill: 0.86, top: 2.38, protect: 'emissive_kitchen_hood' },
+  mod_retro_arcade: { jamb: 0.9, sill: 0.54, top: 2.68, protect: 'emissive_arcade_crt_01' },
+  mod_laundromat: { jamb: 0.85, sill: 0.56, top: 2.66, protect: 'emissive_washer_led' },
+  mod_barber_shop: { jamb: 0.8, sill: 0.58, top: 2.74, protect: 'emissive_barber_pole' },
+  mod_antique_shop: { jamb: 0.81, sill: 0.62, top: 2.86, protect: 'emissive_banker_lamp' },
   mod_corner_cafe: { jamb: 0.8, sill: 0.44, top: 2.78, protect: 'emissive_espresso_indicator' },
 };
 export const finishes = {
@@ -165,9 +173,18 @@ export function dressShop(room, blueprint) {
     Array.from(room.slot.tileId + ':jamb').reduce((s, c) => Math.imul(s, 31) + c.charCodeAt(0), blueprint.meta.seed),
   );
   for (const sign of [-1, 1]) {
-    const x = sign * jamb,
-      mid = ((jamb + w) / 2) * sign,
-      span = w - jamb;
+    const x = sign * jamb + (profile.offset ?? 0),
+      mid = (x + sign * w) / 2,
+      span = w - sign * x;
+    if (profile.portal) {
+      // Preserve the colonnade, patio and the original neon above the entry.
+      const side = sign * (w - 0.12);
+      rail(side, top / 2, 0.09, 0.125, top, 0.17, frame);
+      for (const h of [0.18, top - 0.15]) rail(side, h, 0.1, 0.165, 0.065, 0.19, edge);
+      if (market) pendant(side, top - 0.48, 0.29, 0.19, frame, light);
+      if (tokyo) rail(side, top / 2, 0.18, 0.032, top, 0.02, light, true);
+      continue;
+    }
     // Deep reveals, folded edge, toe kick and metal rail.
     rail(x, top / 2, 0.036, 0.1, top, 0.19, frame);
     rail(x + sign * 0.04, top / 2, 0.135, 0.017, top, 0.012, edge);
@@ -191,11 +208,11 @@ export function dressShop(room, blueprint) {
     } else if (coast) {
       for (let i = 0; i < 6; i++) rail(mid, top - 0.12 - i * 0.091, 0.134, span, 0.038, 0.233, frame, false, 0.35);
       for (let i = 0; i < 7; i++)
-        rail(sign * (jamb + 0.16 + (i * (span - 0.27)) / 6), top - 0.35, 0.24, 0.018, 0.64, 0.018, edge);
+        rail(x + sign * (0.16 + (i * (span - 0.27)) / 6), top - 0.35, 0.24, 0.018, 0.64, 0.018, edge);
       for (let i = 0; i < 4; i++) rail(mid, 0.145 + i * 0.077, 0.096, span, 0.063, 0.06, i % 2 ? 0xe5c592 : frame);
     } else {
       for (let i = 0; i < 9; i++) {
-        const cx = sign * (jamb + ((i + 0.5) * span) / 9);
+        const cx = x + sign * (((i + 0.5) * span) / 9);
         rail(cx, top - 0.24, 0.068, 0.04, 0.47, 0.072, frame);
         rail(cx, top - 0.25, 0.109, 0.09, 0.04, 0.016, edge);
       }
@@ -205,12 +222,13 @@ export function dressShop(room, blueprint) {
     }
   }
   // Distinct interior ceiling silhouettes visible above the counter, clear of seated heads.
-  const y = Math.min(2.94, room.slot.height - 0.52);
+  const y = room.slot.height - 0.52;
   for (let n = 0; n < 3; n++) {
     const z = -1.9 - n * 1.83;
     for (const x of [-0.89, 0.89]) rail(x, y + 0.28, z, 0.016, 0.55, 0.016, frame);
     if (market) {
-      for (const x of [-0.93, 0.93]) pendant(x, y - 0.26, z, 0.2, frame, light);
+      const spread = id === 'mod_ramen_shop' ? 0.65 : 0.93;
+      for (const x of [-spread, spread]) pendant(x, y - 0.26, z, 0.2, frame, light);
       rail(0, y + 0.025, z, 2.65, 0.056, 0.08, frame);
     } else if (tokyo) {
       rail(0, y, z, 2.46, 0.063, 0.08, frame);
@@ -222,6 +240,10 @@ export function dressShop(room, blueprint) {
       for (const x of [-0.98, 1.68]) rail(x, y + 0.11, z - 0.54, 0.045, 0.16, 1.4, edge);
     } else {
       rail(0.25, y, z, 2.74, 0.106, 0.16, frame);
+      if (id === 'mod_ramen_shop' && n === 2) {
+        rail(0.2, y - 0.19, z, 0.035, 0.34, 0.04, edge);
+        dial(0.2, y - 0.59, z, 0.265, 0xffe4b0, 0x261909, true);
+      }
       for (const x of [-1, 1.5]) {
         rail(x, y + 0.13, z, 0.04, 0.31, 0.045, edge);
         rail(x, y - 0.07, z, 0.163, 0.06, 0.16, edge);
