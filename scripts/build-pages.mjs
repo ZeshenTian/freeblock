@@ -14,6 +14,9 @@ execFileSync(process.execPath, [path.join(root, 'scripts/build.mjs')], {
 await rm(outDir, { recursive: true, force: true });
 await mkdir(path.join(outDir, 'dist'), { recursive: true });
 
+for (const file of ['dist/basis', 'dist/soul.js', 'public/soul']) {
+  await cp(path.join(root, file), path.join(outDir, file.replace('public/', '')), {recursive:true});
+}
 await cp(path.join(root, 'index.html'), path.join(outDir, 'index.html'));
 await cp(path.join(root, 'style.css'), path.join(outDir, 'style.css'));
 await cp(path.join(root, 'dist/studio.js'), path.join(outDir, 'dist/studio.js'));

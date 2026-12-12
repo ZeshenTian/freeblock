@@ -628,7 +628,9 @@
   <script type="module">
     if (new URLSearchParams(location.search).get('mode') === 'studio') {
       document.body.dataset.mode = 'studio';
-      await import('./dist/studio.js');
+      const query = new URLSearchParams(location.search);
+      if (query.get('soul') === '1') await import('./dist/soul.js');
+      else await import('./dist/studio.js');
     } else {
       await import('./dist/app.js');
     }
