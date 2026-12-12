@@ -355,7 +355,7 @@ export function createSoulLife({ actor, soul, rooms, grid, walking, benches, occ
           state = 'seated';
           until = age + 3.2;
           record('seat', seated);
-          reason = line('Taking a break.', '坐下歇一会儿。');
+          reason = line('Taking a break.', '找到空座，歇一会儿。');
         }
       } else if (age >= until && !near(seated.seat.standUpPosition, player, .60)) startRising();
     } else if (state === 'approach') {
