@@ -7,7 +7,10 @@
   <div class="actions">
     <div class="languages"><button lang="en" id="en">EN</button><span aria-hidden="true">/</span><button lang="zh-CN" id="zh">中文</button></div>
     <span id="save-state" role="status"></span>
-    <button id="export" data-icon="Download" data-text="export"></button>
+    <input hidden id="file" type="file" accept=".json,application/json">
+    <button id="import" data-text="load"></button>
+    <button id="backup" data-text="backup"></button>
+    <button id="export"  data-icon="Download" data-text="export"></button>
     <button class="primary" id="save-character" data-text="apply"></button>
 
   </div>
@@ -24,7 +27,13 @@
     </div>
     <section id="chat-view" hidden>
       <div class="chat-head"><h2 id="chat-name"></h2><span id="chat-source" role="status"></span></div>
-      <div id="messages" role="log" aria-live="polite"></div>
+      <button id="clear" data-text="clear"></button>
+      <div id="messages"  role="log" aria-live="polite"></div>
+      <section id="report">
+        <strong data-text="match"></strong><p id="lore"></p>
+        <strong data-text="remember"></strong><p id="memory"></p>
+        <details id="inspector"><summary data-text="inspect"></summary><pre id="payload"></pre></details>
+      </section>
       <form id="compose"><textarea id="chat-input" rows="2" maxlength="8000" data-label="message" data-placeholder="message"></textarea><button id="send" class="primary" data-text="send"></button></form>
     </section>
   </section>

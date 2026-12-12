@@ -105,6 +105,7 @@ export function createStaticServer(baseRoot = root, { liveWorld = false } = {}) 
       res.end('Bad Request');
       return;
     }
+    if (live && pathname === '/api/studio/try-chat' && await (await import('./soul-api.mjs')).handleSoul(req, res)) return;
     if (await live?.handle(req, res, pathname)) return;
 
     if (req.method !== 'GET' && req.method !== 'HEAD') {

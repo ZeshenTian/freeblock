@@ -1,7 +1,11 @@
 const labels = {
   title:['Soul Studio','角色灵魂工作台'], characters:['Choose character','切换角色'], new:['New character','新建角色'],
-  clone:['Duplicate character','复制角色'], import:['Import character card','导入角色卡'], export:['Export','导出'], save:['Save','保存'], apply:['Enter town','进入街区'], online:['Model reply','模型回复'],
-  offline:['Offline sample','离线示例'],
+  clone:['Duplicate character','复制角色'], import:['Import character card','导入角色卡'], export:['Share card','分享卡片'], save:['Save','保存'], apply:['Enter town','进入街区'], online:['Model reply','模型回复'],
+  backup:['Private backup','私人备份'], load:['Import','导入'], clear:['New chat','新对话'],
+  match:['Matched knowledge','命中知识'], remember:['Included memory','带入记忆'], inspect:['View final prompt and messages','查看最终提示词和消息'],
+  none:['None','无'], offline:['Preview only · no model connected','仅预览 · 未连接模型'],
+  legacy:['Incomplete card · missing traits default to 50. Check the profile and memory.','旧卡信息不全 · 缺失性格按 50 补齐，请检查人设与记忆。'],
+  storage:['Save failed. Back up this character before leaving.','保存失败，离开前请先备份角色。'],
   editors:['Character editors','角色编辑'], body:['Body & Face','形体与五官'], wardrobe:['Hair & Wardrobe','发型与穿搭'],
   persona:['Persona','人设'], memory:['Memory','记忆'], prompt:['System Prompt','全局提示词'],
   preview:['3D Preview','3D 预览'], chat:['Test Chat','试聊'], camera:['Camera','机位'], light:['Lighting','灯光'], tone:['Tone mapping','色调'],

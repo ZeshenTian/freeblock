@@ -68,7 +68,7 @@ async function assemble(stage) {
       await write(stage, file, license.replace('FreeBlock Contributors', 'FreeBlock Contributors\nCopyright (c) 2026 World Studio Contributors'));
     } else if (/^(tools\/shop-craft\/|scripts\/dev\.mjs$)/.test(file)) {
       const source = await readFile(path.join(root, file), 'utf8');
-      await write(stage, file, source.replaceAll('FreeBlock World Studio', 'World Studio').replaceAll('FreeBlock', 'World Studio'));
+      await write(stage, file, source.replace(/^.*soul-api\.mjs.*$/gm, '').replaceAll('FreeBlock World Studio', 'World Studio').replaceAll('FreeBlock', 'World Studio'));
     } else await copy(root, stage, file);
   }
   // Apply the reviewed standalone adaptations only inside a fresh staging directory.
