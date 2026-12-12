@@ -14,7 +14,7 @@ const lines = {
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const dialogue = ([en, zh]) => ({ en, zh });
 
-export function createCitizenTour({ actor, rooms, grid, walking, town, spawn, occupiedSeat }) {
+export function createCitizenTour({ actor, rooms, grid, walking, town, spawn, behavior, occupiedSeat }) {
   const position = actor.position;
   const places = town.roomSlots.map((slot) => rooms.get(slot.id)).filter(Boolean);
   const first =
@@ -109,7 +109,7 @@ export function createCitizenTour({ actor, rooms, grid, walking, town, spawn, oc
       guidance = null;
       visited.add(room.slot.id);
       bubble = dialogue(lines[room.moduleId] ?? ['I like this room.', '这间屋子布置得真好。']);
-      const seats = [...(room.affordances?.seats ?? [])]
+      const seats = behavior && room.moduleId === 'mod_retro_arcade' ? [] : [...(room.affordances?.seats ?? [])]
         .filter((s) => !occupiedSeat?.(s))
         .sort((a, b) => distance(position, a.standUpPosition) - distance(position, b.standUpPosition));
       for (const candidate of seats) {
@@ -140,11 +140,12 @@ export function createCitizenTour({ actor, rooms, grid, walking, town, spawn, oc
         }
       }
       stage = 'browse';
-      dwell = 3;
+      dwell = behavior?.dwell ?? 3;
     } else if (stage === 'approach_counter') {
       if (lookAt) actor.anchor.rotation.y = Math.atan2(lookAt.x - position.x, lookAt.z - position.z);
       stage = 'browse';
-      dwell = 3;
+      if (room.moduleId === 'mod_retro_arcade') behavior?.onArcade?.(room.slot.id);
+      dwell = behavior?.dwell ?? 3;
     } else if (stage === 'seek_seat') {
       if (occupiedSeat?.(seat)) {
         seat = null;
@@ -154,7 +155,7 @@ export function createCitizenTour({ actor, rooms, grid, walking, town, spawn, oc
         actor.anchor.rotation.y = Math.atan2(seat.sitFacing.x, seat.sitFacing.z);
         stage = 'seated';
       }
-      dwell = 3;
+      dwell = behavior?.dwell ?? 3;
     } else if (stage === 'seated' || stage === 'browse') {
       stand();
       const exit = returnPath.length ? route(returnPath.at(-1), room.entry.outside) : undefined;
@@ -216,7 +217,7 @@ export function createCitizenTour({ actor, rooms, grid, walking, town, spawn, oc
         else {
           const goal = path[0],
             gap = distance(position, goal);
-          const step = Math.min(gap, dt * 1.65),
+          const step = Math.min(gap, dt * (behavior?.speed ?? 1.65)),
             t = step / Math.max(gap, 0.0001);
           const next = floor({
             x: position.x + (goal.x - position.x) * t,

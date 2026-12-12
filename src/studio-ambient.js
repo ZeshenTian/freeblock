@@ -433,6 +433,17 @@ export async function createStudioAmbient({ town, rooms, walking, grid, traffic,
     return receipt;
   }
 
+  function lightShop(key, type, spec) {
+    const existing = shopFxActive.get(key);
+    if (existing) {
+      for (const item of existing.materials) item.material.emissiveIntensity = item.base;
+    }
+    const materials = collectRoomEmissives(key, spec.pattern);
+    shopFxActive.set(key, { type, spec, materials, until: elapsed + spec.duration });
+    shopFxCounts[type] = (shopFxCounts[type] || 0) + 1;
+    return materials;
+  }
+
   function originalTrigger(position) {
     const target = nearest(position);
     if (!target) return null;
@@ -472,13 +483,7 @@ export async function createStudioAmbient({ town, rooms, walking, grid, traffic,
     const shopSpec = SHOP_FX_SPECS[type];
     if (shopSpec) {
       const key = slotId || id;
-      const existing = shopFxActive.get(key);
-      if (existing) {
-        for (const item of existing.materials) item.material.emissiveIntensity = item.base;
-      }
-      const materials = collectRoomEmissives(key, shopSpec.pattern);
-      shopFxActive.set(key, { type, spec: shopSpec, materials, until: elapsed + shopSpec.duration });
-      shopFxCounts[type] = (shopFxCounts[type] || 0) + 1;
+      const materials = lightShop(key, type, shopSpec);
       playShopAudio(shopSpec);
       const hint = type === 'arcade_coin' && !events.target && venues.has(key)
         && [...venues.values()].some(v => v.type === 'laundromat_drum')
@@ -576,6 +581,16 @@ export async function createStudioAmbient({ town, rooms, walking, grid, traffic,
       effects.triggerAction('trigger_bank_alarm');
       if (alarm) alarm.visible = true;
       tour?.react('alarm',at);
+    },
+    previewCitizen(behavior) {
+      const room = rooms.values().find(r => r.moduleId === behavior.moduleId);
+      if (!actor || !room) return false;
+      actor.position.copy(room.entry.outside);
+      actor.anchor.rotation.y = Math.atan2(room.entry.inside.x - actor.position.x, room.entry.inside.z - actor.position.z);
+      tour = createCitizenTour({ actor, rooms, grid, walking, town, spawn: { targetSlotId: room.slot.id },
+        behavior: { ...behavior, onArcade: key => lightShop(key, 'arcade_coin', SHOP_FX_SPECS.arcade_coin) }
+      });
+      return true;
     },
     citizenState: () => tour ? [tour.getState()] : [],
     residents: () => disposed ? [] : residents,

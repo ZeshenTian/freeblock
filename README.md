@@ -1,7 +1,7 @@
 <div align="center">
 
-<a href="https://zeshentian.github.io/world-studio/">
-  <img src="docs/media/day10-cover.jpg" alt="World Studio · New York, Shibuya, Coast, Chinatown" width="100%" />
+<a href="https://zeshentian.github.io/freeblock/?mode=studio&soul=1&lang=en">
+  <img src="docs/media/day11-soul.jpg" alt="Character Soul Workbench" width="100%" />
 </a>
 
 # FreeBlock
@@ -12,7 +12,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Three.js WebGPU](https://img.shields.io/badge/Three.js-WebGPU%20%2F%20WebGL2-black.svg)](#quick-start)
-[![Current Drop](https://img.shields.io/badge/Release-Day%2010%20%C2%B7%20v0.4.0--world--studio-brightgreen.svg)](#whats-new)
+[![Current Drop](https://img.shields.io/badge/Release-Day%2011%20%C2%B7%20v0.4.1--soul--studio-brightgreen.svg)](#whats-new)
 [![Live World Studio](https://img.shields.io/badge/%E2%9C%A8%20Play%20World%20Studio-GitHub%20Pages-0071e3.svg)](https://zeshentian.github.io/world-studio/)
 [![Watch Teaser](https://img.shields.io/badge/%E2%96%B6%20Watch%2020s%20Teaser-MP4-ff2e63.svg)](https://github.com/ZeshenTian/freeblock/releases/download/v0.1/freeblock-teaser-en.mp4)
 
@@ -21,6 +21,8 @@
 ---
 
 ## Quick Start
+
+**Day 11 · [Open Soul Studio](https://zeshentian.github.io/freeblock/?mode=studio&soul=1&lang=en)**
 
 [Try the linked shops](https://zeshentian.github.io/freeblock/?mode=studio&lang=en&view=play&scale=town_3x3&seed=42&theme=tokyo_shibuya_rain) · Press F in the laundromat, follow the gold ring to the arcade and tap F on two of three flashes. Find a record at the antique shop and play it at the bar.
 
@@ -127,6 +129,10 @@ npm run dev
 
 ## What's New
 
+### Day 11 · Character Soul Workbench (v0.4.1)
+
+One citizen, three sliders. Watch Mika take a café seat, light up an arcade cabinet or settle into a ramen booth. Export a JSON card and a friend can replay the same preferences. [Open Soul Studio](https://zeshentian.github.io/freeblock/?mode=studio&soul=1&lang=en) · [Day 11](docs/drops/day-11.md)
+
 ### Day 10 (`v0.4.0` · Chapter 1 Finale) — World Studio 1.0, Canvas Editing, Live Sync & Autonomous Citizen
 
 Branch: [`day10`](https://github.com/ZeshenTian/freeblock/tree/day10) (merged into `main` & live on [World Studio](https://zeshentian.github.io/world-studio/) / [FreeBlock Pages](https://zeshentian.github.io/freeblock/?mode=studio)) · Details: [Day 10](docs/drops/day-10.md) · Guide: [`docs/VIBE-WORLD-STUDIO.md`](docs/VIBE-WORLD-STUDIO.md) · Standalone Repo: [`ZeshenTian/world-studio`](https://github.com/ZeshenTian/world-studio)
@@ -188,7 +194,7 @@ Every drop lands on its own branch (`day1`, `day2`, ...) with a dedicated page, 
 
 | Day | Status | What Drops | Details | Branch |
 | --- | --- | --- | --- | --- |
-| **Day 11** | 🔜 Coming Soon | Character Soul Workbench: portable character cards, personality traits & autonomous fixture usage | — | — |
+| **Day 11** | ✅ Live | Character Soul Workbench · v0.4.1 | [Day 11](docs/drops/day-11.md) | [`day11`](https://github.com/ZeshenTian/freeblock/tree/day11) |
 | **Day 12** | 🔜 Coming Soon | Modular 3D Appearance Workbench (body morphs, modular wardrobe & color dyes) | — | — |
 | **Day 13** | 🔜 Coming Soon | Full Character Studio (`v0.5`): Appearance + Soul + presets & randomizer | — | — |
 | **Day 14** | 🔜 Coming Soon | In-world real-time 3D dressing camera & live street makeover | — | — |
