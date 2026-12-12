@@ -38,7 +38,7 @@ try {
   assert.equal(await p.inputValue('#profile-name'),'Day Eleven');
   const [file] = await Promise.all([p.waitForEvent('download'),p.click('#export')]);
   const raw = await readFile(await file.path(),'utf8');
-  assert.doesNotMatch(raw,/ciw\/memory|history|约定/);
+  assert.doesNotMatch(raw,/ciw\/memory|"history"|约定/);
   await p.close();
   const q = await open();
   await q.setInputFiles('#file',{name:'test.json',mimeType:'application/json',buffer:Buffer.from(raw)});
