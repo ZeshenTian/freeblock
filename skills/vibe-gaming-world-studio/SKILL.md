@@ -1,11 +1,11 @@
 ---
 name: vibe-gaming-world-studio
-description: 用中英指令、画布或本地接口编辑 FreeBlock 城镇并验证游玩效果。
+description: 用画布工具或本地 HTTP/SSE 接口编辑 FreeBlock 城镇并验证游玩效果。
 ---
 
 1. 运行本地开发服务，打开 World Studio。读取当前蓝图，区分地块坐标与世界坐标。通过已挂载模型识别店铺，按实际入口放警戒区。
-2. 将一次意图组合成一组操作，通过输入栏或本地 world-patch 接口提交。并发修改带上当前修订号，遇到冲突重新读取快照。
+2. 将一次意图组合成一组操作，通过画布工具或本地 `POST /api/world-patch` 接口提交。并发修改带上当前修订号，遇到 409 冲突重新读取快照。
 3. 检查回执中的 applied、warnings 和实际蓝图。撤销应精确回到操作前的快照，重做应恢复该组修改。
 4. 切到游玩，实际穿过目标店门或警戒区，核对雷达位置、隔音和市民反应。回到建造，导出蓝图。
 
-命令样例、坐标和接口见 [World Studio 编辑指南](../../docs/VIBE-WORLD-STUDIO.md)。
+协议样例、坐标和接口见 [World Studio 编辑指南](../../docs/VIBE-WORLD-STUDIO.md)。

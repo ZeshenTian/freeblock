@@ -29,7 +29,7 @@ npm run build
 npm run build:pages
 ```
 
-把 `dist-pages/` 放上静态服务器即可运行。开发服务器额外提供回环 HTTP、SSE 和文件热同步。[蓝图和造城](docs/WORLD-GENERATOR.md) · [画布、指令和本地接口](docs/VIBE-WORLD-STUDIO.md) · [AI Skill](skills/world-studio/SKILL.md)
+把 `dist-pages/` 放上静态服务器即可运行。开发服务器额外提供回环 HTTP、SSE 和文件热同步。[蓝图和造城](docs/WORLD-GENERATOR.md) · [画布与本地接口](docs/VIBE-WORLD-STUDIO.md) · [AI Skill](skills/world-studio/SKILL.md)
 
 ## 用 Blender 制作店铺
 
