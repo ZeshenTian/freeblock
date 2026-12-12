@@ -1,4 +1,4 @@
-import { TOWN_THEMES, TOWN_THEME_IDS } from './town-themes.js';
+import { DEFAULT_TOWN_THEME, TOWN_THEMES, TOWN_THEME_IDS } from './town-themes.js';
 import roomCatalog from '../../public/worlds/room-catalog.json' with { type: 'json' };
 
 export const WORLD_BLUEPRINT_SCHEMA = 'world.blueprint.v1';
@@ -74,7 +74,13 @@ export const THEME_DEFAULT_SHOP_IDS = Object.freeze({
 
 export function defaultShopUrlForSlot(slotId, theme) {
   const index = ROOM_SLOT_IDS.indexOf(slotId);
-  if (index === -1) return null;
+  if (index === -1) {
+    const extra = /^slot_shop_([4-9])$/.exec(slotId);
+    if (!extra) return null;
+    const first = new Set(THEME_DEFAULT_SHOP_IDS[theme] ?? []);
+    const remaining = roomCatalog.filter(room => room.profile === 'mercer_shop' && !first.has(room.id));
+    return remaining[Number(extra[1]) - 4]?.url ?? null;
+  }
   const themedIds = THEME_DEFAULT_SHOP_IDS[theme];
   const catalogId = themedIds?.[index];
   const url = catalogId ? CATALOG_BY_ID.get(catalogId)?.url : null;
@@ -335,7 +341,7 @@ function legacyV2Grid(seed = DEFAULT_SEED, scale = WORLD_SCALES[0], theme = TOWN
   return { width: size, height: size, tiles, ...(layout === 'coastal_strip' ? { coastSide: coast } : {}) };
 }
 
-export function defaultGrid(seed = DEFAULT_SEED, scale = WORLD_SCALES[0], theme = TOWN_THEME_IDS[0], archetype = 'auto', coastSide) {
+export function defaultGrid(seed = DEFAULT_SEED, scale = WORLD_SCALES[0], theme = DEFAULT_TOWN_THEME, archetype = 'auto', coastSide) {
   const size = GRID_SIZES[WORLD_SCALES.indexOf(scale)];
   const last = size - 1;
   const center = last / 2;
@@ -618,7 +624,6 @@ function normalizeRoomSlots(raw, grid, baseLayout, warnings, legacy, theme) {
     const url = safeModelUrl(requestedUrl ?? (profile === 'mercer_shop' ? previous.url : undefined));
     if ((candidate.url || candidate.modelUrl || profile === 'baked_room') && !url) {
       warnings.push(`Room slot ${id} uses the default building because its GLB URL is invalid.`);
-      byId.set(id, { id, profile: OPEN_ROOM });
       continue;
     }
     const slot = { id, profile };
@@ -686,10 +691,10 @@ function normalizeSpawns(raw, limit, roomSlots, warnings) {
   const trafficCount = clamp(Math.round(requested), 0, 16);
   if (requested !== trafficCount) warnings.push('Traffic count was adjusted to the range 0–16.');
   const player = item.player ? validPosition(item.player, limit, warnings, 'Player spawn') : null;
-  return { trafficCount, autonomousNpcs, ...(player ? { player } : {}) };
+  return { trafficCount, autonomousNpcs, ...(item.citizenEnabled === false ? {citizenEnabled:false} : {}), ...(player ? { player } : {}) };
 }
 
-function validate(raw = {}, gridVersion = 3) {
+function validate(raw = {}, gridVersion = 3, expandedShops = true) {
   const item = record(raw);
   const legacy = gridVersion === 1;
   const warnings = [];
@@ -702,8 +707,8 @@ function validate(raw = {}, gridVersion = 3) {
   const scale = baseLayout === 'mercer_flagship' ? 'single_street' : WORLD_SCALES.includes(item.scale)
     ? item.scale : /[4-9]\d*\s*[x×]\s*\d+|\d{2,}\s*[x×]\s*\d+/iu.test(text(item.scale)) || number(record(item.grid).width, 0) > 7 || number(record(item.grid).height, 0) > 7 ? 'town_3x3' : 'single_street';
   if (item.scale != null && scale !== item.scale) warnings.push(`Town scale was repaired to ${scale}. The largest town is 3×3 blocks.`);
-  const theme = TOWN_THEME_IDS.includes(item.theme) ? item.theme : TOWN_THEME_IDS[0];
-  if (item.theme != null && theme !== item.theme) warnings.push('Unknown town theme. New York Neon Dusk was selected.');
+  const theme = TOWN_THEME_IDS.includes(item.theme) ? item.theme : DEFAULT_TOWN_THEME;
+  if (item.theme != null && theme !== item.theme) warnings.push(`Unknown town theme. ${TOWN_THEMES[DEFAULT_TOWN_THEME].label.en} was selected.`);
   const archetype = WORLD_ARCHETYPES.includes(item.archetype) ? item.archetype : 'auto';
   if (item.archetype != null && archetype !== item.archetype) warnings.push('Unknown town archetype. The theme default was selected.');
   const requestedPreset = text(item.presetId, 91);
@@ -743,7 +748,9 @@ function validate(raw = {}, gridVersion = 3) {
       : defaultGrid(seed, scale, theme, archetype, safeCoast);
   if (legacy && theme === 'sunlit_coastal') defaults.coastSide = 'south';
   const grid = normalizeGrid(item.grid, defaults, warnings);
-  const roomSlots = normalizeRoomSlots(item.roomSlots, grid, baseLayout, warnings, legacy, theme);
+  const olderRooms = !expandedShops && !legacy ? grid.tiles.filter(t => /^slot_shop_[4-9]$/.test(t.slotId))
+    .map(t => ({ id: t.slotId, profile: OPEN_ROOM })) : [];
+  const roomSlots = normalizeRoomSlots([...olderRooms, ...list(item.roomSlots)], grid, baseLayout, warnings, legacy, theme);
   const limit = baseLayout === 'mercer_flagship' ? 44 : grid.width * GRID_TILE_SIZE / 2 - 0.2;
   const blueprint = {
     schema: WORLD_BLUEPRINT_SCHEMA,
@@ -754,7 +761,12 @@ function validate(raw = {}, gridVersion = 3) {
     zones: normalizeZones(item.zones, limit, warnings),
     spawns: normalizeSpawns(item.spawns, limit, roomSlots, warnings),
   };
-  return { blueprint, warnings: [...new Set(warnings)] };
+  return { blueprint, warnings: [...new Set(warnings)].map(message => {
+    const zh = /scale|dimensions/i.test(message) ? '已修正地图规模，最大支持 3×3。'
+      : /GLB/i.test(message) ? '模型地址无效，已保留默认店铺。'
+      : /coordinates|bounds/i.test(message) ? '坐标超出范围或无效，已修正。' : '已修正无效的蓝图设置。';
+    return message + ' ' + zh;
+  }) };
 }
 
 export function validateAndRepairBlueprint(raw) {
@@ -783,7 +795,7 @@ export function encodeBlueprintToHash(raw) {
   const baseline = validate({ baseLayout, scale, theme, archetype, meta: { seed: meta.seed }, grid: { coastSide: grid.coastSide } }, version).blueprint;
   const differs = (left, right) => JSON.stringify(left) !== JSON.stringify(right);
   const tiles = grid.tiles.filter((tile, index) => differs(tile, baseline.grid.tiles[index]));
-  const delta = { v: version };
+  const delta = { v: version, shops: 9 };
   if (archetype !== 'auto') delta.a = archetype;
   if (presetId) delta.i = presetId;
   if (grid.coastSide) delta.c = grid.coastSide;
@@ -821,7 +833,7 @@ export function decodeBlueprintFromHash(hash) {
       weatherPreset: delta.w, timeOfDay: delta.t, weather: delta.k,
       grid: { tiles: delta.g, coastSide: delta.c },
       roomSlots: delta.r, props: delta.p, zones: delta.z, spawns: delta.s,
-    }, gridVersion).blueprint;
+    }, gridVersion, delta.shops === 9).blueprint;
   } catch {
     return null;
   }

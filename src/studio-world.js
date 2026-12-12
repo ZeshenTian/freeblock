@@ -10,6 +10,7 @@ import { createWalking } from '../client/world/mercer/walking.js';
 import { createWalkGrid } from '../client/world/walk-grid.js';
 import { createPlayerVehicle } from '../client/world/player-vehicle.js';
 import { createStudioAmbient, preloadAmbient } from './studio-ambient.js';
+import catalog from '../public/worlds/room-catalog.json' with { type: 'json' };
 import { disposeModelAssets } from '../client/world/dispose-assets.js';
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).register(cityStreetSigns);
@@ -44,7 +45,30 @@ function carStart(town, traffic) {
   return candidates.sort((a, b) => a.score - b.score)[0];
 }
 
-export async function compileTown(blueprint, warn, { requiredSlot, language } = {}) {
+export async function loadTownRooms(slots, rooms, { requiredSlot, warn, onRoomProgress, language = 'en' }) {
+  const pending = slots.filter(slot => slot.url && slot.profile !== 'procedural');
+  let loaded = 0;
+  const report = slot => onRoomProgress?.({
+    loaded, total: pending.length, slotId: slot?.id ?? null,
+    label: slot?.label ?? catalog.find(room => room.url === slot?.url)?.label[language] ?? slot?.id ?? '',
+  });
+  report();
+  const results = await Promise.allSettled(pending.map(async slot => {
+    try {
+      await rooms.attach(slot.id, slot.url, slot.profile);
+    } catch (error) {
+      if (requiredSlot === slot.id) throw error;
+      warn(slot.id + ' · ' + error.message);
+    } finally {
+      loaded++;
+      report(slot);
+    }
+  }));
+  const failure = results.find(result => result.status === 'rejected');
+  if (failure) throw failure.reason;
+}
+
+export async function compileTown(blueprint, warn, { requiredSlot, language, getAudioInput, onHorn, onBaseReady, onRoomProgress } = {}) {
   const town = generateTown(blueprint, { language });
   const { root } = town;
   const bounds = town.groundBounds ?? town.walkBounds;
@@ -103,6 +127,7 @@ export async function compileTown(blueprint, warn, { requiredSlot, language } = 
     root.removeFromParent();
   }
   try {
+    onBaseReady?.(town);
     preloaded = preloadAmbient();
     // Wait for every sibling before reclaiming a partially compiled town.
     const loads = [
@@ -125,16 +150,7 @@ export async function compileTown(blueprint, warn, { requiredSlot, language } = 
           if (blueprint.baseLayout === 'mercer_flagship') throw error;
           warn(error.message);
         }),
-      ...town.roomSlots
-        .filter((slot) => slot.url && slot.profile !== 'procedural')
-        .map(async (slot) => {
-          try {
-            await rooms.attach(slot.id, slot.url, slot.profile);
-          } catch (error) {
-            if (requiredSlot === slot.id) throw error;
-            warn(slot.id + ' · ' + error.message);
-          }
-        }),
+      loadTownRooms(town.roomSlots, rooms, { requiredSlot, warn, onRoomProgress, language }),
     ];
     const results = await Promise.allSettled(loads);
     const failure = results.find((result) => result.status === 'rejected');
@@ -157,7 +173,8 @@ export async function compileTown(blueprint, warn, { requiredSlot, language } = 
     for (const room of rooms.values()) {
       modules.push({ id: 'room', root: room.root });
     }
-    walking = await createWalking({ root, modules });
+    // Preserve head clearance while stepping over the shallow GLB door sills.
+    walking = await createWalking({ root, modules }, { thresholdClearance: 0.08 });
     grid = createWalkGrid(
       boxes.filter((mesh) => mesh.userData.ciwStreetGround),
       {
@@ -172,7 +189,7 @@ export async function compileTown(blueprint, warn, { requiredSlot, language } = 
       count: blueprint.spawns.trafficCount,
     });
     root.add(traffic.root);
-    ambient = await createStudioAmbient({ town, rooms, walking, grid, traffic, warn, preloaded });
+    ambient = await createStudioAmbient({ town, rooms, walking, grid, traffic, getAudioInput, warn, preloaded });
     const start = carStart(town, traffic);
     const floorAt = (x, z) => walking.floorAt(x, z, 0.38, 1.2);
     const inside = (x, z) => x >= bounds.minX && x <= bounds.maxX && z >= bounds.minZ && z <= bounds.maxZ;
@@ -195,10 +212,11 @@ export async function compileTown(blueprint, warn, { requiredSlot, language } = 
         if (event.type === 'horn_honk') {
           traffic.hearHorn(event.position);
           ambient.honk(event.position);
+          onHorn?.(event.position);
         }
       },
     });
-    return { ...town, blueprint, rooms, walking, grid, traffic, vehicle, ambient, dispose };
+    return { ...town, blueprint, proxies: boxes, rooms, walking, grid, traffic, vehicle, ambient, dispose };
   } catch (error) {
     dispose();
     throw error;

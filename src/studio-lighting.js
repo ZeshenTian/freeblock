@@ -4,7 +4,7 @@ import {
   LinearSRGBColorSpace, MathUtils, Mesh, PCFSoftShadowMap, PMREMGenerator,
   PointLight, Points, RepeatWrapping, RGBAFormat, ShaderMaterial, SphereGeometry, Vector3,
 } from 'three';
-import { TOWN_THEMES } from '../client/world/town-themes.js';
+import { DEFAULT_TOWN_THEME, TOWN_THEMES } from '../client/world/town-themes.js';
 import {
   WORLD_TIMES,
   WORLD_WEATHERS_KIND,
@@ -135,7 +135,7 @@ export const STUDIO_WEATHER_PRESETS = Object.freeze({
 });
 
 export function resolveTimeAndWeather(world, requested) {
-  const theme = TOWN_THEMES[world?.blueprint?.theme] ?? TOWN_THEMES.ny_neon_dusk;
+  const theme = TOWN_THEMES[world?.blueprint?.theme] ?? TOWN_THEMES[DEFAULT_TOWN_THEME];
   const fallback = splitWeatherPreset(world?.blueprint?.weatherPreset ?? theme.weatherPreset);
   if (typeof requested === 'string' && requested) {
     const split = splitWeatherPreset(requested);
@@ -160,7 +160,7 @@ export function resolveTimeAndWeather(world, requested) {
 }
 
 export function composeLightingParameters(themeId, requested) {
-  const theme = TOWN_THEMES[themeId] ?? TOWN_THEMES.ny_neon_dusk;
+  const theme = TOWN_THEMES[themeId] ?? TOWN_THEMES[DEFAULT_TOWN_THEME];
   const { timeOfDay, weather, preset } = resolveTimeAndWeather({ blueprint: { theme: themeId } }, requested);
   const base = STUDIO_TIME_BASE[timeOfDay];
   const mod = STUDIO_WEATHER_MODS[weather];
@@ -409,11 +409,11 @@ export function createStudioLighting(renderer, scene) {
   let generatedLamps = false;
   let activeLights = 0;
   let elapsed = 0;
-  let currentParams = composeLightingParameters('ny_neon_dusk', { timeOfDay: 'day', weather: 'clear' });
+  let currentParams = composeLightingParameters(DEFAULT_TOWN_THEME, { timeOfDay: 'day', weather: 'clear' });
 
   function set(world, requested) {
     const themeId = world.blueprint.theme;
-    const theme = TOWN_THEMES[themeId] ?? TOWN_THEMES.ny_neon_dusk;
+    const theme = TOWN_THEMES[themeId] ?? TOWN_THEMES[DEFAULT_TOWN_THEME];
     const resolved = resolveTimeAndWeather(world, requested);
     currentParams = composeLightingParameters(themeId, resolved);
     const {

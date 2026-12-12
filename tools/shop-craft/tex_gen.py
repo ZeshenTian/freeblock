@@ -13,23 +13,20 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 def _load_font(size: int, bold: bool = True):
     paths = (
         [
-            "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
-            "/System/Library/Fonts/Supplemental/Georgia Bold.ttf",
-            "/System/Library/Fonts/Helvetica.ttc",
+            os.environ.get("SHOP_FONT", ""),
+            "DejaVuSans-Bold.ttf",
         ]
         if bold
         else [
-            "/System/Library/Fonts/Supplemental/Arial.ttf",
-            "/System/Library/Fonts/Supplemental/Georgia.ttf",
-            "/System/Library/Fonts/Helvetica.ttc",
+            os.environ.get("SHOP_FONT", ""),
+            "DejaVuSans.ttf",
         ]
     )
     for p in paths:
-        if os.path.exists(p):
-            try:
-                return ImageFont.truetype(p, size)
-            except Exception:
-                pass
+        try:
+            return ImageFont.truetype(p, size)
+        except (OSError, ValueError):
+            pass
     return ImageFont.load_default()
 
 

@@ -5,7 +5,7 @@ Produces: public/worlds/assets/shops/mod_ramen_shop.glb
 Dual-mode entry point:
   - Python >= 3.10 (`python3.11 build_ramen_shop.py --gen-textures`): generates all
     procedural PBR texture triplets and custom Japanese signage/menu/lantern art into
-    `build_tmp/ramen_shop/textures/`.
+    `artifacts/shop-craft/ramen_shop/textures/`.
   - Blender 5.3 (`blender --background --python tools/shop-craft/build_ramen_shop.py`):
     invokes system Python to refresh textures, builds the 8.0m x 7.5m x 3.4m walk-in
     Ramen Shop strictly matching refs/ramen_shop/01..06.jpg, runs pre-export audit, and
@@ -19,7 +19,7 @@ import sys
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, "..", ".."))
-TEX_DIR = os.path.join(REPO_ROOT, "build_tmp", "ramen_shop", "textures")
+TEX_DIR = os.path.join(REPO_ROOT, "artifacts", "shop-craft", "ramen_shop", "textures")
 GLB_OUT = os.path.join(REPO_ROOT, "public", "worlds", "assets", "shops", "mod_ramen_shop.glb")
 
 if SCRIPT_DIR not in sys.path:
@@ -33,33 +33,28 @@ if SCRIPT_DIR not in sys.path:
 def _find_cjk_font(size: int):
     from PIL import ImageFont
     candidates = [
-        "/System/Library/Fonts/Hiragino Sans GB.ttc",
-        "/System/Library/Fonts/Supplemental/Songti.ttc",
-        "/System/Library/Fonts/AppleSDGothicNeo.ttc",
-        "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+        os.environ.get("SHOP_CJK_FONT", ""),
+        "NotoSansCJK-Regular.ttc",
     ]
     for path in candidates:
-        if os.path.exists(path):
-            try:
-                return ImageFont.truetype(path, size)
-            except Exception:
-                pass
+        try:
+            return ImageFont.truetype(path, size)
+        except (OSError, ValueError):
+            pass
     return ImageFont.load_default()
 
 
 def _find_latin_bold_font(size: int):
     from PIL import ImageFont
     candidates = [
-        "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
-        "/System/Library/Fonts/Supplemental/Georgia Bold.ttf",
-        "/System/Library/Fonts/Helvetica.ttc",
+        os.environ.get("SHOP_FONT", ""),
+        "DejaVuSans-Bold.ttf",
     ]
     for path in candidates:
-        if os.path.exists(path):
-            try:
-                return ImageFont.truetype(path, size)
-            except Exception:
-                pass
+        try:
+            return ImageFont.truetype(path, size)
+        except (OSError, ValueError):
+            pass
     return ImageFont.load_default()
 
 
@@ -428,28 +423,6 @@ def generate_all_textures():
 # PART 2: BLENDER 5.3 SCENE CONSTRUCTION
 # ==============================================================================
 
-def _find_tex_python() -> str:
-    """Find a Python >= 3.10 interpreter with numpy and PIL installed."""
-    candidates = [
-        "/opt/homebrew/bin/python3.11",
-        "/opt/homebrew/bin/python3.12",
-        "/opt/homebrew/bin/python3.13",
-        "/opt/homebrew/bin/python3",
-        "python3",
-    ]
-    for exe in candidates:
-        if exe != "python3" and not os.path.exists(exe):
-            continue
-        res = subprocess.run(
-            [exe, "-c", "import sys, numpy, PIL; assert sys.version_info >= (3, 10)"],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-        )
-        if res.returncode == 0:
-            return exe
-    return "python3"
-
-
 def build_blender_scene():
     import bpy
     import bmesh
@@ -457,7 +430,7 @@ def build_blender_scene():
     import blender_kit as bk
 
     # Ensure textures are freshly generated via Python >= 3.10 with numpy + PIL
-    subprocess.run([_find_tex_python(), os.path.abspath(__file__), "--gen-textures"], check=True)
+    subprocess.run([os.environ.get("SHOP_PYTHON", "python3"), os.path.abspath(__file__), "--gen-textures"], check=True)
 
     bk.reset_scene()
 

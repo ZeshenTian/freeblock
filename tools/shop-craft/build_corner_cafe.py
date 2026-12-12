@@ -535,7 +535,7 @@ def _gen_backlit_corner_cafe_sign(out_path: str):
 
 if "--gen-textures" in sys.argv:
     idx = sys.argv.index("--gen-textures")
-    out_dir = sys.argv[idx + 1] if idx + 1 < len(sys.argv) else os.path.join(REPO_ROOT, "build_tmp", "corner_cafe", "textures")
+    out_dir = sys.argv[idx + 1] if idx + 1 < len(sys.argv) else os.path.join(REPO_ROOT, "artifacts", "shop-craft", "corner_cafe", "textures")
     generate_all_textures(out_dir)
     sys.exit(0)
 
@@ -1096,25 +1096,6 @@ def build_wall_sconce(name: str, wall_x: float, y: float, z: float, inward_dir: 
     return bk.join_objects_into(name, objs, parent=parent)
 
 
-def _find_tex_python() -> str:
-    """Locate a Python 3.10+ interpreter with numpy and Pillow installed."""
-    candidates = [
-        "/opt/homebrew/bin/python3.11",
-        "/opt/homebrew/bin/python3.12",
-        "/opt/homebrew/bin/python3",
-        "python3",
-    ]
-    probe = "import sys, numpy, PIL; assert sys.version_info >= (3, 10)"
-    for py in candidates:
-        try:
-            r = subprocess.run([py, "-c", probe], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            if r.returncode == 0:
-                return py
-        except OSError:
-            continue
-    raise RuntimeError("No Python 3.10+ interpreter with numpy & Pillow found for texture generation")
-
-
 def _triangulate_ngons_all():
     """Triangulate any polygon with >4 vertices across all meshes so MikkTSpace tangents succeed 100%."""
     for obj in bpy.data.objects:
@@ -1138,11 +1119,11 @@ def _triangulate_ngons_all():
 # -----------------------------------------------------------------------------
 
 def build_corner_cafe():
-    tex_dir = os.path.join(REPO_ROOT, "build_tmp", "corner_cafe", "textures")
+    tex_dir = os.path.join(REPO_ROOT, "artifacts", "shop-craft", "corner_cafe", "textures")
     glb_path = os.path.join(REPO_ROOT, "public", "worlds", "assets", "shops", "mod_corner_cafe.glb")
 
     # Step 1: Generate procedural PBR textures via system Python 3.10+
-    tex_py = _find_tex_python()
+    tex_py = os.environ.get("SHOP_PYTHON", "python3")
     subprocess.run([tex_py, os.path.abspath(__file__), "--gen-textures", tex_dir], check=True)
 
     # Step 2: Reset Blender scene

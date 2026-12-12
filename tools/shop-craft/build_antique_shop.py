@@ -753,16 +753,14 @@ def _gen_antique_shop_sign(out_path: str):
     # Load classic serif bold font with refined Victorian proportions
     font = None
     for fpath in (
-        "/System/Library/Fonts/Supplemental/Georgia Bold.ttf",
-        "/System/Library/Fonts/Supplemental/Times New Roman Bold.ttf",
-        "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+        os.environ.get("SHOP_FONT", ""),
+        "DejaVuSans-Bold.ttf",
     ):
-        if os.path.exists(fpath):
-            try:
-                font = ImageFont.truetype(fpath, 70)
-                break
-            except Exception:
-                pass
+        try:
+            font = ImageFont.truetype(fpath, 70)
+            break
+        except (OSError, ValueError):
+            pass
     if font is None:
         font = tg._load_font(68, bold=True)
 
@@ -1737,25 +1735,6 @@ def build_hanging_wall_clock(name: str, wall_x: float, cy: float, cz: float, sty
     return bk.join_objects_into(name, objs)
 
 
-def _find_tex_python() -> str:
-    """Locate a Python 3.10+ interpreter with numpy and Pillow installed."""
-    candidates = [
-        "/opt/homebrew/bin/python3.11",
-        "/opt/homebrew/bin/python3.12",
-        "/opt/homebrew/bin/python3",
-        "python3",
-    ]
-    probe = "import sys, numpy, PIL; assert sys.version_info >= (3, 10)"
-    for py in candidates:
-        try:
-            r = subprocess.run([py, "-c", probe], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            if r.returncode == 0:
-                return py
-        except OSError:
-            continue
-    raise RuntimeError("No Python 3.10+ interpreter with numpy & Pillow found for texture generation")
-
-
 def _triangulate_ngons_all():
     """Triangulate any >4-gon faces across all meshes so Blender MikkTSpace tangents emit 0 warnings."""
     for obj in bpy.data.objects:
@@ -1779,11 +1758,11 @@ def _triangulate_ngons_all():
 # =============================================================================
 
 def build_antique_shop():
-    tex_dir = os.path.join(REPO_ROOT, "build_tmp", "antique_shop", "textures")
+    tex_dir = os.path.join(REPO_ROOT, "artifacts", "shop-craft", "antique_shop", "textures")
     glb_path = os.path.join(REPO_ROOT, "public", "worlds", "assets", "shops", "mod_antique_shop.glb")
 
     # Step 1: Generate all procedural PBR textures via system Python 3.10+
-    tex_py = _find_tex_python()
+    tex_py = os.environ.get("SHOP_PYTHON", "python3")
     subprocess.run([tex_py, os.path.abspath(__file__), "--gen-textures", tex_dir], check=True)
 
     # Step 2: Reset Blender scene

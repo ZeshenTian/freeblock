@@ -1,0 +1,14 @@
+node_modules/
+dist/
+dist-pages/
+artifacts/
+build_tmp/
+qa-renders/
+.venv/
+__pycache__/
+*.audit.json
+*.log
+.DS_Store
+.env
+.env.*
+public/worlds/live-blueprint.json

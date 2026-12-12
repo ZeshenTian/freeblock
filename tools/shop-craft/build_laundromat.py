@@ -7,7 +7,7 @@ Run directly via Blender 5.3:
   blender --background --python tools/shop-craft/build_laundromat.py
 
 When invoked with `--gen-textures` under system python3, generates all procedural
-PBR and emissive textures into `build_tmp/laundromat/textures/`.
+PBR and emissive textures into `artifacts/shop-craft/laundromat/textures/`.
 """
 
 from __future__ import annotations
@@ -20,7 +20,7 @@ import sys
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, "..", ".."))
-TEX_DIR = os.path.join(REPO_ROOT, "build_tmp", "laundromat", "textures")
+TEX_DIR = os.path.join(REPO_ROOT, "artifacts", "shop-craft", "laundromat", "textures")
 OUT_GLB = os.path.join(REPO_ROOT, "public", "worlds", "assets", "shops", "mod_laundromat.glb")
 
 if SCRIPT_DIR not in sys.path:
@@ -591,7 +591,7 @@ def ensure_textures_ready():
     """Invoke system python3 to generate textures if missing or if --regen-textures is passed."""
     sentinel = os.path.join(TEX_DIR, "dryer_warm_glow.png")
     if ("--regen-textures" in sys.argv) or (not os.path.exists(sentinel)):
-        subprocess.check_call(["python3", os.path.abspath(__file__), "--gen-textures"])
+        subprocess.check_call([os.environ.get("SHOP_PYTHON", "python3"), os.path.abspath(__file__), "--gen-textures"])
 
 
 # -----------------------------------------------------------------------------

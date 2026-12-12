@@ -53,7 +53,7 @@ export function registerWorldFixture(manifest, fixture) {
   return { landmark, interaction };
 }
 
-export function createActions(loaded) {
+export function createActions(loaded, { getAudioInput } = {}) {
   const { manifest, modules } = loaded;
   const state = {
     alarm: false,
@@ -104,11 +104,12 @@ export function createActions(loaded) {
     if (action === 'grab_drink' || action === 'order_drink') state.drinkCount += 1;
     if (action === 'sit_booth') state.seated = !state.seated;
 
-    if (!audio && typeof AudioContext !== 'undefined' && navigator.userActivation?.hasBeenActive) {
-      audio = new AudioContext();
+    const input = getAudioInput?.();
+    if (!audio && (input || (!getAudioInput && typeof AudioContext !== 'undefined' && navigator.userActivation?.hasBeenActive))) {
+      audio = input?.context ?? new AudioContext();
       bus = audio.createGain();
       bus.gain.value = 0.1;
-      bus.connect(audio.destination);
+      bus.connect(input ?? audio.destination);
     }
     if (audio?.state === 'suspended') audio.resume().catch(() => {});
     const cue = entry.tone || ACTION_TONES[action];
@@ -203,7 +204,8 @@ export function createActions(loaded) {
         light.removeFromParent();
         light.dispose();
       }
-      audio?.close().catch(() => {});
+      bus?.disconnect();
+      if (!getAudioInput) audio?.close().catch(() => {});
     },
   };
 }

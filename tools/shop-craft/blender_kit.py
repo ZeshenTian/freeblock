@@ -608,7 +608,7 @@ def audit_scene_and_export(glb_path: str, expected_w: float, expected_d: float, 
 
     size_bytes = os.path.getsize(glb_path)
     audit = {
-        "glb_path": glb_path,
+        "glb_path": os.path.basename(glb_path),
         "size_bytes": size_bytes,
         "size_mb": round(size_bytes / (1024 * 1024), 3),
         "expected_dims": [expected_w, expected_d, expected_h],
@@ -631,7 +631,9 @@ def audit_scene_and_export(glb_path: str, expected_w: float, expected_d: float, 
             and ("roof_ceiling_group" in bpy.data.objects)
         ),
     }
-    audit_path = glb_path.replace(".glb", ".audit.json")
+    audit_dir = os.path.join(os.path.dirname(__file__), "..", "..", "artifacts", "shop-craft")
+    os.makedirs(audit_dir, exist_ok=True)
+    audit_path = os.path.join(audit_dir, os.path.basename(glb_path).replace(".glb", ".audit.json"))
     with open(audit_path, "w", encoding="utf-8") as f:
         json.dump(audit, f, indent=2)
     print(f"[BLENDER AUDIT] {os.path.basename(glb_path)} | {audit['size_mb']} MB | "

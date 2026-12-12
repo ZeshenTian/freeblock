@@ -26,10 +26,10 @@ export const TOWN_THEMES = Object.freeze({
     neon: [0xff6b4a, 0xffcf70, 0x8ad8ff],
     windows: [0xffca8a, 0xf5b97a, 0xe8b2a4],
     signs: [
-      { en: 'DELI 24H', zh: 'DELI 24H' },
-      { en: 'FIRST BANK', zh: 'FIRST BANK' },
-      { en: 'AFTERGLOW', zh: 'AFTERGLOW' },
-      { en: 'BROOKLYN ROAST', zh: 'BROOKLYN ROAST' },
+      { en: 'DELI & GROCERY', sub: 'OPEN 24 HOURS' },
+      { en: 'FIRST NATIONAL', sub: 'TRUST & SAVINGS' },
+      { en: 'AFTERGLOW', sub: 'COCKTAILS · LOUNGE' },
+      { en: 'BROOKLYN ROAST', sub: 'COFFEE · BAKERY' },
     ],
     floors: [3, 7],
     bays: [3, 4],
@@ -67,12 +67,12 @@ export const TOWN_THEMES = Object.freeze({
     neon: [0x38e8ff, 0xff4ab3, 0xffe45e, 0xffffff],
     windows: [0xb8eeff, 0xd8f4ff, 0xa6d4ff],
     signs: [
-      { en: 'SHIBUYA 109', zh: '渋谷109' },
-      { en: 'HIKARI BANK', zh: 'ひかり銀行' },
-      { en: 'KARAOKE MAX', zh: 'カラオケ' },
-      { en: 'RAMEN', zh: '深夜ラーメン' },
+      { en: 'SHIBUYA 109', sub: 'CENTER STREET · 24H', tag: '109' },
+      { en: 'HIKARI BANK', sub: 'TOKYO TOWER BRANCH', tag: '1F' },
+      { en: 'KARAOKE MAX', sub: 'OPEN LATE · 3F-6F', tag: '3F' },
+      { en: 'MIDNIGHT RAMEN', sub: 'TONKOTSU · B1F', tag: 'B1' },
     ],
-    verticalSigns: ['渋谷109', 'カラオケ', '深夜ラーメン', 'ゲーム', 'カフェ', '薬局'],
+    verticalSigns: ['SHIBUYA', 'KARAOKE', 'RAMEN', 'ARCADE', 'CAFE', 'LOUNGE'],
     floors: [5, 10],
     bays: [3, 5],
     shopStyle: 'billboard',
@@ -108,10 +108,10 @@ export const TOWN_THEMES = Object.freeze({
     neon: [0xffdc9e, 0xa5e7df, 0xffac84],
     windows: [0x8bbdcc, 0x8cb5ba, 0xb5cfcd],
     signs: [
-      { en: 'SUN CLUB', zh: '晴日便利店' },
-      { en: 'HARBOR BANK', zh: '港湾银行' },
-      { en: 'TIDELINE', zh: '潮汐酒吧' },
-      { en: 'SEA SALT', zh: '海盐餐厅' },
+      { en: 'SUN CLUB', sub: 'COASTAL MARKET' },
+      { en: 'HARBOR TRUST', sub: 'MARINA BRANCH' },
+      { en: 'TIDELINE', sub: 'OYSTERS & BAR' },
+      { en: 'SEA SALT', sub: 'KITCHEN · PATIO' },
     ],
     floors: [1, 3],
     bays: [3, 4],
@@ -144,10 +144,10 @@ export const TOWN_THEMES = Object.freeze({
     neon: [0xff7378, 0xffd486, 0x86efcd],
     windows: [0xffcc86, 0xf6a892, 0x9bcbbf],
     signs: [
-      { en: 'LUCKY MARKET', zh: '幸运超市' },
-      { en: 'GOLDEN BANK', zh: '金龙银行' },
-      { en: 'RED LANTERN', zh: '红灯笼酒吧' },
-      { en: 'JADE NOODLES', zh: '翡翠面家' },
+      { en: 'LUCKY MARKET', sub: 'FRESH GOODS · EST. 1968' },
+      { en: 'GOLDEN DRAGON', sub: 'TEA HOUSE & DIM SUM' },
+      { en: 'RED LANTERN', sub: 'NIGHT LOUNGE' },
+      { en: 'JADE NOODLE', sub: 'HAND-PULLED · LATE NIGHT' },
     ],
     floors: [2, 6],
     bays: [3, 4],
@@ -157,4 +157,6 @@ export const TOWN_THEMES = Object.freeze({
   },
 });
 
+// Keep TOWN_THEME_IDS order stable because compact #bp share hashes index into it.
 export const TOWN_THEME_IDS = Object.freeze(Object.keys(TOWN_THEMES));
+export const DEFAULT_TOWN_THEME = 'sunlit_coastal';

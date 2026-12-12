@@ -94,7 +94,10 @@ def audit_glb(glb_path: str) -> dict:
         errors.append(f"Expected >= 3 individually named seat nodes (chair/stool/sofa), found {len(seat_nodes)}: {seat_nodes}")
 
     # Check companion pre-export Blender audit JSON
-    audit_json_path = glb_path.replace(".glb", ".audit.json")
+    audit_name = os.path.basename(glb_path).replace(".glb", ".audit.json")
+    audit_json_path = os.path.join(os.path.dirname(__file__), "..", "..", "artifacts", "shop-craft", audit_name)
+    if not os.path.exists(audit_json_path):
+        audit_json_path = glb_path.replace(".glb", ".audit.json")
     pre_audit = None
     if os.path.exists(audit_json_path):
         with open(audit_json_path, "r", encoding="utf-8") as f:

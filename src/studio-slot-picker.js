@@ -11,6 +11,9 @@ import {
   Vector2,
 } from 'three';
 
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { bakeStaticGeometry } from '../client/world/static-mesh-batch.js';
+
 const ACCENT_HEX = 0x0071e3;
 const HOVER_HEX = 0x3898ff;
 const IDLE_HEX = 0xffffff;
@@ -64,6 +67,7 @@ export function createStudioSlotPicker(scene) {
 
   function clearEntries() {
     for (const entry of entries) {
+      entry.frameGeometry.dispose();
       entry.frameMaterial.dispose();
       entry.proxyMaterial.dispose();
       entry.spriteMaterial.map?.dispose();
@@ -135,13 +139,18 @@ export function createStudioSlotPicker(scene) {
         // Front doorway threshold marker
         [0, barY + 0.01, frameD / 2 + 0.24, Math.min(2.4, frameW * 0.42), 0.045, 0.22],
       ];
-      for (const [bx, by, bz, bw, bh, bd] of bars) {
-        const bar = new Mesh(unitBox, frameMaterial);
+      const bar = new Mesh(unitBox, frameMaterial);
+      const parts = bars.map(([bx, by, bz, bw, bh, bd]) => {
         bar.position.set(bx, by, bz);
         bar.scale.set(bw, bh, bd);
-        bar.renderOrder = 12;
-        slotGroup.add(bar);
-      }
+        bar.updateMatrix();
+        return bakeStaticGeometry(bar, bar.matrix);
+      });
+      const frameGeometry = mergeGeometries(parts);
+      parts.forEach(part => part.dispose());
+      const frame = new Mesh(frameGeometry, frameMaterial);
+      frame.renderOrder = 12;
+      slotGroup.add(frame);
 
       // Invisible raycast hit volume covering the storefront & ground footprint (zero pixels drawn).
       const proxyMaterial = new MeshBasicMaterial({
@@ -154,6 +163,7 @@ export function createStudioSlotPicker(scene) {
       const hitH = Math.max(3.4, (slot.height ?? 3.4) + 0.6);
       hitProxy.position.set(0, hitH / 2, 0);
       hitProxy.scale.set(frameW, hitH, frameD);
+      hitProxy.visible = false;
       hitProxy.userData.slotId = slot.id;
       slotGroup.add(hitProxy);
 
@@ -176,7 +186,7 @@ export function createStudioSlotPicker(scene) {
         ordinal,
         slot,
         group: slotGroup,
-        frameMaterial,
+        frameGeometry, frameMaterial,
         proxyMaterial,
         sprite,
         spriteMaterial,

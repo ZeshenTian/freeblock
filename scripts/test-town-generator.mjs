@@ -66,12 +66,13 @@ test('repair oversized and malformed imports, preserve edited hash', () => {
   assert.equal(decodeBlueprintFromHash('broken'), null);
 });
 test('seeds change the road topology while all streets and shop frontages remain connected', () => {
+  assert.equal(validateAndRepairBlueprint({}).blueprint.theme, 'sunlit_coastal');
   const signatures = new Set();
   for (const seed of [42, 73, 314]) {
     const { blueprint, warnings } = validateAndRepairBlueprint({ seed, scale: 'town_3x3' });
     assert.deepEqual(warnings, []);
     const roads = blueprint.grid.tiles.filter(tile => isRoadTile(tile.type));
-    signatures.add(roads.map(tile => tile.type).sort().join('|'));
+    signatures.add(roads.map(tile => `${tile.x},${tile.z}:${tile.type}`).sort().join('|'));
     const visited = new Set([roads[0]]);
     for (const tile of visited) {
       for (const [dx, dz] of GRID_DIRECTIONS) {
@@ -156,6 +157,7 @@ test('Theme-aware room defaults bind verified local GLBs across all cities and a
 test('compact pre-upgrade share links retain their original tile placements and shop profiles', () => {
   const hash = '1.16.0.2.0';
   const old = decodeBlueprintFromHash(hash);
+  assert.equal(old.theme, 'ny_neon_dusk');
   assert.deepEqual(old.grid.tiles.filter(tile => tile.type === 'lot_shop'), [
     { x: 4, z: 0, type: 'lot_shop', rotation: 0, slotId: 'slot_bank_lobby' },
     { x: 0, z: 2, type: 'lot_shop', rotation: 0, slotId: 'slot_convenience_store' },
@@ -353,14 +355,9 @@ test('four scales produce distinct road topologies and exact 3/4/6/9 shop counts
 
       for (let i = 0; i < expectedShops; i++) {
         const slot = blueprint.roomSlots[i];
-        if (i < 3) {
-          assert.equal(slot.profile, 'mercer_shop');
-          assert.ok(slot.url?.endsWith('.glb'));
-        } else {
-          assert.equal(slot.id, `slot_shop_${i + 1}`);
-          assert.equal(slot.profile, 'procedural');
-          assert.equal(slot.url, undefined);
-        }
+        assert.equal(slot.profile, 'mercer_shop');
+        assert.ok(slot.url.endsWith('.glb'));
+        if (i >= 3) assert.equal(slot.id, `slot_shop_${i + 1}`);
       }
 
       const roads = blueprint.grid.tiles.filter(t => isRoadTile(t.type));
@@ -590,4 +587,38 @@ test('orthogonal lighting table, snowCover accumulation/restoration, and 9-shop 
   } finally {
     town.dispose();
   }
+});
+
+test('regional waterfront and lantern market landmarks generate at town scale', () => {
+  for (const theme of ['sunlit_coastal','neon_chinatown']) {
+    const town = generateTown({ seed:42, scale:'town_3x3', theme });
+    try {
+      assert.equal(new Set(town.roomSlots.map(slot => slot.url)).size, 9);
+      const landmark = town.root.getObjectByName(TOWN_THEMES[theme].landmark);
+      if (theme === 'sunlit_coastal') {
+        assert.ok(town.groundSurfaces.some(s => s.surface === 'sand'));
+        assert.ok(landmark.getObjectByName('Town · hipRoof/facade'));
+        assert.ok(town.lampSpecs.some(l => l.color === 0xffc07b));
+      } else {
+        for (let i = 0; i < 4; i++) assert.ok(landmark.getObjectByName('Town · plane/knife' + i));
+        assert.ok(landmark.getObjectByName('Town · sphere/lantern').count >= 60);
+      }
+    } finally { town.dispose(); }
+  }
+});
+
+test('parallel shop loading reports each settled slot even when one GLB fails', async () => {
+  const { loadTownRooms } = await import('../src/studio-world.js');
+  const slots = ['a','b','c'].map(id => ({id, url:id+'.glb', profile:'mercer_shop'}));
+  const pending = new Map(), events = [], warnings = [];
+  const result = loadTownRooms(slots, {attach(id) {
+    return new Promise((resolve,reject) => pending.set(id, {resolve,reject}));
+  }}, {warn:w => warnings.push(w), onRoomProgress:e => events.push(e)});
+  assert.equal(pending.size, 3);
+  pending.get('c').resolve();
+  pending.get('b').reject(Error('invalid shop'));
+  pending.get('a').resolve();
+  await result;
+  assert.deepEqual(events.map(e => [e.loaded,e.total,e.slotId]), [[0,3,null],[1,3,'c'],[2,3,'b'],[3,3,'a']]);
+  assert.equal(warnings.length, 1);
 });
