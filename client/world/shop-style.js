@@ -153,6 +153,8 @@ export function dressShop(room, blueprint) {
   // Each room is parsed independently. The near batch shares its own source materials for shop FX.
   for (const mat of mats) {
     const name = mat.name;
+    // Keep the original dark contrast behind Afterglow’s amber neon on the pale coast.
+    if (coast && id === 'mod_afterglow_bar' && name === 'mat_fascia_matte_black') continue;
     if (/glass_?storefront/i.test(name)) {
       mat.color.setHex(glass);
       mat.roughness = 0.11;

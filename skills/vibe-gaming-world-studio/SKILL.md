@@ -11,3 +11,5 @@ description: 用画布工具或本地 HTTP/SSE 接口编辑 FreeBlock 城镇并�
 协议样例、坐标和接口见 [World Studio 编辑指南](../../docs/VIBE-WORLD-STUDIO.md)。
 
 更换店铺时核对目录 URL、已挂载的 moduleId 与真正的门位。运行 `node tools/shop-craft/check-shop-style.mjs` 检查保护材质与入口锚点，再用 `node scripts/verify-street.mjs --phase 2` 比较四城同店近景。不要用槽位序号推断业态，也不要把用户临时文件当作内置店。
+
+联动故事按已挂载门店选择起点、终点与动作。参照[指南](../../docs/VIBE-WORLD-STUDIO.md)替换配置，运行 `node scripts/verify-street.mjs --phase 3`。再换走目标店验证原互动和雷达，静音重试，刷新分享链接确认没有继承道具。交付前跑 `--phase 4`，核对两包的起始音序、静音、离店和开关。

@@ -9,3 +9,5 @@ description: Create and edit a seeded World Studio blueprint using canvas tools 
 4. 核对 warnings、修订号和蓝图。撤销后比较前一份快照，再重做。切换游玩，实走进店，检查 F 互动、雷达与市民。导出 JSON 或用 `worldStudio.toShareUrl()` 留下可复现的布局。
 
 [编辑协议与样例](../../docs/VIBE-WORLD-STUDIO.md) · [种子和槽位](../../docs/WORLD-GENERATOR.md)
+
+店面样式使用 `node tools/shop-craft/check-shop-style.mjs` 检查真实 GLB 的保护材质与尺寸。联动只接受已挂载的内置门店。按指南在 3×3 规模进店试玩洗衣房到街机厅、古董店到酒吧两条路线。静音时看灯和字幕，换走目标店后确认不会出现无效指引。

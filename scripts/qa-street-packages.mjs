@@ -48,18 +48,24 @@ export async function packages(browser, out, check) {
       const { page, meta, errors } = await open(browser, base, 'tokyo_shibuya_rain', '');
       try {
         assert.equal(meta.rooms.length, 9);
-        await check(page, meta, join(out, prefix.slice(1, -1)));
+        const story = await check(page, meta, join(out, prefix.slice(1, -1)));
         await page.goto(await page.evaluate(() => qa.toShareUrl()));
         await page.reload();
         await page.waitForFunction(() => window.__freeblockDebug?.getStudioState().loadedRooms?.length === 9);
         const result = await page.evaluate(() => {
           const api = window.__freeblockDebug;
-          return { theme: api.exportBlueprint().theme, driving: api.boardVehicle(), url: location.href };
+          return {
+            reset: api.getStoryState().completed,
+            theme: api.exportBlueprint().theme,
+            driving: api.boardVehicle(),
+            url: location.href,
+          };
         });
         assert.equal(result.theme, meta.blueprint.theme);
+        assert.deepEqual(result.reset, []);
         assert.ok(result.driving && result.url.includes('#bp='));
         assert.deepEqual(errors, []);
-        report.sites.push({ prefix, ...result, errors });
+        report.sites.push({ prefix, ...result, story, errors });
       } finally {
         await page.close();
       }

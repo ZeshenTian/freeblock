@@ -50,14 +50,15 @@ export async function play(page, meta, prefix, track = false) {
     await walkIn('afterglow_bar');
     await page.evaluate(() => {
       window.trackNotes = [];
+      let armed = false;
       const start = OscillatorNode.prototype.start;
       OscillatorNode.prototype.start = function (...args) {
-        if (this.type === 'triangle' && this.context.state === 'running') window.trackNotes.push(this.frequency.value);
+        // The switch cue marks the boundary between ambient jazz and the selected record.
+        if (this.type === 'sine' && Math.abs(this.frequency.value - 493.88) < 0.01) armed = true;
+        if (armed && this.type === 'triangle' && this.context.state === 'running')
+          window.trackNotes.push(this.frequency.value);
         return start.apply(this, args);
       };
-    });
-    await page.evaluate(() => {
-      window.trackNotes = [];
     });
     await key();
     assert.ok((await state()).completed.includes('record'));

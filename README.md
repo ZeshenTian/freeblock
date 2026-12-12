@@ -22,6 +22,8 @@
 
 ## Quick Start
 
+[Try the linked shops](https://zeshentian.github.io/freeblock/?mode=studio&lang=en&view=play&scale=town_3x3&seed=42&theme=tokyo_shibuya_rain) · Press F in the laundromat, follow the gold ring to the arcade and tap F on two of three flashes. Find a record at the antique shop and play it at the bar.
+
 **Play online:** [zeshentian.github.io/world-studio](https://zeshentian.github.io/world-studio/) *(standalone)* · [zeshentian.github.io/freeblock](https://zeshentian.github.io/freeblock/?mode=studio) *(full workbench, no install)*
 
 **Run locally:**

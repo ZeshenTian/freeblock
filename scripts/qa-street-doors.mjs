@@ -3,7 +3,8 @@ import { open, save, place } from './qa-street.mjs';
 import { TOWN_THEME_IDS } from '../client/world/town-themes.js';
 
 export async function doors(browser, base, out) {
-  const rows = [];
+  const rows = [],
+    benches = [];
   for (const theme of TOWN_THEME_IDS) {
     const { page, meta, errors } = await open(browser, base, theme, '');
     try {
@@ -31,6 +32,21 @@ export async function doors(browser, base, out) {
         rows.push({ theme, shop: room.moduleId, action });
         await save(out, 'doors', rows);
       }
+      const seat = await page.evaluate(() =>
+        qa
+          .getStudioState()
+          .interactables.find(
+            (item) =>
+              item.type === 'bench' && item.id.startsWith('bench-') && qa.setPlayerPose({ ...item.position, yaw: 0 }),
+          ),
+      );
+      assert.ok(seat);
+      await page.keyboard.press('f');
+      assert.ok(await page.evaluate(() => qa.getAmbientState().seated));
+      await page.keyboard.press('f');
+      assert.equal(await page.evaluate(() => qa.getAmbientState().seated), false);
+      benches.push({ theme, id: seat.id, stood: true });
+      await save(out, 'benches', benches);
       assert.deepEqual(errors, []);
       console.log(theme, rows.length);
     } finally {

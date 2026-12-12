@@ -22,6 +22,8 @@
 
 ## 快速运行
 
+[玩四城九店的新联动](https://zeshentian.github.io/freeblock/?mode=studio&lang=zh&view=play&scale=town_3x3&seed=42&theme=tokyo_shibuya_rain) · 进洗衣房按 F，拿币后跟着雷达金圈去街机厅。三次闪灯按中两次就能获胜。也可以去古董店找唱片，带到酒吧打开点唱机。[制作与复测](RUNBOOK.md)
+
 **在线试玩：** [zeshentian.github.io/world-studio](https://zeshentian.github.io/world-studio/?lang=zh)（独立版）· [zeshentian.github.io/freeblock](https://zeshentian.github.io/freeblock/?mode=studio&lang=zh)（完整工作台，免安装）
 
 **本地运行：**
