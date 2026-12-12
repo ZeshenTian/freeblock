@@ -1,3 +1,4 @@
+import { finishes } from '../client/world/shop-style.js';
 import {
   AdditiveBlending, AgXToneMapping, BackSide, BufferAttribute, BufferGeometry, Color, DataTexture, DataUtils, DirectionalLight,
   EquirectangularReflectionMapping, FogExp2, HalfFloatType, HemisphereLight, LinearFilter,
@@ -493,11 +494,12 @@ export function createStudioLighting(renderer, scene) {
         ? 0xdceeff
         : /retro_arcade/i.test(url)
           ? 0xd8c6ff
-          : 0xffe1b8;
+          : finishes[themeId]?.fill ?? 0xffe1b8;
       const cx = slot.center?.x ?? slot.x ?? 0;
       const cz = slot.center?.z ?? slot.z ?? 0;
       const cy = Math.min(3.1, (slot.height ?? 3.5) * 0.78);
-      return { position: new Vector3(cx, cy, cz), color };
+      const forward = Math.min(1.2, (slot.depth ?? 0) * .15);
+      return { position: new Vector3(cx + forward * Math.sin(slot.yaw ?? 0), cy, cz + forward * Math.cos(slot.yaw ?? 0)), color };
     });
     generatedLamps = world.blueprint.baseLayout !== 'mercer_flagship';
     activeLights = 0;
@@ -515,12 +517,14 @@ export function createStudioLighting(renderer, scene) {
     if (shopCenters.length) {
       let best = null;
       let bestDistSq = 14 * 14;
+      let runnerUp = Infinity;
       for (const shop of shopCenters) {
         const dSq = camera.position.distanceToSquared(shop.position);
         if (dSq < bestDistSq) {
+          runnerUp = bestDistSq;
           bestDistSq = dSq;
           best = shop;
-        }
+        } else runnerUp = Math.min(runnerUp, dSq);
       }
       if (best) {
         const dist = Math.sqrt(bestDistSq);
@@ -528,7 +532,8 @@ export function createStudioLighting(renderer, scene) {
         const baseStrength = MathUtils.lerp(24, 9, currentParams.daylight);
         shopInteriorLight.position.copy(best.position);
         shopInteriorLight.color.setHex(best.color);
-        shopInteriorLight.intensity = baseStrength * fade;
+        // Fade to zero at the bisector before moving the shared light.
+        shopInteriorLight.intensity = baseStrength * fade * MathUtils.smoothstep(Math.sqrt(runnerUp) - dist, 0, 2.5);
       } else {
         shopInteriorLight.intensity = 0;
       }

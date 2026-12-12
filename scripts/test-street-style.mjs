@@ -27,3 +27,26 @@ test('street finishes preserve the 48 reference layouts, entrances, road graphs 
   assert.equal(hash.digest('hex'), '4da6c59b9ccda39d92150e3d856bb4e6140a3f0b64150ae771f32ed7755da175');
   assert.equal(decodeBlueprintFromHash('1.16.0.2.0').roomSlots[0].id, 'slot_bank_lobby');
 });
+
+test('the mounted shop owns its fascia without a second unrelated business sign', async () => {
+  const { Matrix4, Vector3 } = await import('three');
+  for (const theme of TOWN_THEME_IDS) {
+    const town = generateTown({ theme, scale: 'town_3x3', seed: 42 });
+    try {
+      const signs = [];
+      town.root.traverse((mesh) => {
+        if (!/plane\/sign\d+$/.test(mesh.name)) return;
+        const m = new Matrix4();
+        for (let i = 0; i < mesh.count; i++) {
+          mesh.getMatrixAt(i, m);
+          signs.push(new Vector3().setFromMatrixPosition(m));
+        }
+      });
+      for (const s of town.roomSlots) {
+        assert.ok(!signs.some((p) => Math.hypot(p.x - s.x, p.z - s.z) < 1 && p.y < s.height + 1), theme + ' ' + s.url);
+      }
+    } finally {
+      town.dispose();
+    }
+  }
+});

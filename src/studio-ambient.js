@@ -455,6 +455,12 @@ export async function createStudioAmbient({ town, rooms, walking, grid, traffic,
       });
     }
     tour?.tick(frame, language, stopAtRoad, firstPersonEye);
+    if (actor?.bubble && firstPersonEye) {
+      // Cap the apparent size as the player passes the speaker in a doorway.
+      const scale = Math.min(1, horizontal(firstPersonEye, actor.position) / 4);
+      actor.bubble.sprite.scale.set(1.95 * scale, .49 * scale, 1);
+      if (scale < .37) actor.bubble.sprite.visible = false;
+    }
   }
 
   return {

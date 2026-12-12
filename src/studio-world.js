@@ -105,7 +105,7 @@ export async function compileTown(blueprint, warn, { requiredSlot, language, get
     mesh.userData.ciwStreetGround = true;
   }
   floor.userData.ciwStreetGround = true;
-  const rooms = createRoomSlotAdapter({ root, roomSlots: town.roomSlots, loader });
+  const rooms = createRoomSlotAdapter({ root, roomSlots: town.roomSlots, loader, blueprint });
   let disposed = false;
   function dispose() {
     if (disposed) return;

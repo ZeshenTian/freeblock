@@ -739,7 +739,7 @@ function drawFallbackRoom(slot, output, batches, theme, slotOrdinal) {
   output.roomDrawCalls += byMaterial.size;
 }
 
-function drawFireEscape(add, lotPosition, side, yawSide, faceWidth, outward, facadeY, stepFloor, floorHeight) {
+function drawFireEscape(add, lotPosition, side, yawSide, faceWidth, outward, facadeY, stepFloor, floorHeight, aboveShop) {
   const across = -faceWidth * 0.2;
   const balconyW = Math.min(2.65, faceWidth * 0.48);
   const balconyD = 0.84;
@@ -768,7 +768,7 @@ function drawFireEscape(add, lotPosition, side, yawSide, faceWidth, outward, fac
         beam(add, 'fixture', lotPosition(side, startX, base + 0.04, railOut),
           lotPosition(side, endX, base + floorHeight + 0.04, railOut), 0.068);
       }
-    } else if (floor === 0 || stepFloor >= 2) {
+    } else if (!aboveShop && (floor === 0 || stepFloor >= 2)) {
       // Vertical drop ladder at bottom balcony
       const ladderX = across - balconyW * 0.44;
       const dropBottom = Math.max(1.55, facadeY - 1.6);
@@ -983,7 +983,7 @@ function building(tile, output, batches, theme, random, slotSpec, roadAt) {
 
     // NY wrought-iron zig-zag exterior fire escapes on street-facing brick elevations
     if (isNy && stepFloor >= 2 && (side === direction || (facesRoad && random() > 0.45))) {
-      drawFireEscape(add, lotPosition, side, yawSide, fullFace, fullOutward, facadeY, stepFloor, floorHeight);
+      drawFireEscape(add, lotPosition, side, yawSide, fullFace, fullOutward, facadeY + (slotSpec && side === direction ? 0.55 : 0), stepFloor, floorHeight, slotSpec && side === direction);
       output.themeStats.fireEscapes += 1;
     }
 
@@ -1026,15 +1026,16 @@ function building(tile, output, batches, theme, random, slotSpec, roadAt) {
     }
   }
 
-  const signIndex = slotSpec ? (slotOrdinal % theme.signs.length) : ((tile.gridX + tile.gridZ + 3) % theme.signs.length);
   const faceDistance = depth / 2;
-  const signWidth = 4.4;
-  const signHeight = theme.shopStyle === 'billboard' ? 1.12 : 1.04;
-  const signY = slotSpec ? facadeY + 0.4 : 3.12;
-  add('box', 'trim', ...lotPosition(direction, 0, signY, faceDistance + 0.17), signWidth + 0.16, signHeight + 0.16, 0.18, yaw);
-  add('plane', `sign${signIndex}`, ...lotPosition(direction, 0, signY, faceDistance + 0.275), signWidth, signHeight, 1, yaw);
+  // Mounted shops supply their own names. Keep unrelated ads off their frontages.
+  if (!slotSpec) {
+    const index = (tile.gridX + tile.gridZ + 3) % theme.signs.length;
+    const height = theme.shopStyle === 'billboard' ? 1.12 : 1.04;
+    add('box', 'trim', ...lotPosition(direction, 0, 3.12, faceDistance + 0.17), 4.56, height + 0.16, 0.18, yaw);
+    add('plane', `sign${index}`, ...lotPosition(direction, 0, 3.12, faceDistance + 0.275), 4.4, height, 1, yaw);
+  }
   if (theme.shopStyle === 'lanterns') {
-    for (const offset of [-1, 1]) {
+    for (const offset of slotSpec ? [] : [-1, 1]) {
       const across = offset * width * 0.33;
       add('sphere', 'glow', ...lotPosition(direction, across, 2.7, faceDistance + 0.55), 0.57, 0.64, 0.57, yaw, theme.neon[0]);
       add('box', 'trim', ...lotPosition(direction, across, 3.03, faceDistance + 0.55), 0.07, 0.21, 0.07);
@@ -1050,14 +1051,16 @@ function building(tile, output, batches, theme, random, slotSpec, roadAt) {
       add('plane', `knife${knifeIdx}`, ...lotPosition(direction, width * 0.375 + faceSign * 0.08, 5.5, faceDistance + 0.91),
         0.74, 2.02, 1, yaw + faceSign * HALF_PI);
     }
-  } else if (theme.shopStyle === 'awning') {
-    const y = facadeY - 0.38;
+  } else if (theme.shopStyle === 'awning' && (!slotSpec || isNy)) {
+    const y = facadeY - (slotSpec ? 0.07 : 0.38);
     const stripeA = isNy ? 0xb8382c : theme.neon[0];
     const stripeB = isNy ? 0xf5ecd9 : tint;
     for (let stripe = -4; stripe <= 4; stripe++) {
       add('box', 'facade', ...lotPosition(direction, stripe * width / 10, y, faceDistance + 0.52), width / 10,
         0.105, 1.18, yaw, stripe % 2 ? stripeA : stripeB, 0.22);
       if (isNy) {
+        if (slotSpec) add('box', 'fixture', ...lotPosition(direction, (stripe + .48) * width / 10, y - .15, faceDistance + 1.114),
+          .012, .155, .009, yaw);
         add('box', 'facade', ...lotPosition(direction, stripe * width / 10, y - 0.17, faceDistance + 1.08), width / 10,
           0.18, 0.06, yaw, stripe % 2 ? stripeA : stripeB);
       }

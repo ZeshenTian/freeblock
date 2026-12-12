@@ -1,3 +1,4 @@
+import { dressShop } from './shop-style.js';
 import { Box3, BufferGeometry, Float32BufferAttribute, FrontSide, Group, Raycaster, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -335,7 +336,7 @@ function prepareRoom(group, model, slot, profile, moduleId) {
   };
 }
 
-export function createRoomSlotAdapter({ root, roomSlots, loader, queries, onChange } = {}) {
+export function createRoomSlotAdapter({ root, roomSlots, loader, queries, onChange, blueprint } = {}) {
   const slots = new Map((roomSlots ?? []).map(slot => [slot.id, slot]));
   const rooms = new Map();
   const pending = new Map();
@@ -345,6 +346,7 @@ export function createRoomSlotAdapter({ root, roomSlots, loader, queries, onChan
 
   function release(record) {
     record.root.removeFromParent();
+    if (record.finish) disposeModelAssets(record.finish);
     if (record.overview) disposeModelAssets(record.overview);
     record.detail?.traverse(node => node.geometry?.dispose());
     for (const source of record.scenes) source.removeFromParent();
@@ -427,11 +429,14 @@ export function createRoomSlotAdapter({ root, roomSlots, loader, queries, onChan
         if (record.profile !== 'mercer_shop' || !record.moduleId) continue;
         const far = camera.position.distanceTo(record.root.position) > Math.max(10, record.slot.depth + 1);
         if (!record.overview) {
+          record.finish = dressShop(record, blueprint);
           record.overview = createRoomOverview(record.root);
+          if (record.finish) record.root.add(record.finish);
           if (record.overview) record.root.add(record.overview);
         }
         if (record.overview) {
           record.overview.visible = far;
+          if (record.finish) record.finish.visible = camera.position.distanceToSquared(record.root.position) < 28 ** 2;
           if (!far && !record.detail) {
             record.detail = createRoomDetail(record.root, record.model);
             record.root.add(record.detail);
