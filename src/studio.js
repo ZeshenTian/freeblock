@@ -1063,7 +1063,7 @@ function refreshContext() {
     const labels = {
       bench: tr('[F] Sit', '[F] 坐下休息'),
       bank_alarm: tr('[F] Bank alarm', '[F] 银行警报'),
-      bar_music: tr('[F] Play jazz', '[F] 酒吧音乐'),
+      bar_music: tr('[F] Toggle jukebox', '[F] 开关点唱机'),
       shop_bell: tr('[F] Ring bell', '[F] 店门铃'),
       cafe_espresso: tr('[F] Brew espresso', '[F] 启动意式咖啡机'),
       ramen_noren: tr('[F] Ring chime / boil', '[F] 摇门铃 / 煮拉面'),
@@ -1173,7 +1173,7 @@ renderer.setAnimationLoop(time => {
   lighting.step(dt, camera);
   if (play) {
     radar.render(dt,{position,yaw,target:world.ambient.storyTarget,traffic:[...world.traffic.stats().cars,{position:car.position}],npcs:world.ambient.citizenState(),lang:state.lang});
-    sound.update(dt,{position,yaw,slots:world.rooms.values(),weather:blueprint.weather,vehicle:car.driving ? car : null});
+    sound.update(dt,{position,yaw,jukebox:world.ambient.jukebox,slots:world.rooms.values(),weather:blueprint.weather,vehicle:car.driving ? car : null});
   }
   world.rooms.updateDetail(camera);
   renderer.render(scene, camera);

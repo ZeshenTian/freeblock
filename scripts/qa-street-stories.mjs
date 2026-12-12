@@ -1,6 +1,7 @@
 import { open, place, save } from './qa-street.mjs';
 import { TOWN_THEME_IDS } from '../client/world/town-themes.js';
 import assert from 'node:assert/strict';
+import { stories as definitions } from '../client/director/shop-stories.js';
 export async function play(page, meta, prefix, track = false) {
   const shop = (name) => meta.rooms.find((r) => r.moduleId === 'mod_' + name);
   const key = () => page.keyboard.press('f');
@@ -47,13 +48,56 @@ export async function play(page, meta, prefix, track = false) {
     await key();
     await page.waitForFunction(() => qa.getStoryState().stage === 'carrying', null, { timeout: 6500 });
     await walkIn('afterglow_bar');
+    await page.evaluate(() => {
+      window.trackNotes = [];
+      const start = OscillatorNode.prototype.start;
+      OscillatorNode.prototype.start = function (...args) {
+        if (this.type === 'triangle' && this.context.state === 'running') window.trackNotes.push(this.frequency.value);
+        return start.apply(this, args);
+      };
+    });
+    await page.evaluate(() => {
+      window.trackNotes = [];
+    });
     await key();
     assert.ok((await state()).completed.includes('record'));
     assert.ok(await page.evaluate(() => qa.getAmbientState().music));
+    await page.waitForFunction(() => window.trackNotes.length >= 3, null, { timeout: 4500 });
+    const notes = await page.evaluate(() => window.trackNotes.map((n) => Math.round(n * 100) / 100));
+    console.log('record', notes);
+    const expected = definitions.find((s) => s.id === 'record').notes.slice(0, 3);
+    assert.deepEqual(
+      notes.slice(0, 3),
+      expected.map((n) => Math.round(n * 100) / 100),
+    );
+    assert.ok(await page.evaluate(() => qa.getAmbientState().jukeboxLights > 0));
+    const scale = (value) =>
+      page.waitForFunction((n) => qa.getSoundscapeState().musicScale === n, value, { timeout: 2500 });
+    await scale(1);
+    await page.screenshot({ path: prefix + '-record.jpg' });
     await key();
     assert.equal(await page.evaluate(() => qa.getAmbientState().music), false);
+    await scale(0);
+    const off = await page.evaluate(() => window.trackNotes.length);
+    await page.waitForTimeout(650);
+    assert.equal(await page.evaluate(() => window.trackNotes.length), off);
+    await key();
+    await scale(1);
+    const sound = page.locator('[data-id="sound"]');
+    await sound.click();
+    await scale(0);
+    await sound.click();
+    await scale(1);
+    await page.keyboard.down('s');
+    try {
+      await scale(0.25);
+    } finally {
+      await page.keyboard.up('s');
+    }
+    await place(page, shop('antique_shop'), 0);
+    await scale(0);
   }
-  return { citizen, state: await state() };
+  return { citizen, state: await state(), notes: await page.evaluate(() => window.trackNotes) };
 }
 export async function stories(browser, base, out) {
   const rows = [];
@@ -61,7 +105,7 @@ export async function stories(browser, base, out) {
     const { page, meta, errors } = await open(browser, base, theme, '');
     try {
       await page.locator('[data-id="sound"]').click();
-      const result = await play(page, meta, out + '/' + theme, process.env.STREET_TOKEN_ONLY !== '1');
+      const result = await play(page, meta, out + '/' + theme, true);
       rows.push({ theme, ...result, errors });
       await save(out, 'stories', rows);
       assert.deepEqual(errors, []);

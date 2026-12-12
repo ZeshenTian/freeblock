@@ -145,3 +145,19 @@ test('a thin curb between open grid cells permits a validated detour but a wall 
   ground.geometry.dispose();
   ground.material.dispose();
 });
+
+test('the old record needs an active jukebox at the matching bar and is consumed once', () => {
+  const { engine, emitted } = fixture();
+  const start = { type: 'antique_clock', slotId: 'clock' };
+  const use = { type: 'bar_music', slotId: 'games', active: true };
+  engine.accept(start);
+  engine.step(2);
+  engine.accept({ ...use, active: false });
+  engine.accept({ ...use, slotId: 'elsewhere' });
+  assert.equal(engine.snapshot().stage, 'carrying');
+  engine.accept(use);
+  engine.accept(use);
+  assert.deepEqual(engine.snapshot().completed, ['record']);
+  assert.equal(emitted.filter((e) => e.type === 'track').length, 1);
+  assert.throws(() => createShopEvents([{ ...stories[1], notes: [NaN] }]), /Invalid track/);
+});

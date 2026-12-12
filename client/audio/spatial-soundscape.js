@@ -21,7 +21,7 @@ export function createSpatialSoundscape({
     elapsed = TRANSITION,
     clock = 0,
     lastBeat = -1;
-  let enginePhase = 0;
+  let enginePhase = 0, selection, noteIndex = 0, musicScale = 0, startedAt = 0;
   const transients = new Set();
 
   function smooth(param, value, time = 0.08) {
@@ -166,7 +166,7 @@ export function createSpatialSoundscape({
     },
     getInput: () => audio?.mix,
     playSfx,
-    update(dt, { position, slots = [], weather = '', vehicle, yaw = 0 } = {}) {
+    update(dt, { position, slots = [], jukebox, weather = '', vehicle, yaw = 0 } = {}) {
       if (disposed || !Number.isFinite(dt) || dt < 0) return;
       clock += dt;
       const room = position && slots.find((item) => roomContains(item, position));
@@ -195,25 +195,32 @@ export function createSpatialSoundscape({
         context.listener.forwardX.value = -Math.sin(yaw);
         context.listener.forwardZ.value = -Math.cos(yaw);
       }
-      const bar = slots.find((item) =>
-        /afterglow_bar/i.test(item.moduleId ?? (item.slot ?? item).semantic ?? (item.slot ?? item).id),
-      );
+      // One positional source for both the house jazz and a collected record.
+      if (selection !== jukebox) {
+        selection = jukebox;
+        startedAt = clock;
+        noteIndex = 0;
+        lastBeat = -1;
+      }
+      const bar = slots.find((item) => jukebox
+        ? (item.slot ?? item).id === jukebox.id
+        : /afterglow_bar/i.test(item.moduleId ?? (item.slot ?? item).semantic ?? (item.slot ?? item).id));
       const barCenter = bar?.slot?.center ?? bar?.center ?? (bar?.slot ?? bar)?.position;
-      const beat = Math.floor(clock / 0.43);
-      if (
-        barCenter &&
-        position &&
-        beat > lastBeat &&
-        Math.hypot(position.x - barCenter.x, position.z - barCenter.z) < 18
-      ) {
+      const beat = Math.floor((clock - startedAt) / 0.43);
+      const nearby = barCenter && position && Math.hypot(position.x - barCenter.x, position.z - barCenter.z) < 18;
+      musicScale = nearby && !muted && jukebox?.active !== false ? (room === bar ? 1 : 0.25) : 0;
+      if (musicScale && beat > lastBeat) {
         lastBeat = beat;
         positionNode(audio.jukebox, barCenter);
-        if (!muted) {
-          const scale = /afterglow_bar/i.test(store) ? 1 : 0.25;
+        if (jukebox?.notes) {
+          const note = jukebox.notes[noteIndex++ % jukebox.notes.length];
+          tone(note, now, .41, .11 * musicScale, 'triangle', audio.jukebox);
+          tone(note / 2, now, .34, .065 * musicScale, 'sine', audio.jukebox);
+        } else {
           const chord = chords[Math.floor(beat / 4) % chords.length];
-          tone(chord[0] / 2, now, 0.31, 0.11 * scale, 'triangle', audio.jukebox);
+          tone(chord[0] / 2, now, 0.31, 0.11 * musicScale, 'triangle', audio.jukebox);
           for (const hz of chord.slice(1))
-            tone(hz, now + (beat % 2 ? 0.06 : 0.02), 0.25, 0.038 * scale, 'sine', audio.jukebox);
+            tone(hz, now + (beat % 2 ? 0.06 : 0.02), 0.25, 0.038 * musicScale, 'sine', audio.jukebox);
         }
       }
       const speed = Math.abs(vehicle?.speed ?? 0);
@@ -225,6 +232,7 @@ export function createSpatialSoundscape({
     getState() {
       return {
         zone,
+        musicScale,
         lowpassHz: Math.round(audio?.outside.frequency.value ?? cutoff),
         contextState: context?.state ?? 'idle',
         muted,

@@ -252,7 +252,10 @@ export async function createStudioAmbient({ town, rooms, walking, grid, traffic,
       { action: 'use_checkout', tone: [784, .19, .25, 'sine'] },
     ] },
     modules: [],
-  }, { getAudioInput });
+  }, { getAudioInput, spatialJukebox: true });
+  let jukebox;
+  let record;
+  let jukeboxLights = [];
   if (error) warn(`Could not load city pedestrians: ${error.message ?? error}`);
   try {
     if (scene && library && town.blueprint.spawns.citizenEnabled !== false) {
@@ -397,7 +400,8 @@ export async function createStudioAmbient({ town, rooms, walking, grid, traffic,
       tour?.guide(target,story.lead,events.source);
       playShopAudio({notes:[[988,.11,.18,'sine',0],[1318,.15,.15,'sine',.09]]});
     } else if (type === 'track') {
-      effects.setRecord(story.notes);
+      record = story.notes;
+      jukebox.notes = record;
     } else if (type === 'playing') {
       const fx=shopFxActive.get(target);
       if (fx) {
@@ -455,9 +459,14 @@ export async function createStudioAmbient({ town, rooms, walking, grid, traffic,
       return { id, slotId, type, active };
     }
     if (type === 'bar_music') {
+      const same = jukebox?.id === slotId;
+      if (!same && effects.state.jukebox) effects.triggerAction('toggle_jukebox');
       effects.triggerAction('toggle_jukebox');
       const active = effects.state.jukebox;
-      showFeedback(type, active ? CUES.musicOn : CUES.musicOff);
+      for (const item of jukeboxLights) item.material.emissiveIntensity = item.base;
+      jukeboxLights = active ? collectRoomEmissives(slotId, /emissive_jukebox/) : [];
+      jukebox = { id: slotId, active, notes: record };
+      showFeedback(type, active ? (record ? { en: 'Vinyl playing', zh: '黑胶唱片播放中' } : CUES.musicOn) : CUES.musicOff);
       return { id, slotId, type, active };
     }
     const shopSpec = SHOP_FX_SPECS[type];
@@ -510,7 +519,11 @@ export async function createStudioAmbient({ town, rooms, walking, grid, traffic,
       }
     }
     // The synthesized loops end naturally when the scene pauses or loses the player.
-    if (player && (effects.state.alarm || effects.state.jukebox)) effects.update(elapsed);
+    if (player && effects.state.alarm) effects.update(elapsed);
+    if (jukeboxLights.length) {
+      const pulse = 1.5 + 0.65 * Math.cos(elapsed * 2 * Math.PI / .43);
+      for (const item of jukeboxLights) item.material.emissiveIntensity = Math.max(item.base, 1) * pulse;
+    }
     let cars;
     function stopAtRoad(current, next, goal) {
       if (onRoad(current)) return false; // Once across the curb, finish clearing the lane.
@@ -539,6 +552,7 @@ export async function createStudioAmbient({ town, rooms, walking, grid, traffic,
   }
 
   return {
+    get jukebox() { return jukebox; },
     get storyRevision() { return storyRevision; },
     get storySource() { return events.source; },
     get storyTarget() { return events.target; },
@@ -567,7 +581,7 @@ export async function createStudioAmbient({ town, rooms, walking, grid, traffic,
     residents: () => disposed ? [] : residents,
     getState: () => ({
       seated: Boolean(perched), seatId: perched?.target.id ?? null,
-      alarm: effects.state.alarm, music: effects.state.jukebox, horns,
+      alarm: effects.state.alarm, music: effects.state.jukebox, jukeboxLights: jukeboxLights.length, horns,
       detectedRoomSeats,
       shopFxCounts: { ...shopFxCounts },
       activeShopFx: [...shopFxActive.values()].map(entry => entry.type),
@@ -580,6 +594,8 @@ export async function createStudioAmbient({ town, rooms, walking, grid, traffic,
       if (disposed) return;
       disposed = true;
       effects.dispose();
+      for (const item of jukeboxLights) item.material.emissiveIntensity = item.base;
+      jukeboxLights = [];
       for (const entry of shopFxActive.values()) {
         for (const item of entry.materials) item.material.emissiveIntensity = item.base;
       }
