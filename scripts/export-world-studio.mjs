@@ -63,6 +63,10 @@ async function assemble(stage) {
     files.add('public/' + url.slice(2));
   }
   for (const file of files) {
+    if (file.startsWith('src/soul/')) {
+      if (file === 'src/soul/visit.js') await write(stage,file,'export function createVisit() {}\n');
+      continue;
+    }
     if (file === 'LICENSE') {
       const license = await readFile(path.join(root, file), 'utf8');
       await write(stage, file, license.replace('FreeBlock Contributors', 'FreeBlock Contributors\nCopyright (c) 2026 World Studio Contributors'));

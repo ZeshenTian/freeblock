@@ -86,7 +86,7 @@ function fitCup(entry, part, height) {
   entry.fittedCups.add(part);
 }
 
-function keepApronCuffSkin(entry) {
+export function keepApronCuffSkin(entry) {
   const { assembler } = entry;
   const top = assembler.parts.get('top');
   if (top?.item.id !== 'shop-apron' || top.variant === entry.apronVariant) return;

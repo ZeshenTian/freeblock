@@ -15,7 +15,7 @@ const english = {
   message: 'Enter a message of 1 to 8000 characters.',
   offline: 'No local model is configured. Set up a local Ollama model or start the server with an OpenCode Go key.',
   upstream: 'The model did not reply. Check the model connection and try again.',
-  quota: 'The OpenCode Go allowance has been reached. Try again when it renews.',
+  quota: 'OpenCode Go has limited requests. Check your plan allowance or try again later.',
   timeout: 'The model took too long to reply. Try again.',
 };
 const chinese = {
@@ -26,7 +26,7 @@ const chinese = {
   message: '请输入 1 至 8000 字的消息。',
   offline: '没有配置本地模型。请配置本地 Ollama 模型，或使用 OpenCode Go 套餐密钥启动服务。',
   upstream: '模型没有返回回复，请检查模型连接后重试。',
-  quota: 'OpenCode Go 套餐额度已用完，请在额度恢复后重试。',
+  quota: 'OpenCode Go 限制了请求，请查看套餐额度或稍后重试。',
   timeout: '模型回复超时，请重试。',
 };
 
@@ -54,7 +54,8 @@ function loopback(host) {
 function requestAllowed(req) {
   try {
     const host = new URL('http://' + req.headers.host);
-    return loopback(host.hostname) && req.headers['sec-fetch-site'] !== 'cross-site' &&
+    return ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress) &&
+      loopback(host.hostname) && req.headers['sec-fetch-site'] !== 'cross-site' &&
       (!req.headers.origin || req.headers.origin === host.origin);
   } catch {
     return false;

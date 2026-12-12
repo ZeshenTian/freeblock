@@ -13,6 +13,7 @@ import { createCitizenTour } from '../client/director/autonomous-citizen.js';
 import { createActions } from '../client/world/mercer/actions.js';
 import { loadStreetMocap, LocomotionMixer } from '../client/npc/locomotion-mixer.js';
 import { disposeModelAssets } from '../client/world/dispose-assets.js';
+import { createSoulLife, soulVisitSpawn } from './soul-life.js';
 
 const NPC_ASSETS = './worlds/assets/mercer/npc/';
 const RADIUS = 0.32;
@@ -77,6 +78,11 @@ const SHOP_FX_SPECS = Object.freeze({
     flicker: t => 1.35 + 0.35 * Math.cos(t * 5),
   },
 });
+const CHECKOUT_FX = {
+  pattern: /pos_screen_emissive/,
+  duration: 1.6,
+  flicker: elapsed => 1.8 + Math.cos(elapsed * 18) * .85,
+};
 const horizontal = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const point = ({ x, y, z }) => ({ x, y, z });
 
@@ -162,9 +168,9 @@ function reactionBubble() {
   };
 }
 
-function spawnCitizen(root, scene, library, position, id) {
+function spawnCitizen(root, scene, library, position, id, owned = false) {
   const anchor = new Group();
-  const model = clone(scene);
+  const model = owned ? scene : clone(scene);
   anchor.name = id;
   anchor.position.copy(position);
   model.traverse(node => {
@@ -173,7 +179,7 @@ function spawnCitizen(root, scene, library, position, id) {
     node.castShadow = true;
     node.receiveShadow = true;
     if (node.isSkinnedMesh) node.frustumCulled = false;
-    if (!/blazer/i.test(node.name)) return;
+    if (owned || !/blazer/i.test(node.name)) return;
     const tint = material => {
       const copy = material.clone();
       copy.color.setHex(0x587d7a);
@@ -190,13 +196,13 @@ function spawnCitizen(root, scene, library, position, id) {
   return { id, anchor, mixer, bubble, position: anchor.position, radius: RADIUS };
 }
 
-export async function createStudioAmbient({ town, rooms, walking, grid, traffic, getAudioInput, warn = () => {}, preloaded = preloadAmbient() }) {
+export async function createStudioAmbient({ town, rooms, walking, grid, traffic, getAudioInput, warn = () => {}, preloaded = preloadAmbient(), soul }) {
   const { scene, library, error } = await preloaded.take();
   const root = new Group();
   root.name = 'Studio street life';
   root.userData.ciwNavigationExcluded = true;
   town.root.add(root);
-  let actor, tour;
+  let actor, tour, soulLife;
   let elapsed = 0;
   let perched = null;
   let horns = 0;
@@ -257,17 +263,33 @@ export async function createStudioAmbient({ town, rooms, walking, grid, traffic,
   let record;
   let jukeboxLights = [];
   if (error) warn(`Could not load city pedestrians: ${error.message ?? error}`);
+  const spec = town.blueprint.spawns.autonomousNpcs[0];
   try {
-    if (scene && library && town.blueprint.spawns.citizenEnabled !== false) {
-      const spec = town.blueprint.spawns.autonomousNpcs[0];
+    if (soul && library) {
+      const avatar = await soul.createAvatar();
+      if (!avatar?.isGroup) throw Error('Character avatar must be a Three.js Group');
+      const home = spec?.x !== undefined ? spec : soul.spawnNear ?? town.blueprint.spawns.player ?? town.spawn;
+      const entrance = spec?.x === undefined && soulVisitSpawn({
+        rooms, grid, walking, near: home, getBinding,
+        blocked: at => traffic?.isBlocked(at.x, at.z, RADIUS),
+      });
+      const at = entrance || grid.project({ ...home, y: home.y ?? 0 }) || town.spawn;
+      actor = spawnCitizen(root, avatar, library, at, spec?.id ?? 'studio-citizen-1', true);
+      const benches = interactions.filter(item => item.type === 'bench' && !item.slotId).map(item => ({
+        id: item.id, kind: 'seat', label: { en: 'bench', zh: '长椅' }, fallback: item.fallback,
+        views: [{ position: item.point }],
+        seat: { seatPosition: item.seat, standUpPosition: item.point,
+          sitFacing: { x: Math.sin(item.yaw), z: Math.cos(item.yaw) } },
+      }));
+      soulLife = createSoulLife({ actor, soul, rooms, grid, walking, benches, occupiedSeat, getBinding, operate });
+    } else if (!soul && scene && library && town.blueprint.spawns.citizenEnabled !== false) {
       const all = rooms.values();
       const first = all.find(r=>r.slot.id === spec?.targetSlotId) ?? all.find(r=>r.moduleId === 'mod_corner_cafe')
         ?? all.find(r=>r.moduleId === 'mod_ramen_shop') ?? all[0];
       const home = spec?.x !== undefined ? spec : first?.entry.outside ?? town.spawn;
       const at = grid.project({...home,y:home.y ?? 0}) ?? town.spawn;
       actor = spawnCitizen(root,scene,library,at,spec?.id ?? 'studio-citizen-1');
-      tour = createCitizenTour({actor,rooms,grid,walking,town,spawn:spec,
-        occupiedSeat: seat => perched && seat && horizontal(perched.target.seat ?? perched.origin,seat.seatPosition)<0.5});
+      tour = createCitizenTour({ actor, rooms, grid, walking, town, spawn: spec, occupiedSeat });
     }
   } catch (failure) {
     warn(`Could not add all city pedestrians: ${failure.message}`);
@@ -276,6 +298,10 @@ export async function createStudioAmbient({ town, rooms, walking, grid, traffic,
   const onRoad = ({ x, z }) => road.some(bounds => x >= bounds.minX && x <= bounds.maxX && z >= bounds.minZ && z <= bounds.maxZ);
   const residents = actor ? [{id:actor.id,position:actor.position,radius:RADIUS}] : [];
 
+  function occupiedSeat(seat) {
+    return perched && seat && horizontal(perched.target.seat ?? perched.origin, seat.seatPosition) < 0.5;
+  }
+
   function nearest(position) {
     if (disposed || !position) return null;
     if (perched) return { ...perched.target, type: 'stand', distance: 0 };
@@ -283,6 +309,7 @@ export async function createStudioAmbient({ town, rooms, walking, grid, traffic,
     let range = 1.8;
     for (const interaction of interactions) {
       if (interaction.fallback && !interaction.fallback.visible) continue;
+      if (interaction.seat && soulLife?.occupiesSeat(interaction.seat)) continue;
       const location = interaction.point ?? interaction.position;
       const distance = Math.hypot(horizontal(position, location), (position.y ?? location.y) - location.y);
       if (distance >= range) continue;
@@ -315,6 +342,16 @@ export async function createStudioAmbient({ town, rooms, walking, grid, traffic,
     scan(room.model);
     scan(room.root);
     return found;
+  }
+
+  function activateShopFx(key, type, spec) {
+    for (const item of shopFxActive.get(key)?.materials ?? []) {
+      item.material.emissiveIntensity = item.base;
+    }
+    const materials = collectRoomEmissives(key, spec.pattern);
+    shopFxActive.set(key, { type, spec, materials, until: elapsed + spec.duration });
+    shopFxCounts[type] = (shopFxCounts[type] || 0) + 1;
+    return materials.length;
   }
 
   function playShopAudio(spec) {
@@ -370,9 +407,12 @@ export async function createStudioAmbient({ town, rooms, walking, grid, traffic,
   // Only accept the action actually bound to an attached, catalog-backed room.
   const venues = new Map();
   for (const room of rooms.values()) {
-    const moduleId = shopIdentity(room);
-    const binding = moduleId && interactions.find(i => i.id === room.slot.id && i.moduleId === moduleId);
+    const binding = getBinding(room);
     if (binding) venues.set(room.slot.id, { room, type: binding.type });
+  }
+  function getBinding(room) {
+    const moduleId = shopIdentity(room);
+    return moduleId && interactions.find(i => i.id === room.slot.id && i.moduleId === moduleId);
   }
   function destination(action, from) {
     const start = venues.get(from).room.entry.outside;
@@ -450,12 +490,22 @@ export async function createStudioAmbient({ town, rooms, walking, grid, traffic,
       showFeedback('seat', CUES.seat);
       return { id, type: 'seat', position: point(seat), yaw };
     }
+    return performDevice(target);
+  }
+
+  function operate({ binding, room }, position) {
+    if (rooms.get(room.slot.id) !== room || !roomContains(room, position) || getBinding(room) !== binding) return null;
+    return performDevice(binding, false);
+  }
+
+  function performDevice(target, playerAction = true) {
+    const { id, slotId, type } = target;
     if (type === 'bank_alarm') {
       const active = !effects.state.alarm;
       effects.triggerAction(active ? 'trigger_bank_alarm' : 'reset_bank_alarm');
       if (alarm) alarm.visible = active;
-      if (active) tour?.react('alarm',target.position);
-      showFeedback(type, active ? CUES.alarmOn : CUES.alarmOff);
+      if (active) (soulLife ?? tour)?.react('alarm',target.position);
+      if (playerAction) showFeedback(type, active ? CUES.alarmOn : CUES.alarmOff);
       return { id, slotId, type, active };
     }
     if (type === 'bar_music') {
@@ -466,36 +516,36 @@ export async function createStudioAmbient({ town, rooms, walking, grid, traffic,
       for (const item of jukeboxLights) item.material.emissiveIntensity = item.base;
       jukeboxLights = active ? collectRoomEmissives(slotId, /emissive_jukebox/) : [];
       jukebox = { id: slotId, active, notes: record };
-      showFeedback(type, active ? (record ? { en: 'Vinyl playing', zh: '黑胶唱片播放中' } : CUES.musicOn) : CUES.musicOff);
+      if (playerAction) showFeedback(type, active ? (record ? { en: 'Vinyl playing', zh: '黑胶唱片播放中' } : CUES.musicOn) : CUES.musicOff);
       return { id, slotId, type, active };
     }
     const shopSpec = SHOP_FX_SPECS[type];
     if (shopSpec) {
       const key = slotId || id;
-      const existing = shopFxActive.get(key);
-      if (existing) {
-        for (const item of existing.materials) item.material.emissiveIntensity = item.base;
-      }
-      const materials = collectRoomEmissives(key, shopSpec.pattern);
-      shopFxActive.set(key, { type, spec: shopSpec, materials, until: elapsed + shopSpec.duration });
-      shopFxCounts[type] = (shopFxCounts[type] || 0) + 1;
+      const materialsAnimated = activateShopFx(key, type, shopSpec);
       playShopAudio(shopSpec);
-      const hint = type === 'arcade_coin' && !events.target && venues.has(key)
-        && [...venues.values()].some(v => v.type === 'laundromat_drum')
-        && !events.snapshot().completed.includes('token');
-      showFeedback(type, hint ? CUES.findToken : CUES[type]);
-      return { id, slotId: key, type, active: true, materialsAnimated: materials.length };
+      if (playerAction) {
+        const hint = type === 'arcade_coin' && !events.target && venues.has(key)
+          && [...venues.values()].some(v => v.type === 'laundromat_drum')
+          && !events.snapshot().completed.includes('token');
+        showFeedback(type, hint ? CUES.findToken : CUES[type]);
+      }
+      return { id, slotId: key, type, active: true, materialsAnimated };
     }
     if (type !== 'shop_bell') return null;
     effects.triggerAction('use_checkout');
-    showFeedback(type, CUES.bell);
-    return { id, type };
+    if (playerAction) {
+      showFeedback(type, CUES.bell);
+      return { id, type };
+    }
+    const materialsAnimated = activateShopFx(slotId, type, CHECKOUT_FX);
+    return { id, slotId, type, active: true, materialsAnimated };
   }
 
   function honk(position) {
     if (disposed || !position) return 0;
     horns += 1;
-    return tour?.react('horn',position) ?? 0;
+    return (soulLife ?? tour)?.react('horn', position) ?? 0;
   }
 
   function tick(dt, player, language = 'en', firstPersonEye = null) {
@@ -542,7 +592,7 @@ export async function createStudioAmbient({ town, rooms, walking, grid, traffic,
         return false;
       });
     }
-    tour?.tick(frame, language, stopAtRoad, firstPersonEye);
+    (soulLife ?? tour)?.tick(frame, language, stopAtRoad, firstPersonEye, player);
     if (actor?.bubble && firstPersonEye) {
       // Cap the apparent size as the player passes the speaker in a doorway.
       const scale = Math.min(1, horizontal(firstPersonEye, actor.position) / 4);
@@ -572,12 +622,14 @@ export async function createStudioAmbient({ town, rooms, walking, grid, traffic,
     nearest,
     trigger,
     honk,
+    wave: at => disposed ? 0 : (soulLife?.react('wave', at) ?? 0),
+    soulState: (language = 'en') => soulLife?.getState(language) ?? null,
     alarm(at) {
       effects.triggerAction('trigger_bank_alarm');
       if (alarm) alarm.visible = true;
-      tour?.react('alarm',at);
+      (soulLife ?? tour)?.react('alarm', at);
     },
-    citizenState: () => tour ? [tour.getState()] : [],
+    citizenState: () => soulLife ? [soulLife.getState()] : tour ? [tour.getState()] : [],
     residents: () => disposed ? [] : residents,
     getState: () => ({
       seated: Boolean(perched), seatId: perched?.target.id ?? null,
@@ -585,7 +637,7 @@ export async function createStudioAmbient({ town, rooms, walking, grid, traffic,
       detectedRoomSeats,
       shopFxCounts: { ...shopFxCounts },
       activeShopFx: [...shopFxActive.values()].map(entry => entry.type),
-      citizens: tour ? [tour.getState()] : [],
+      citizens: soulLife ? [soulLife.getState()] : tour ? [tour.getState()] : [],
       feedback: feedback?.until > elapsed
         ? { type: feedback.type, label: { ...feedback.label }, timeRemaining: feedback.until - elapsed }
         : null,
@@ -611,6 +663,7 @@ export async function createStudioAmbient({ town, rooms, walking, grid, traffic,
       actor?.bubble?.dispose();
       disposeModelAssets([scene, root]);
       tour = null;
+      soulLife = null;
       residents.length = 0;
       root.clear();
       root.removeFromParent();

@@ -68,7 +68,7 @@ export async function loadTownRooms(slots, rooms, { requiredSlot, warn, onRoomPr
   if (failure) throw failure.reason;
 }
 
-export async function compileTown(blueprint, warn, { requiredSlot, language, getAudioInput, onHorn, onBaseReady, onRoomProgress } = {}) {
+export async function compileTown(blueprint, warn, { requiredSlot, language, soul, getAudioInput, onHorn, onBaseReady, onRoomProgress } = {}) {
   const town = generateTown(blueprint, { language });
   const { root } = town;
   const bounds = town.groundBounds ?? town.walkBounds;
@@ -189,7 +189,7 @@ export async function compileTown(blueprint, warn, { requiredSlot, language, get
       count: blueprint.spawns.trafficCount,
     });
     root.add(traffic.root);
-    ambient = await createStudioAmbient({ town, rooms, walking, grid, traffic, getAudioInput, warn, preloaded });
+    ambient = await createStudioAmbient({ town, rooms, walking, grid, traffic, getAudioInput, warn, preloaded, soul });
     const start = carStart(town, traffic);
     const floorAt = (x, z) => walking.floorAt(x, z, 0.38, 1.2);
     const inside = (x, z) => x >= bounds.minX && x <= bounds.maxX && z >= bounds.minZ && z <= bounds.maxZ;

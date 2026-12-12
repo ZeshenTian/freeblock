@@ -14,6 +14,20 @@ const lines = {
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const dialogue = ([en, zh]) => ({ en, zh });
 
+export function citizenNavigation(grid, walking) {
+  const floor = (p) => {
+    const y = walking.floorAt(p.x, p.z, (p.y ?? 0) + 0.45, 1.1);
+    return Number.isFinite(y) && !walking.blocks({ ...p, y }, 0.27, 1.68) ? { x: p.x, y, z: p.z } : null;
+  };
+  return {
+    floor,
+    route(from, to) {
+      const goal = floor(to);
+      return goal && grid.route(from, goal, { maxVisited: 18000 }).points;
+    },
+  };
+}
+
 export function createCitizenTour({ actor, rooms, grid, walking, town, spawn, occupiedSeat }) {
   const position = actor.position;
   const places = town.roomSlots.map((slot) => rooms.get(slot.id)).filter(Boolean);
@@ -36,14 +50,7 @@ export function createCitizenTour({ actor, rooms, grid, walking, town, spawn, oc
   let guidance;
   const visited = new Set();
   const crossings = town.roadGraph.nodes.filter((n) => n.neighbors.length >= 3);
-  const floor = (p) => {
-    const y = walking.floorAt(p.x, p.z, (p.y ?? 0) + 0.45, 1.1);
-    return Number.isFinite(y) && !walking.blocks({ ...p, y }, 0.27, 1.68) ? { x: p.x, y, z: p.z } : null;
-  };
-  function route(from, to) {
-    const goal = floor(to);
-    return goal && grid.route(from, goal, { maxVisited: 18000 }).points;
-  }
+  const { floor, route } = citizenNavigation(grid, walking);
   function approach(room) {
     const goal = room.entry.outside;
     // Prefer a marked crossing between distant storefronts.

@@ -25,6 +25,7 @@ import { compileTown } from './studio-world.js';
 import { createStudioLighting } from './studio-lighting.js';
 import { createStudioSlotPicker } from './studio-slot-picker.js';
 
+import { createVisit } from './soul/visit.js';
 const params = new URLSearchParams(location.search);
 const canvas = document.querySelector('#viewport');
 const hud = document.createElement('main');
@@ -294,6 +295,8 @@ const builder = createCanvasBuilder({canvas, camera, scene, getWorld: () => worl
   apply: ops => launch(() => applyWorldPatch(ops)),
 });
 
+const visit = createVisit(renderer,params,hud,()=>world,position,notify,tr);
+
 function sync() {
   const play = state.view === 'play';
   const bp = blueprint;
@@ -348,7 +351,7 @@ function sync() {
 
   const help = hud.querySelector('.studio-help');
   const badge = hud.querySelector('.studio-context');
-  help.textContent = world?.vehicle.driving
+  help.textContent = visit?.following ? '' : world?.vehicle.driving
     ? tr(
         'WASD / arrows drive · Mouse to look · Esc release · Space brake · L lights · H horn · E exit',
         'WASD / 方向键驾驶 · 鼠标环顾 · Esc 释放 · 空格刹车 · L 大灯 · H 鸣笛 · E 下车',
@@ -523,7 +526,7 @@ async function rebuild(raw, { requiredSlot, cameraMode = 'auto' } = {}) {
   let next;
   try {
     next = await compileTown(bp, text => warnings.push(text), {
-      requiredSlot, language: state.lang, getAudioInput: sound.getInput,
+      soul: visit?.soul, requiredSlot, language: state.lang, getAudioInput: sound.getInput,
       onHorn: at => sound.playSfx('horn', at),
       onBaseReady(town, rooms) {
         if (closed || ticket !== own) return;
@@ -580,6 +583,19 @@ async function rebuild(raw, { requiredSlot, cameraMode = 'auto' } = {}) {
   position.y = world.walking.floorAt(position.x, position.z, 0.4, 1.2);
   if (!Number.isFinite(position.y) || world.walking.blocks(position)) position.copy(world.spawn);
   yaw = Math.atan2(position.x - car.position.x, position.z - car.position.z);
+  if (visit) {
+    const citizen = world.ambient.soulState()?.position;
+    if (citizen) {
+      for (const angle of [.38,1.95,-1.2,3.52,0,Math.PI/2,-Math.PI/2,Math.PI]) {
+        const at = world.grid.project({x:citizen.x+2*Math.sin(angle),y:citizen.y,z:citizen.z+2*Math.cos(angle)});
+        if (!at || Math.hypot(at.x-citizen.x,at.z-citizen.z)<1.3 ||
+            !world.grid.segmentIsClear(citizen,at) || world.traffic.isBlocked(at.x,at.z,.38)) continue;
+        position.copy(at);
+        yaw = Math.atan2(at.x-citizen.x,at.z-citizen.z);
+        break;
+      }
+    }
+  }
   pitch = 0;
   state.ghost = false;
   context = '';
@@ -990,6 +1006,7 @@ addEventListener('pointerup', e => {
 });
 
 canvas.onclick = () => {
+  if (visit?.following) return;
   if (!dragged && state.view === 'play') canvas.requestPointerLock?.()?.catch(() => {});
 };
 
@@ -1041,6 +1058,8 @@ addEventListener('keydown', e => {
   keys.add(e.code);
   if (e.repeat) return;
   const car = world.vehicle;
+  if (visit && e.code === 'KeyQ') visit.wave();
+  if (visit && /^(Key[WASDEFG]|Arrow)/.test(e.code)) visit.setFollow(false);
   if (e.code === 'KeyE' && !state.ghost && !world.ambient.seated) applyPose(car.toggle(position));
   if (e.code === 'KeyG' && !car.driving && !world.ambient.seated) state.ghost = !state.ghost;
   if (e.code === 'KeyL') car.toggleLights();
@@ -1166,7 +1185,7 @@ renderer.setAnimationLoop(time => {
   }
   if (play) zones.step(dt,{player:position, vehicle:car.driving ? car.position : undefined});
   const revision = world.ambient.storyRevision;
-  world.ambient.tick(dt, position, state.lang, play && !car.driving ? camera.position : null);
+  world.ambient.tick(dt, position, state.lang, play && !car.driving && !visit?.following ? camera.position : null);
   const people = world.ambient.residents().slice();
   if (play && !state.ghost && !car.driving) people.push(position);
   world.traffic.step(dt, car.dynamicEntity(), people);
@@ -1181,6 +1200,7 @@ renderer.setAnimationLoop(time => {
     radar.render(dt,{position,yaw,target:world.ambient.storyTarget,traffic:[...world.traffic.stats().cars,{position:car.position}],npcs:world.ambient.citizenState(),lang:state.lang});
     sound.update(dt,{position,yaw,jukebox:world.ambient.jukebox,slots:world.rooms.values(),weather:blueprint.weather,vehicle:car.driving ? car : null});
   }
+  visit?.update(camera,state.lang,play);
   world.rooms.updateDetail(camera);
   renderer.render(scene, camera);
 });
@@ -1205,6 +1225,7 @@ window.__freeblockDebug = {
   attachCatalogRoom,
   getLightingState: () => lighting.getState(),
   getVehicleState: vehicleState,
+  getSoulState: () => world?.ambient.soulState(state.lang),
   getStoryState: () => world?.ambient.storyState(),
   getAmbientState: () => world.ambient.getState(),
   triggerNearestInteraction: interact,
