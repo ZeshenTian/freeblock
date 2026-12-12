@@ -1,7 +1,7 @@
 {
   "name": "freeblock",
   "version": "0.4.0",
-  "description": "FreeBlock v0.4.0 — Vibe World Studio, seeded towns and live blueprint editing",
+  "description": "FreeBlock World Studio — bilingual town editing, nine walk-in shops and an autonomous citizen",
   "type": "module",
   "license": "MIT",
   "engines": {

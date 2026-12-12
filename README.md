@@ -1,7 +1,7 @@
 <div align="center">
 
-<a href="https://github.com/ZeshenTian/freeblock/releases/download/v0.1/freeblock-teaser-en.mp4">
-  <img src="docs/media/freeblock-hero-en.jpg" alt="FreeBlock — Open-Source 3D Living World in the Browser" width="100%" />
+<a href="https://zeshentian.github.io/world-studio/">
+  <img src="docs/media/day10-cover.jpg" alt="World Studio · New York, Shibuya, Coast, Chinatown" width="100%" />
 </a>
 
 # FreeBlock
@@ -13,7 +13,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Three.js WebGPU](https://img.shields.io/badge/Three.js-WebGPU%20%2F%20WebGL2-black.svg)](#quick-start)
 [![Current Drop](https://img.shields.io/badge/Release-Day%2010%20%C2%B7%20v0.4.0--world--studio-brightgreen.svg)](#whats-new)
-[![Live Workbench](https://img.shields.io/badge/%E2%9C%A8%20Play%20Live%20Workbench-GitHub%20Pages-0071e3.svg)](https://zeshentian.github.io/freeblock/)
+[![Live World Studio](https://img.shields.io/badge/%E2%9C%A8%20Play%20World%20Studio-GitHub%20Pages-0071e3.svg)](https://zeshentian.github.io/world-studio/)
 [![Watch Teaser](https://img.shields.io/badge/%E2%96%B6%20Watch%2020s%20Teaser-MP4-ff2e63.svg)](https://github.com/ZeshenTian/freeblock/releases/download/v0.1/freeblock-teaser-en.mp4)
 
 </div>
@@ -22,8 +22,9 @@
 
 ## Quick Start
 
-> 🌐 **Try the Interactive Workbench right in your browser (no install needed):** **[https://zeshentian.github.io/freeblock/](https://zeshentian.github.io/freeblock/)**
-> Explore Day 8 Play Town coffee heist chaos (`1` Snatch / `2` Shove / `3` Scare, `V` 45° God View, 10 citizens, 30s Rush, Mercer Tabloid & Web Audio SFX), Day 7 drivable crimson coupe (`E` board/exit, `WASD`, `Space` brake, `L` headlights, `H` horn) & 6-car yielding two-way traffic AI, Day 6 proximity-triggered street interactions (14 props & markerless Affordance Detector), Day 5 curb-tolerant Rapier3D physics walking & Ghost Mode (plus Day 4 live guide NPC & A* pathfinding), Day 3 live rain-to-snow weather & neon, Day 2 Lego street slots, and Day 1 3D asset inspector—deployed directly from `main` via GitHub Pages.
+**Play online:** [zeshentian.github.io/world-studio](https://zeshentian.github.io/world-studio/) *(standalone)* · [zeshentian.github.io/freeblock](https://zeshentian.github.io/freeblock/?mode=studio) *(full workbench, no install)*
+
+**Run locally:**
 
 ```bash
 git clone https://github.com/ZeshenTian/freeblock.git
@@ -31,9 +32,6 @@ cd freeblock
 npm ci
 npm run dev
 ```
-
-Then open the local URL printed in your terminal (default `localhost:4173`).
-Optional URL params: `?mode=play` (Day 8 Play Town default: coffee heist chaos & 45° God View), `?mode=walk` (Day 7 Walk, Drive & Interact), `?drive=1` (boot straight in the driver's seat), `?drive=1&preset=neon_blaze&headlights=1` (neon night drive with headlights), `?demo=interact_tour` / `curb_walk` / `ghost_fly`, `?fixture=trigger_bank_alarm` / `toggle_jukebox` / `check_newsstand`, `?ghost=1` (boot directly in Ghost Mode), `?mode=lighting` (Day 3 weather & lighting), `?preset=winter_snow` / `neon_blaze` / `full_moon` / `sunny_day` / `overcast_day`, `?mode=slots` (Day 2 Lego slots), `?mode=inspector` (Day 1 viewer), `?backend=webgl2` to test WebGL2 fallback, `?lang=zh` for Chinese UI, `?hud=0` for clean recording view.
 
 ---
 
@@ -62,6 +60,36 @@ Optional URL params: `?mode=play` (Day 8 Play Town default: coffee heist chaos &
     <td width="50%">
       <img src="docs/media/scene-afterglow-bar.jpg" alt="Walk-in Afterglow Neon Bar interior" width="100%" />
       <p align="center"><em>Afterglow Bar — Neon lounge, booths &amp; bartender</em></p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="docs/media/scene-corner-cafe.jpg" alt="Walk-in Corner Cafe interior" width="100%" />
+      <p align="center"><em>Corner Cafe — Espresso bar, brick walls &amp; cozy booths</em></p>
+    </td>
+    <td width="50%">
+      <img src="docs/media/scene-ramen-shop.jpg" alt="Walk-in Ramen Shop interior" width="100%" />
+      <p align="center"><em>Ramen Shop — Open noodle counter, warm lanterns &amp; booths</em></p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="docs/media/scene-retro-arcade.jpg" alt="Walk-in Retro Arcade interior" width="100%" />
+      <p align="center"><em>Retro Arcade — Neon walls, checkerboard floor &amp; classic cabinets</em></p>
+    </td>
+    <td width="50%">
+      <img src="docs/media/scene-laundromat.jpg" alt="Walk-in 24h Laundromat interior" width="100%" />
+      <p align="center"><em>24h Laundromat — Stacked washer-dryers, folding tables &amp; vending nook</em></p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <img src="docs/media/scene-barber-shop.jpg" alt="Walk-in Barber Shop interior" width="100%" />
+      <p align="center"><em>Barber Shop — Vintage leather chairs, checkered floor &amp; tonic shelves</em></p>
+    </td>
+    <td width="50%">
+      <img src="docs/media/scene-antique-shop.jpg" alt="Walk-in Antique Shop interior" width="100%" />
+      <p align="center"><em>Antique Shop — Mahogany curios, brass gramophone &amp; watch display</em></p>
     </td>
   </tr>
   <tr>
@@ -97,40 +125,31 @@ Optional URL params: `?mode=play` (Day 8 Play Town default: coffee heist chaos &
 
 ## What's New
 
-### Day 9–10 · Vibe World Studio
+### Day 10 (`v0.4.0` · Chapter 1 Finale) — World Studio 1.0, Canvas Editing, Live Sync & Autonomous Citizen
 
-On this branch run `npm run dev` and open `/?mode=studio`. Generate a seeded town, edit streets with natural language or canvas tools, visit a shop and hear the street noise fade. [Studio guide](docs/VIBE-WORLD-STUDIO.md)
+Branch: [`day10`](https://github.com/ZeshenTian/freeblock/tree/day10) (merged into `main` & live on [World Studio](https://zeshentian.github.io/world-studio/) / [FreeBlock Pages](https://zeshentian.github.io/freeblock/?mode=studio)) · Details: [Day 10](docs/drops/day-10.md) · Guide: [`docs/VIBE-WORLD-STUDIO.md`](docs/VIBE-WORLD-STUDIO.md) · Standalone Repo: [`ZeshenTian/world-studio`](https://github.com/ZeshenTian/world-studio)
 
-### Day 8 (`v0.3.8` · M3) — Street Coffee Heist Chaos, 45° God View, Tabloid Recap & AI Skill
+Pick New York, Shibuya, Coast, or Chinatown with unified English architectural signage, then paint tiles into plazas, rotate streetlights or alert zones with **R**, and adjust weather or time without losing manual edits. Undo/redo restores each step cleanly, and the local dev server streams revisioned HTTP/SSE and file edits live. Switch to **Play** to follow an autonomous citizen walking between all 9 streaming shops, locate shops and traffic on the radar, and hear street audio muffle as you step indoors.
 
-Branch: [`day8`](https://github.com/ZeshenTian/freeblock/tree/day8) · Details: [Day 8](docs/drops/day-08.md) · Tech Spec: [`docs/COFFEE-HEIST.md`](docs/COFFEE-HEIST.md) · AI Skill: [`skills/street-chaos-director`](skills/street-chaos-director/SKILL.md) · **100% MIT Code & World · Zero API Keys Needed**
+![Nine walk-in shop interiors captured in World Studio](docs/media/day10-nine-shops.jpg)
+
+### Day 9 (`v0.3.9` · M3) — World Studio v2, 4-Theme Seeded Towns & 9 Walk-In MIT Shops
+
+Branch: [`day9`](https://github.com/ZeshenTian/freeblock/tree/day9) (merged into `main` & live on [GitHub Pages](https://zeshentian.github.io/freeblock/?mode=studio)) · Details: [Day 9](docs/drops/day-09.md) · Guide: [`docs/WORLD-GENERATOR.md`](docs/WORLD-GENERATOR.md) · Assets: [`ASSETS.md`](ASSETS.md) · AI Skill: [`skills/vibe-world-generator`](skills/vibe-world-generator/SKILL.md) · **100% MIT Code, 9 Walk-In Shops & Blender Craft Scripts**
 
 <p align="center">
-  <img src="docs/media/day8-cover-16x9.jpg" alt="FreeBlock Day 8 — Street coffee heist chase across Mercer Street with yielding taxi and live citizen speech bubbles" width="100%" />
+  <img src="docs/media/day9-studio-v2.jpg" alt="FreeBlock Day 9 — World Studio v2 with 2x2 zero-scroll dock, 2D block map, and generated New York dusk town" width="100%" />
 </p>
 
-1. **Cat-Laser-Pointer Street Chaos + 45° God View & Mercer Tabloid**
-   - **3-Skill Direct Targeting (`1 Snatch` · `2 Shove` · `3 Scare` · `V` God View)**: Click any of the 10 Mercer Street citizens to spark relay coffee chases, rival shoves, or crowd stampedes that spill onto crosswalks and force oncoming taxis into brake-dive emergency stops—all backed by zero-asset Web Audio SFX.
-   - **45° God View & Bilingual Tabloid Recap**: Press `V` to lift into an overhead 45° director camera (`WASD` pan), hop into the coupe (`E`) anytime, or run a **30s Rush** to generate a front-page **Mercer Street Tabloid** summary.
+<p align="center">
+  <img src="docs/media/day9-shops-contact-sheet.jpg" alt="FreeBlock Day 9 — 6 brand-new Blender-crafted walk-in MIT shops: Corner Cafe, Ramen Shop, Retro Arcade, 24h Laundromat, Barber Shop, and Antique Shop" width="100%" />
+</p>
 
-2. **Zero-UI-Coupling Chaos Director Modules + AI Skill**
-   Drop [`client/director/god-director.js`](client/director/god-director.js), [`client/director/town-cast.js`](client/director/town-cast.js), [`client/world/coffee-props.js`](client/world/coffee-props.js), and [`client/audio/town-sfx.js`](client/audio/town-sfx.js) into any Three.js scene, or hand [`skills/street-chaos-director/SKILL.md`](skills/street-chaos-director/SKILL.md) to your coding agent:
+1. **World Studio v2 (`?mode=studio`)**: Switch between **New York**, **Shibuya**, **Coast**, and **Chinatown** with strong architectural contrast while preserving seed, scale (`1×·3` / `Cross·4` / `2×2·6` / `3×3·9`), orthogonal **Time × Weather** (`Day/Dusk/Night` × `Clear/Cloudy/Rain/Snow`), and shop bindings.
+2. **9 Walk-In MIT Shops + Open-Source Blender Pipeline**: Adds **6 brand-new museum-grade walk-in `.glb` shops** (**Corner Cafe**, **Ramen Shop**, **Retro Arcade**, **24h Laundromat**, **Barber Shop**, **Antique Shop** — all `<2.7 MB` Meshopt + WebP PBR with `[F]` shop-specific audio/visual FX) alongside the 3 Mercer classics, plus the full Blender build scripts in [`tools/shop-craft/`](tools/shop-craft/). Swap any storefront live via the **2D block map**, **3D storefront slot picker**, or by dropping your own `≤4 MB .glb`.
+3. **Walk, Drive & Share**: Click **Play** to walk straight into any open shop doorway (`WASD`), trigger shop FX (`F`), drive the coupe through yielding two-way traffic (`E`), fly (`G`), or export `#bp=` shareable world blueprints.
 
-   ```js
-   import { createTownCast } from './client/director/town-cast.js';
-   import { createGodDirector } from './client/director/god-director.js';
-   import { createTownSfx } from './client/audio/town-sfx.js';
-
-   const sfx = createTownSfx();
-   const cast = await createTownCast({ scene, grid, floorAt, isBlocked });
-   const director = createGodDirector(cast.citizens, {
-     onSpeech: (c, text) => cast.say(c.id, text),
-     onSfx: type => sfx.play(type),
-     onCoffeeChange: (holderId, spillPos) => cast.syncCoffee(holderId, spillPos),
-   });
-   ```
-
-> Looking for earlier drops ([Day 7](docs/drops/day-07.md) Drivable Coupe & Two-Way Traffic AI, [Day 6](docs/drops/day-06.md) Street Interactions & Affordance Detector, [Day 5](docs/drops/day-05.md) Rapier3D Walking & Ghost Mode, [Day 4](docs/drops/day-04.md) Auto-Nav & Guide NPC, [Day 3](docs/drops/day-03.md) 4-Axis Weather/Lighting, [Day 2](docs/drops/day-02.md) Lego Street Slots, or [Day 1](docs/drops/day-01.md) MIT `.glb` assets)? Browse every drop in the [30-Day Open-Source Roadmap](#30-day-open-source-roadmap) below.
+> Looking for earlier drops ([Day 8](docs/drops/day-08.md) Street Coffee Heist Chaos, [Day 7](docs/drops/day-07.md) Drivable Coupe & Two-Way Traffic AI, [Day 6](docs/drops/day-06.md) Street Interactions & Affordance Detector, [Day 5](docs/drops/day-05.md) Rapier3D Walking & Ghost Mode, [Day 4](docs/drops/day-04.md) Auto-Nav & Guide NPC, [Day 3](docs/drops/day-03.md) 4-Axis Weather/Lighting, [Day 2](docs/drops/day-02.md) Lego Street Slots, or [Day 1](docs/drops/day-01.md) MIT `.glb` assets)? Browse every drop in the [30-Day Open-Source Roadmap](#30-day-open-source-roadmap) below.
 
 ---
 
@@ -159,8 +178,8 @@ Every drop lands on its own branch (`day1`, `day2`, ...) with a dedicated page, 
 | **Day 6** | ✅ Live | NPC & player world interactions (`actions.js`, `room-interactions.js`), markerless 3D affordance & seat detector (`affordance-detector.js`, `seat-solver.js`) & `interactive-world-fixtures` AI Skill | [Day 6](docs/drops/day-06.md) | [`day6`](https://github.com/ZeshenTian/freeblock/tree/day6) |
 | **Day 7** | ✅ Live | Drivable coupe (`player-vehicle.js`, `mercer-vehicle.js`), yielding 6-car two-way street traffic AI (`street-traffic.js`), headlights, dual-tone horn & `drivable-street-traffic` AI Skill | [Day 7](docs/drops/day-07.md) | [`day7`](https://github.com/ZeshenTian/freeblock/tree/day7) |
 | **Day 8** | ✅ Live | Street coffee heist chaos director (`god-director.js`), 10-citizen cast (`town-cast.js`), 3D coffee props (`coffee-props.js`), 45° God View, Tabloid recap, offline Web Audio SFX (`town-sfx.js`) & `street-chaos-director` AI Skill | [Day 8](docs/drops/day-08.md) | [`day8`](https://github.com/ZeshenTian/freeblock/tree/day8) |
-| **Day 9** | ✅ | Seeded town generator | [Day 9](docs/drops/day-09.md) | [`day9`](https://github.com/ZeshenTian/freeblock/tree/day9) |
-| **Day 10** | ✅ | Vibe Studio, spatial sound and autonomous citizens | [Day 10](docs/drops/day-10.md) | [`day10`](https://github.com/ZeshenTian/freeblock/tree/day10) |
+| **Day 9** | ✅ Live | World Studio v2 (4-theme seeded towns, 4 scales, orthogonal Time×Weather, 2D/3D storefront picker), **6 brand-new walk-in MIT shops** (9 total + `[F]` FX), Blender `tools/shop-craft/` pipeline & `vibe-world-generator` AI Skill | [Day 9](docs/drops/day-09.md) | [`day9`](https://github.com/ZeshenTian/freeblock/tree/day9) |
+| **Day 10** | ✅ Live | World Studio 1.0 (`v0.4.0`): unified English signage, canvas tile/prop/zone editing, revisioned HTTP/SSE live sync, 9-shop streaming, autonomous shopper, labeled radar, indoor low-pass audio & standalone repo | [Day 10](docs/drops/day-10.md) | [`day10`](https://github.com/ZeshenTian/freeblock/tree/day10) |
 
 <details>
 <summary><strong>Chapter 2 · Living Citizens (Day 11 – 21)</strong> — click to expand</summary>
@@ -194,4 +213,4 @@ Every drop lands on its own branch (`day1`, `day2`, ...) with a dedicated page, 
 
 ## License
 
-All original code, documentation, skills, and world `.glb` assets in Day 1 – Day 8 (`v0.3.8`) are released under the [MIT License](LICENSE); open-licensed NPC & motion-capture assets (CC0 / CC BY / CMU) are credited in [ASSETS.md](ASSETS.md). See [docs/SLOTS.md](docs/SLOTS.md), [docs/ATMOSPHERE.md](docs/ATMOSPHERE.md), [docs/AUTO-NAV.md](docs/AUTO-NAV.md), [docs/MOVEMENT.md](docs/MOVEMENT.md), [docs/INTERACTIONS.md](docs/INTERACTIONS.md), [docs/affordance-detector.md](docs/affordance-detector.md), [docs/DRIVING.md](docs/DRIVING.md), and [docs/COFFEE-HEIST.md](docs/COFFEE-HEIST.md) for full specifications.
+[MIT License](LICENSE) for all original code, docs, skills, and 3D assets. Third-party open assets are credited in [ASSETS.md](ASSETS.md).

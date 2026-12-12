@@ -7,3 +7,7 @@ dist-pages/
 .env.*
 !.env.example
 .freeblock-data/
+build_tmp/
+qa-renders/
+*.audit.json
+artifacts/

@@ -43,7 +43,7 @@ export function createNewsstand() {
   ink.fillRect(0, 0, 256, 320);
   ink.fillStyle = '#292b29';
   ink.font = 'bold 30px Georgia';
-  ink.fillText('Mercer Daily', 32, 45);
+  ink.fillText('FreeBlock Daily', 32, 45);
   ink.fillRect(20, 57, 216, 4);
   ink.fillRect(20, 78, 216, 98);
   for (let row = 0; row < 10; row++) {

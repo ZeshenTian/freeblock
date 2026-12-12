@@ -1,0 +1,92 @@
+[
+  {
+    "id": "mercer_convenience_store",
+    "label": { "en": "24/7 Store", "zh": "24/7 Store" },
+    "profile": "mercer_shop",
+    "url": "./worlds/assets/mercer/mod_convenience_store.glb",
+    "defaultSlot": "slot_convenience_store",
+    "footprintHint": { "width": 8, "depth": 7 },
+    "description": { "en": "A walk-in corner shop with shelves and a checkout counter.", "zh": "可走入的街角便利店，设有货架和收银台。" }
+  },
+  {
+    "id": "mercer_bank_lobby",
+    "label": { "en": "Bank Lobby", "zh": "Bank Lobby" },
+    "profile": "mercer_shop",
+    "url": "./worlds/assets/mercer/mod_bank_lobby.glb",
+    "defaultSlot": "slot_bank_lobby",
+    "footprintHint": { "width": 11, "depth": 9.5 },
+    "description": { "en": "The original bank branch lobby with teller counters.", "zh": "保留原版柜台布置的银行大厅。" }
+  },
+  {
+    "id": "mercer_afterglow_bar",
+    "label": { "en": "Afterglow Bar", "zh": "Afterglow Bar" },
+    "profile": "mercer_shop",
+    "url": "./worlds/assets/mercer/mod_afterglow_bar.glb",
+    "defaultSlot": "slot_afterglow_bar",
+    "footprintHint": { "width": 8.5, "depth": 9 },
+    "description": { "en": "A local nightspot with a bar, booths, and warm light.", "zh": "街区的夜间酒吧，设有吧台、卡座和暖灯。" }
+  },
+  {
+    "id": "shop_corner_cafe",
+    "label": { "en": "Corner Cafe", "zh": "Corner Cafe" },
+    "profile": "mercer_shop",
+    "url": "./worlds/assets/shops/mod_corner_cafe.glb",
+    "defaultSlot": "slot_shop_4",
+    "footprintHint": { "width": 8.5, "depth": 8 },
+    "description": { "en": "A warm brick corner coffee shop with espresso bar and window seating.", "zh": "红砖街角咖啡馆，配有浓缩咖啡吧台与临窗座位。" }
+  },
+  {
+    "id": "shop_ramen_shop",
+    "label": { "en": "Ramen Shop", "zh": "Ramen Shop" },
+    "profile": "mercer_shop",
+    "url": "./worlds/assets/shops/mod_ramen_shop.glb",
+    "defaultSlot": "slot_shop_5",
+    "footprintHint": { "width": 8, "depth": 7.5 },
+    "description": { "en": "A late-night ramen counter with open broth kitchen and kumiko booths.", "zh": "日式深夜拉面馆，带开放式煮面吧台与木格卡座。" }
+  },
+  {
+    "id": "shop_retro_arcade",
+    "label": { "en": "Retro Arcade", "zh": "Retro Arcade" },
+    "profile": "mercer_shop",
+    "url": "./worlds/assets/shops/mod_retro_arcade.glb",
+    "defaultSlot": "slot_shop_6",
+    "footprintHint": { "width": 9, "depth": 8.5 },
+    "description": { "en": "A neon-lit arcade packed with CRT cabinets, claw machines, and stools.", "zh": "霓虹复古游戏厅，满排街机柜、抓娃娃机与霓虹灯牌。" }
+  },
+  {
+    "id": "shop_laundromat",
+    "label": { "en": "24h Laundromat", "zh": "24h Laundromat" },
+    "profile": "mercer_shop",
+    "url": "./worlds/assets/shops/mod_laundromat.glb",
+    "defaultSlot": "slot_shop_7",
+    "footprintHint": { "width": 8.5, "depth": 8 },
+    "description": { "en": "A bright coin laundromat with twin washer rows, folding tables, and seating.", "zh": "通宵自助洗衣房，配有滚筒洗衣机、叠衣台与等候座椅。" }
+  },
+  {
+    "id": "shop_barber_shop",
+    "label": { "en": "Barber Shop", "zh": "Barber Shop" },
+    "profile": "mercer_shop",
+    "url": "./worlds/assets/shops/mod_barber_shop.glb",
+    "defaultSlot": "slot_shop_8",
+    "footprintHint": { "width": 8, "depth": 7.5 },
+    "description": { "en": "A classic neighborhood barbershop with chrome chairs, mirrors, and lounge.", "zh": "经典街区复古理发店，配镀铬理发椅、大镜台与等候沙发。" }
+  },
+  {
+    "id": "shop_antique_shop",
+    "label": { "en": "Antique Shop", "zh": "Antique Shop" },
+    "profile": "mercer_shop",
+    "url": "./worlds/assets/shops/mod_antique_shop.glb",
+    "defaultSlot": "slot_shop_9",
+    "footprintHint": { "width": 8.5, "depth": 8.5 },
+    "description": { "en": "A mahogany curio parlor with gramophone counter, shelves, and grandfather clock.", "zh": "红木古董店，陈列留声机展柜、多宝阁与落地钟。" }
+  },
+  {
+    "id": "procedural_shop",
+    "label": { "en": "Procedural Shop", "zh": "Procedural Shop" },
+    "profile": "procedural",
+    "url": null,
+    "defaultSlot": null,
+    "footprintHint": { "width": 10, "depth": 10 },
+    "description": { "en": "An open storefront with a counter, lit displays, and booth seating.", "zh": "可走入的程序化店铺，设有柜台、照明橱窗和卡座。" }
+  }
+]

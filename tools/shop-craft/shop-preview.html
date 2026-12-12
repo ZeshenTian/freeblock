@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FreeBlock Shop Craft Preview</title>
+  <style>
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0c1018; }
+    canvas { display: block; width: 100vw; height: 100vh; }
+    #hud {
+      position: fixed; left: 12px; top: 12px; padding: 8px 12px;
+      background: rgba(12, 16, 24, 0.78); color: #eef2f8;
+      font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+      border: 1px solid rgba(255,255,255,0.14); border-radius: 6px;
+      pointer-events: none;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/node_modules/three/build/three.module.js",
+        "three/addons/": "/node_modules/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="hud">Loading shop GLB...</div>
+  <script type="module">
+    import * as THREE from 'three';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    const params = new URLSearchParams(location.search);
+    const glbUrl = params.get('glb') || '';
+    const shopSlug = params.get('shop') || 'shop';
+    const hideHud = params.get('hud') === '0';
+    const hud = document.getElementById('hud');
+    if (hideHud) hud.style.display = 'none';
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.AgXToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    document.body.appendChild(renderer.domElement);
+
+    // Query real hardware GPU info
+    const gl = renderer.getContext();
+    const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+    const gpuRenderer = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+    const gpuVendor = dbg ? gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR);
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x162033);
+    scene.fog = new THREE.FogExp2(0x162033, 0.014);
+
+    // Calibrated PMREM environment (restrained intensity so shadows stay rich!)
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = envTex;
+    scene.environmentIntensity = 0.32;
+
+    const camera = new THREE.PerspectiveCamera(46, window.innerWidth / window.innerHeight, 0.08, 120);
+    camera.position.set(4.5, 2.0, 6.2);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.set(0, 1.5, -2.5);
+    controls.update();
+
+    // Context ground: damp dusk concrete sidewalk + dark asphalt street (strictly outside Z > +0.02 so no floor conflict)
+    const contextGrp = new THREE.Group();
+    contextGrp.name = 'preview_street_context';
+    const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0x2a2d34, roughness: 0.42, metalness: 0.05 });
+    const sidewalk = new THREE.Mesh(new THREE.BoxGeometry(30, 0.16, 4.0), sidewalkMat);
+    sidewalk.position.set(0, -0.085, 2.02);
+    sidewalk.receiveShadow = true;
+    contextGrp.add(sidewalk);
+
+    const roadMat = new THREE.MeshStandardMaterial({ color: 0x161920, roughness: 0.28, metalness: 0.12 });
+    const road = new THREE.Mesh(new THREE.BoxGeometry(36, 0.16, 14.0), roadMat);
+    road.position.set(0, -0.24, 11.0);
+    road.receiveShadow = true;
+    contextGrp.add(road);
+
+    // Distant dusk opposite-street building silhouettes (visible cleanly through view 03 reverse-to-street)
+    const oppBrick = new THREE.MeshStandardMaterial({ color: 0x262124, roughness: 0.85 });
+    const oppWin = new THREE.MeshStandardMaterial({ color: 0x11141c, emissive: 0xffb86c, emissiveIntensity: 0.8, roughness: 0.4 });
+    for (let i = -2; i <= 2; i++) {
+      const b = new THREE.Mesh(new THREE.BoxGeometry(7.2, 11.5 + (Math.abs(i) % 2) * 2.5, 4.0), oppBrick);
+      b.position.set(i * 7.6, 5.5, 16.5);
+      contextGrp.add(b);
+      for (let row = 0; row < 3; row++) {
+        for (let col = -1; col <= 1; col++) {
+          if ((i + row + col) % 2 === 0) {
+            const w = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.6), oppWin);
+            w.position.set(i * 7.6 + col * 2.0, 2.5 + row * 2.8, 14.48);
+            w.rotation.y = Math.PI;
+            contextGrp.add(w);
+          }
+        }
+      }
+    }
+    scene.add(contextGrp);
+
+    // Restrained cool dusk hemisphere + key directional light (high contrast cinema lighting!)
+    const hemi = new THREE.HemisphereLight(0x6b88b8, 0x241c18, 0.36);
+    scene.add(hemi);
+
+    const duskKey = new THREE.DirectionalLight(0x88a8dc, 0.85);
+    duskKey.position.set(7.0, 12.0, 10.0);
+    duskKey.castShadow = true;
+    duskKey.shadow.mapSize.set(2048, 2048);
+    duskKey.shadow.camera.near = 1;
+    duskKey.shadow.camera.far = 40;
+    duskKey.shadow.camera.left = -10;
+    duskKey.shadow.camera.right = 10;
+    duskKey.shadow.camera.top = 10;
+    duskKey.shadow.camera.bottom = -10;
+    duskKey.shadow.bias = -0.0005;
+    duskKey.shadow.autoUpdate = false;
+    scene.add(duskKey);
+
+    // Shop-calibrated interior practical light rigs (<= 6 lean lights per shop)
+    const SHOP_LIGHTS = {
+      corner_cafe: [
+        { pos: [-2.4, 2.7, -3.5], color: 0xffb366, int: 14, dist: 9.5 },
+        { pos: [2.2, 2.6, -4.2], color: 0xffaa58, int: 12, dist: 9.0 },
+        { pos: [0.0, 2.8, -1.6], color: 0xffc078, int: 10, dist: 8.5 },
+        { pos: [-2.8, 2.0, -5.6], color: 0xffb974, int: 8, dist: 6.5 },
+        { pos: [0.0, 3.0, 1.4], color: 0xffb86b, int: 6, dist: 6.0 },
+      ],
+      ramen_shop: [
+        { pos: [-1.8, 2.5, -3.4], color: 0xffb862, int: 14, dist: 8.5 },
+        { pos: [1.8, 2.5, -4.0], color: 0xffa852, int: 11, dist: 8.0 },
+        { pos: [-2.2, 2.2, -5.8], color: 0xffe0b0, int: 11, dist: 7.0 },
+        { pos: [0.0, 2.5, -1.2], color: 0xffb85e, int: 9, dist: 7.0 },
+        { pos: [0.0, 2.5, 1.3], color: 0xffae52, int: 7, dist: 5.5 },
+      ],
+      retro_arcade: [
+        { pos: [-2.6, 2.6, -3.5], color: 0xff44cc, int: 13, dist: 9.5 },
+        { pos: [2.6, 2.6, -3.5], color: 0x38e2ff, int: 13, dist: 9.5 },
+        { pos: [0.0, 2.6, -6.5], color: 0xff54c4, int: 10, dist: 8.5 },
+        { pos: [0.0, 2.7, -1.5], color: 0xffbe6b, int: 7, dist: 7.0 },
+        { pos: [0.0, 3.0, 1.6], color: 0xff66cc, int: 7, dist: 6.5 },
+      ],
+      laundromat: [
+        { pos: [-2.2, 2.9, -3.6], color: 0xc2f6f0, int: 14, dist: 9.5 },
+        { pos: [2.2, 2.9, -3.6], color: 0xbef2eb, int: 12, dist: 9.5 },
+        { pos: [2.6, 2.1, -4.4], color: 0xffa44a, int: 10, dist: 7.5 },
+        { pos: [0.0, 2.6, -6.2], color: 0xffb662, int: 10, dist: 7.5 },
+        { pos: [0.0, 2.9, 1.5], color: 0x7be8df, int: 6, dist: 6.0 },
+      ],
+      barber_shop: [
+        { pos: [-2.2, 2.6, -3.4], color: 0xffc67d, int: 14, dist: 8.5 },
+        { pos: [2.0, 2.6, -3.6], color: 0xffb96b, int: 12, dist: 8.5 },
+        { pos: [0.0, 2.7, -5.8], color: 0xffc278, int: 10, dist: 7.5 },
+        { pos: [0.0, 2.6, -1.4], color: 0xffc684, int: 9, dist: 7.5 },
+        { pos: [0.5, 2.4, 1.4], color: 0xffc480, int: 6, dist: 5.5 },
+      ],
+      antique_shop: [
+        { pos: [-2.2, 2.7, -3.8], color: 0xffb45c, int: 14, dist: 9.5 },
+        { pos: [2.3, 2.6, -4.4], color: 0xffa852, int: 12, dist: 9.0 },
+        { pos: [0.0, 3.1, -2.5], color: 0xffbe68, int: 11, dist: 9.5 },
+        { pos: [-0.8, 1.9, -5.0], color: 0x62ff9a, int: 3.5, dist: 3.5 },
+        { pos: [0.0, 2.8, 1.5], color: 0xffb05c, int: 6, dist: 6.0 },
+      ],
+    };
+
+    const lightRig = new THREE.Group();
+    for (const cfg of (SHOP_LIGHTS[shopSlug] || SHOP_LIGHTS.corner_cafe)) {
+      const pl = new THREE.PointLight(cfg.color, cfg.int, cfg.dist, 1.6);
+      pl.position.set(...cfg.pos);
+      lightRig.add(pl);
+    }
+    scene.add(lightRig);
+
+    let shopRoot = null;
+    let roofNode = null;
+    const errors = [];
+    window.addEventListener('error', e => errors.push(String(e.message || e)));
+    window.addEventListener('unhandledrejection', e => errors.push(String(e.reason || e)));
+
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const readyPromise = new Promise((resolve, reject) => {
+      if (!glbUrl) return reject(new Error('Missing ?glb= parameter'));
+      loader.load(glbUrl, gltf => {
+        shopRoot = gltf.scene;
+        shopRoot.traverse(obj => {
+          if (obj.name === 'roof_ceiling_group') roofNode = obj;
+          if (obj.isMesh) {
+            const mat = obj.material;
+            const isGlass = mat && /glass/i.test(mat.name || '');
+            obj.castShadow = !isGlass;
+            obj.receiveShadow = !isGlass;
+            if (isGlass) {
+              mat.transparent = true;
+              mat.depthWrite = false;
+              mat.side = THREE.FrontSide;
+            }
+          }
+        });
+        scene.add(shopRoot);
+        duskKey.shadow.needsUpdate = true;
+        renderer.render(scene, camera);
+        hud.textContent = `${shopSlug} | GPU: ${gpuRenderer} | calls: ${renderer.info.render.calls} | tris: ${renderer.info.render.triangles}`;
+        resolve();
+      }, undefined, reject);
+    });
+
+    window.__SHOP_PREVIEW__ = {
+      ready: readyPromise,
+      getInfo() {
+        return {
+          shopSlug,
+          glbUrl,
+          gpuRenderer,
+          gpuVendor,
+          drawCalls: renderer.info.render.calls,
+          triangles: renderer.info.render.triangles,
+          geometries: renderer.info.memory.geometries,
+          textures: renderer.info.memory.textures,
+          hasRoofGroup: Boolean(roofNode),
+          errors: [...errors],
+        };
+      },
+      setShot({ pos, target, fov = 46, cutaway = false, exposure = 1.08 }) {
+        if (roofNode) roofNode.visible = !cutaway;
+        contextGrp.visible = !cutaway;
+        scene.background = new THREE.Color(cutaway ? 0x171b24 : 0x162033);
+        scene.fog = cutaway ? null : new THREE.FogExp2(0x162033, 0.014);
+        renderer.toneMappingExposure = exposure;
+        camera.fov = fov;
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        camera.position.set(...pos);
+        camera.lookAt(...target);
+        controls.target.set(...target);
+        controls.update();
+        duskKey.shadow.needsUpdate = true;
+        renderer.render(scene, camera);
+        renderer.render(scene, camera);
+      },
+    };
+
+    function animate() {
+      requestAnimationFrame(animate);
+      renderer.render(scene, camera);
+    }
+    readyPromise.then(() => animate()).catch(err => {
+      errors.push(String(err));
+      hud.textContent = `ERROR: ${err}`;
+    });
+  </script>
+</body>
+</html>

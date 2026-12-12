@@ -1,3 +1,4 @@
+import { BufferGeometry, Float32BufferAttribute, LineBasicMaterial, LineSegments } from 'three';
 const supported = new Set(['trigger_alarm', 'show_toast', 'play_sfx', 'switch_weather', 'mark_goal']);
 const point = value => value?.position ?? value;
 const finitePoint = value => Number.isFinite(value?.x) && Number.isFinite(value?.z);
@@ -49,13 +50,25 @@ function crosses(bounds, a, b) {
   return enter <= exit;
 }
 
-export function createWorldZones({ zones = [], onAction } = {}) {
+export function createWorldZones({ zones = [], root, onAction } = {}) {
   const regions = zones.map(zone => ({
     source: zone,
     bounds: zoneBounds(zone),
     nextAt: 0,
     occupied: false,
   }));
+  let outline;
+  if (regions.length && root) {
+    const vertices = [];
+    for (const { bounds: { minX, maxX, minZ, maxZ } } of regions) {
+      const corners = [[minX,minZ],[maxX,minZ],[maxX,maxZ],[minX,maxZ]];
+      corners.forEach(([x,z], i) => vertices.push(x,0.12,z,corners[(i+1)%4][0],0.12,corners[(i+1)%4][1]));
+    }
+    const geometry = new BufferGeometry();
+    geometry.setAttribute('position',new Float32BufferAttribute(vertices,3));
+    outline = new LineSegments(geometry,new LineBasicMaterial({color:0xff9254}));
+    root.add(outline);
+  }
   const previous = new Map();
   const log = [];
   let now = 0, disposed = false;
@@ -96,6 +109,9 @@ export function createWorldZones({ zones = [], onAction } = {}) {
     },
     dispose() {
       disposed = true;
+      outline?.removeFromParent();
+      outline?.geometry.dispose();
+      outline?.material.dispose();
       previous.clear();
     },
   };

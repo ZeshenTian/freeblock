@@ -2,17 +2,29 @@ import { roomContains } from '../world/world-zones.js';
 
 const STREET_HZ = 16000;
 const ROOM_HZ = 750;
-const TRANSITION = .35;
-const chords = [[130.81, 155.56, 196, 233.08], [110, 138.59, 164.81, 196], [116.54, 146.83, 174.61, 220]];
+const TRANSITION = 0.35;
+const chords = [
+  [130.81, 155.56, 196, 233.08],
+  [110, 138.59, 164.81, 196],
+  [116.54, 146.83, 174.61, 220],
+];
 
-export function createSpatialSoundscape({ AudioContext = globalThis.AudioContext ?? globalThis.webkitAudioContext } = {}) {
+export function createSpatialSoundscape({
+  AudioContext = globalThis.AudioContext ?? globalThis.webkitAudioContext,
+} = {}) {
   let context, audio;
-  let muted = true, zone = 'street', disposed = false;
-  let cutoff = STREET_HZ, fromCutoff = cutoff, elapsed = TRANSITION, clock = 0, lastBeat = -1;
+  let muted = true,
+    zone = 'street',
+    disposed = false;
+  let cutoff = STREET_HZ,
+    fromCutoff = cutoff,
+    elapsed = TRANSITION,
+    clock = 0,
+    lastBeat = -1;
   let enginePhase = 0;
   const transients = new Set();
 
-  function smooth(param, value, time = .08) {
+  function smooth(param, value, time = 0.08) {
     if (param) param.setTargetAtTime(value, context.currentTime, time);
   }
 
@@ -24,20 +36,20 @@ export function createSpatialSoundscape({ AudioContext = globalThis.AudioContext
 
   function build() {
     context = new AudioContext();
-    const compressor = context.createDynamicsCompressor();
-    compressor.threshold.value = -16;
-    compressor.knee.value = 12;
-    compressor.ratio.value = 8;
-    compressor.connect(context.destination);
+    const mix = context.createDynamicsCompressor();
+    mix.threshold.value = -16;
+    mix.knee.value = 12;
+    mix.ratio.value = 8;
+
     const master = context.createGain();
-    master.gain.value = muted ? 0 : .48;
-    master.connect(compressor);
+    master.gain.value = muted ? 0 : 0.48;
+    mix.connect(master).connect(context.destination);
 
     const outside = context.createBiquadFilter();
     outside.type = 'lowpass';
     outside.frequency.value = cutoff;
-    outside.Q.value = .28;
-    outside.connect(master);
+    outside.Q.value = 0.28;
+    outside.connect(mix);
     const rain = context.createGain();
     rain.gain.value = 0;
     const rainEQ = context.createBiquadFilter();
@@ -45,12 +57,13 @@ export function createSpatialSoundscape({ AudioContext = globalThis.AudioContext
     rainEQ.frequency.value = 240;
     const noise = context.createBuffer(1, context.sampleRate * 4, context.sampleRate);
     const wave = noise.getChannelData(0);
-    let seed = 7919, color = 0;
+    let seed = 7919,
+      color = 0;
     for (let i = 0; i < wave.length; i++) {
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
       const sample = seed / 2147483648 - 1;
-      color = color * .82 + sample * .18;
-      wave[i] = sample * .48 + color;
+      color = color * 0.82 + sample * 0.18;
+      wave[i] = sample * 0.48 + color;
     }
     const rainSource = context.createBufferSource();
     rainSource.buffer = noise;
@@ -68,33 +81,33 @@ export function createSpatialSoundscape({ AudioContext = globalThis.AudioContext
       oscillator.start();
       return { oscillator, volume };
     }
-    const hum = oscillator(54, 'sine', outside, .052);
-    const cooler = oscillator(116, 'sine', master);
+    const hum = oscillator(54, 'sine', outside, 0.052);
+    const cooler = oscillator(116, 'sine', mix);
     const engineFilter = context.createBiquadFilter();
     engineFilter.type = 'lowpass';
     engineFilter.frequency.value = 230;
-    engineFilter.connect(master);
+    engineFilter.connect(mix);
     const engine = oscillator(45, 'sawtooth', engineFilter);
     const jukebox = context.createPanner();
     jukebox.distanceModel = 'exponential';
     jukebox.refDistance = 2.6;
     jukebox.maxDistance = 20;
     jukebox.rolloffFactor = 1.35;
-    jukebox.connect(master);
-    audio = { master, outside, rain, hum, cooler, engine, engineFilter, jukebox, rainSource };
+    jukebox.connect(mix);
+    audio = { mix, master, outside, rain, hum, cooler, engine, engineFilter, jukebox, rainSource };
   }
 
-  function tone(hz, time, duration, level, type = 'sine', bus = audio.master) {
+  function tone(hz, time, duration, level, type = 'sine', bus = audio.mix) {
     const oscillator = context.createOscillator();
     const envelope = context.createGain();
     oscillator.type = type;
     oscillator.frequency.value = hz;
     oscillator.connect(envelope).connect(bus);
-    envelope.gain.setValueAtTime(.0001, time);
-    envelope.gain.exponentialRampToValueAtTime(level, time + .02);
-    envelope.gain.exponentialRampToValueAtTime(.0001, time + duration);
+    envelope.gain.setValueAtTime(0.0001, time);
+    envelope.gain.exponentialRampToValueAtTime(level, time + 0.02);
+    envelope.gain.exponentialRampToValueAtTime(0.0001, time + duration);
     oscillator.start(time);
-    oscillator.stop(time + duration + .01);
+    oscillator.stop(time + duration + 0.01);
     const transient = { oscillator, envelope };
     transients.add(transient);
     oscillator.onended = () => {
@@ -107,7 +120,7 @@ export function createSpatialSoundscape({ AudioContext = globalThis.AudioContext
   function playSfx(name, at) {
     if (disposed || context?.state !== 'running' || muted) return false;
     const now = context.currentTime;
-    let bus = audio.master;
+    let bus = audio.mix;
     let panner;
     if (Number.isFinite(at?.x) && Number.isFinite(at?.z)) {
       panner = context.createPanner();
@@ -118,15 +131,15 @@ export function createSpatialSoundscape({ AudioContext = globalThis.AudioContext
       bus = panner;
     }
     if (/alarm/i.test(name)) {
-      for (let i = 0; i < 8; i++) tone(i % 2 ? 615 : 825, now + i * .19, .18, .16, 'triangle', bus);
+      for (let i = 0; i < 8; i++) tone(i % 2 ? 615 : 825, now + i * 0.19, 0.18, 0.16, 'triangle', bus);
     } else if (/horn/i.test(name)) {
-      tone(392, now, .28, .15, 'triangle', bus);
-      tone(494, now, .27, .10, 'triangle', bus);
+      tone(392, now, 0.28, 0.15, 'triangle', bus);
+      tone(494, now, 0.27, 0.1, 'triangle', bus);
     } else if (/brake/i.test(name)) {
-      tone(95, now, .17, .12, 'triangle', bus);
+      tone(95, now, 0.17, 0.12, 'triangle', bus);
     } else {
-      tone(659.25, now, .28, .115, 'sine', bus);
-      tone(880, now + .12, .34, .10, 'sine', bus);
+      tone(659.25, now, 0.28, 0.115, 'sine', bus);
+      tone(880, now + 0.12, 0.34, 0.1, 'sine', bus);
     }
     if (panner) {
       const disconnect = [...transients].at(-1).oscillator;
@@ -148,20 +161,22 @@ export function createSpatialSoundscape({ AudioContext = globalThis.AudioContext
     },
     setMuted(value) {
       muted = Boolean(value);
-      if (audio) smooth(audio.master.gain, muted ? 0 : .48, .035);
+      if (audio) smooth(audio.master.gain, muted ? 0 : 0.48, 0.035);
       return muted;
     },
+    getInput: () => audio?.mix,
     playSfx,
     update(dt, { position, slots = [], weather = '', vehicle, yaw = 0 } = {}) {
       if (disposed || !Number.isFinite(dt) || dt < 0) return;
       clock += dt;
-      const room = position && slots.find(item => roomContains(item, position));
+      const room = position && slots.find((item) => roomContains(item, position));
+      const store = room?.moduleId ?? room?.slot?.semantic ?? room?.semantic ?? '';
       const next = (room?.slot ?? room)?.id ?? 'street';
       if (zone !== next) {
         zone = next;
         elapsed = 0;
         fromCutoff = cutoff;
-        if (/convenience/i.test(zone)) playSfx('door_chime', position);
+        if (/convenience/i.test(store)) playSfx('door_chime', position);
       }
       elapsed = Math.min(TRANSITION, elapsed + dt);
       const target = room ? ROOM_HZ : STREET_HZ;
@@ -169,40 +184,61 @@ export function createSpatialSoundscape({ AudioContext = globalThis.AudioContext
       if (!audio || context.state !== 'running') return;
       const now = context.currentTime;
       audio.outside.frequency.setValueAtTime(Math.min(cutoff, context.sampleRate / 2), now);
-      smooth(audio.rain.gain, /rain|storm|sleet/i.test(weather) ? .25 : /snow|blizzard/i.test(weather) ? .08 : .025);
-      smooth(audio.hum.volume.gain, room ? .031 : .065);
-      smooth(audio.cooler.volume.gain, /convenience/i.test(zone) ? .045 : 0);
+      smooth(
+        audio.rain.gain,
+        /rain|storm|sleet/i.test(weather) ? 0.25 : /snow|blizzard/i.test(weather) ? 0.08 : 0.025,
+      );
+      smooth(audio.hum.volume.gain, room ? 0.031 : 0.065);
+      smooth(audio.cooler.volume.gain, /convenience/i.test(store) ? 0.045 : 0);
       if (position) {
         positionNode(context.listener, position);
         context.listener.forwardX.value = -Math.sin(yaw);
         context.listener.forwardZ.value = -Math.cos(yaw);
       }
-      const bar = slots.find(item => /afterglow|bar/i.test((item.slot ?? item).id));
+      const bar = slots.find((item) =>
+        /afterglow_bar/i.test(item.moduleId ?? (item.slot ?? item).semantic ?? (item.slot ?? item).id),
+      );
       const barCenter = bar?.slot?.center ?? bar?.center ?? (bar?.slot ?? bar)?.position;
-      const beat = Math.floor(clock / .43);
-      if (barCenter && position && beat > lastBeat && Math.hypot(position.x - barCenter.x, position.z - barCenter.z) < 18) {
+      const beat = Math.floor(clock / 0.43);
+      if (
+        barCenter &&
+        position &&
+        beat > lastBeat &&
+        Math.hypot(position.x - barCenter.x, position.z - barCenter.z) < 18
+      ) {
         lastBeat = beat;
         positionNode(audio.jukebox, barCenter);
         if (!muted) {
-          const scale = /bar/i.test(zone) ? 1 : .25;
+          const scale = /afterglow_bar/i.test(store) ? 1 : 0.25;
           const chord = chords[Math.floor(beat / 4) % chords.length];
-          tone(chord[0] / 2, now, .31, .11 * scale, 'triangle', audio.jukebox);
-          for (const hz of chord.slice(1)) tone(hz, now + (beat % 2 ? .06 : .02), .25, .038 * scale, 'sine', audio.jukebox);
+          tone(chord[0] / 2, now, 0.31, 0.11 * scale, 'triangle', audio.jukebox);
+          for (const hz of chord.slice(1))
+            tone(hz, now + (beat % 2 ? 0.06 : 0.02), 0.25, 0.038 * scale, 'sine', audio.jukebox);
         }
       }
       const speed = Math.abs(vehicle?.speed ?? 0);
       enginePhase += dt * 18;
       smooth(audio.engine.oscillator.frequency, 43 + Math.min(speed, 22) * 4 + Math.sin(enginePhase) * 2);
       smooth(audio.engineFilter.frequency, 180 + Math.min(speed, 22) * 21);
-      smooth(audio.engine.volume.gain, vehicle ? .047 + Math.min(speed, 15) * .003 : 0);
+      smooth(audio.engine.volume.gain, vehicle ? 0.047 + Math.min(speed, 15) * 0.003 : 0);
     },
     getState() {
-      return { zone, lowpassHz: Math.round(cutoff), muted, unlocked: context?.state === 'running' };
+      return {
+        zone,
+        lowpassHz: Math.round(audio?.outside.frequency.value ?? cutoff),
+        contextState: context?.state ?? 'idle',
+        muted,
+        unlocked: context?.state === 'running',
+      };
     },
     dispose() {
       if (disposed) return;
       disposed = true;
-      for (const { oscillator } of transients) { try { oscillator.stop(); } catch {} }
+      for (const { oscillator } of transients) {
+        try {
+          oscillator.stop();
+        } catch {}
+      }
       transients.clear();
       if (audio) {
         audio.rainSource.stop();

@@ -1,18 +1,28 @@
-import { Box3, BufferGeometry, Float32BufferAttribute, Group, Raycaster, Vector3 } from 'three';
+import { Box3, BufferGeometry, Float32BufferAttribute, FrontSide, Group, Raycaster, Vector3 } from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { colliderProxy } from './collider-bvh.js';
 import { createAffordanceDetector } from './affordance-detector.js';
 import { disposeModelAssets } from './dispose-assets.js';
-import { EMBEDDED_GLB_PREFIX, MAX_ROOM_URL } from './world-blueprint.js';
 import { detectFloor } from './floor-detector.js';
+import storefronts from './mercer/assets/street-slots.json' with { type: 'json' };
 import { openModuleDoors } from './mercer/open-doors.js';
+import { createRoomDetail, createRoomOverview } from './room-overview.js';
 import { scanWorld } from './world-scanner.js';
 
 const GLB_MAX_BYTES = 4_000_000;
 const GLB_MAGIC = 0x46546c67;
 const JSON_CHUNK = 0x4e4f534a;
 const CLOSED_LEAF = /^(door_left|door_right|bar_entrance_door)(?:$|_)/i;
-const MERCER_SHOP = /(?:^|\/)(mod_(?:convenience_store|bank_lobby|afterglow_bar))\.glb(?:$|[?#])/;
+const MERCER_SHOP = /(?:^|\/)(mod_(?:convenience_store|bank_lobby|afterglow_bar|corner_cafe|ramen_shop|retro_arcade|laundromat|barber_shop|antique_shop))\.glb(?:$|[?#])/;
+const SHOP_ENVELOPES = Object.freeze({
+  mod_corner_cafe: { width: 8.5, depth: 8.0, height: 3.6 },
+  mod_ramen_shop: { width: 8.0, depth: 7.5, height: 3.4 },
+  mod_retro_arcade: { width: 9.0, depth: 8.5, height: 3.6 },
+  mod_laundromat: { width: 8.5, depth: 8.0, height: 3.5 },
+  mod_barber_shop: { width: 8.0, depth: 7.5, height: 3.5 },
+  mod_antique_shop: { width: 8.5, depth: 8.5, height: 3.8 },
+});
 
 function glbAddress(source) {
   if (!source.startsWith('/worlds/')) return new URL(source, document.baseURI);
@@ -22,10 +32,7 @@ function glbAddress(source) {
 async function readGlb(source, profile) {
   const max = profile === 'baked_room' ? GLB_MAX_BYTES : 16 * GLB_MAX_BYTES;
   let bytes;
-  if (typeof source === 'string' && source.startsWith(EMBEDDED_GLB_PREFIX) && source.length <= MAX_ROOM_URL) {
-    const payload = source.slice(EMBEDDED_GLB_PREFIX.length);
-    bytes = (Uint8Array.fromBase64 ? Uint8Array.fromBase64(payload) : Uint8Array.from(atob(payload), c=>c.charCodeAt(0))).buffer;
-  } else if (source instanceof ArrayBuffer) {
+  if (source instanceof ArrayBuffer) {
     bytes = source;
   } else if (ArrayBuffer.isView(source)) {
     bytes = source.buffer.slice(source.byteOffset, source.byteOffset + source.byteLength);
@@ -198,25 +205,37 @@ function openBakedEntry(root, width, height) {
 }
 
 function fallbackQueries(meshes, floorMeshes, floorY) {
+  // Affordance queries cast many short rays through the same static furniture.
+  const proxies = new Map(meshes.map(mesh => {
+    if (mesh.isInstancedMesh) return [mesh, mesh];
+    const proxy = colliderProxy(mesh);
+    proxy.matrixWorld.copy(mesh.matrixWorld);
+    proxy.userData.sourceMesh = mesh;
+    return [mesh, proxy];
+  }));
+  const obstacles = [...proxies.values()];
+  const ground = floorMeshes.map(mesh => proxies.get(mesh) ?? mesh);
   const ray = new Raycaster();
   const direction = new Vector3();
   const target = new Vector3();
   function hits(start, end, candidates, ignored) {
+    ray.firstHitOnly = true;
     ray.ray.origin.copy(start);
     direction.copy(end).sub(start);
     ray.far = direction.length();
     if (ray.far < 1e-6) return false;
     ray.ray.direction.copy(direction.normalize());
     return ray.intersectObjects(candidates, false).some(({ object }) => {
-      for (let node = object; node; node = node.parent) if (node === ignored) return false;
+      for (let node = object.userData.sourceMesh ?? object; node; node = node.parent) if (node === ignored) return false;
       return true;
     });
   }
   function raycastGround(x, z, fromY = floorY + 1.8) {
+    ray.firstHitOnly = false;
     ray.ray.origin.set(x, fromY, z);
     ray.ray.direction.set(0, -1, 0);
     ray.far = Math.max(.2, fromY - floorY + .25);
-    const hit = ray.intersectObjects(floorMeshes, false).find(item => Math.abs(item.point.y - floorY) < .25);
+    const hit = ray.intersectObjects(ground, false).find(item => Math.abs(item.point.y - floorY) < .25);
     return hit?.point.y ?? null;
   }
   function isVolumeClear(position, half, ignored) {
@@ -230,7 +249,7 @@ function fallbackQueries(meshes, floorMeshes, floorY) {
           from[axis] -= half[axis];
           const end = from.clone();
           end[axis] += half[axis] * 2;
-          if (hits(from, end, meshes, ignored) || hits(end, from, meshes, ignored)) return false;
+          if (hits(from, end, obstacles, ignored) || hits(end, from, obstacles, ignored)) return false;
         }
       }
     }
@@ -239,7 +258,7 @@ function fallbackQueries(meshes, floorMeshes, floorY) {
   return {
     raycastGround, isVolumeClear,
     checkLineOfSight(from, to, ignored) {
-      return !hits(from, to, meshes, ignored);
+      return !hits(from, to, obstacles, ignored);
     },
     hasBodyClearance(position, radius, height) {
       if (raycastGround(position.x, position.z) == null) return false;
@@ -262,8 +281,29 @@ function prepareRoom(group, model, slot, profile, moduleId) {
   const originalGeometries = new Set();
   if (profile === 'mercer_shop') {
     openModuleDoors(moduleId, model);
-    const size = raw.getSize(new Vector3());
-    if (!slot.native) fitted.scale.setScalar(Math.min(1, width / size.x, depth / Math.max(.01, -raw.min.z)));
+    // The authored envelope ends at the facade plane. Awnings and patios
+    // deliberately project beyond it and must not shrink the storefront.
+    const envelope = SHOP_ENVELOPES[moduleId] ?? storefronts.slots.find(entry => entry.moduleId === moduleId)?.dimensions;
+    if (envelope && (!slot.native || moduleId !== slot.moduleId)) {
+      fitted.scale.set(width / envelope.width, height / envelope.height, depth / envelope.depth);
+    } else if (!slot.native) {
+      const size = raw.getSize(new Vector3());
+      fitted.scale.setScalar(Math.min(1, width / size.x, depth / Math.max(.01, -raw.min.z)));
+    }
+    // Lift non-native walk-in shops by 2.2cm above generated lot pavement (Y=0)
+    // so authored hardwood/tile floors never Z-fight with street concrete.
+    if (!slot.native) fitted.position.y = 0.022;
+    // Keep authored glazing crisp, single-sided, and depth-write-free.
+    model.traverse(node => {
+      if (!node.isMesh) return;
+      for (const material of [].concat(node.material || [])) {
+        if (material && /glass/i.test(material.name || '')) {
+          material.transparent = true;
+          material.depthWrite = false;
+          material.side = FrontSide;
+        }
+      }
+    });
     // The convenience store has an off-center authored opening in its storefront.
     if (moduleId === 'mod_convenience_store') entryX = -1.3 * fitted.scale.x;
   } else {
@@ -305,6 +345,8 @@ export function createRoomSlotAdapter({ root, roomSlots, loader, queries, onChan
 
   function release(record) {
     record.root.removeFromParent();
+    if (record.overview) disposeModelAssets(record.overview);
+    record.detail?.traverse(node => node.geometry?.dispose());
     for (const source of record.scenes) source.removeFromParent();
     const liveGeometries = new Set();
     for (const scene of record.scenes) scene.traverse(node => { if (node.geometry) liveGeometries.add(node.geometry); });
@@ -345,8 +387,9 @@ export function createRoomSlotAdapter({ root, roomSlots, loader, queries, onChan
           release(record);
           return null;
         }
-        const moduleId = slot.moduleId ?? (typeof source === 'string' ? source.match(MERCER_SHOP)?.[1] : undefined);
+        const moduleId = (typeof source === 'string' ? source.match(MERCER_SHOP)?.[1] : undefined) ?? slot.moduleId;
         Object.assign(record, prepareRoom(group, loaded.scene, slot, profile, moduleId));
+        record.model = loaded.scene;
         record.profile = profile;
         record.moduleId = moduleId;
         record.source = source;
@@ -359,7 +402,7 @@ export function createRoomSlotAdapter({ root, roomSlots, loader, queries, onChan
         group.updateWorldMatrix(true, true);
         record.snapshot = scanWorld(group, { zones: new Map([[slotId, { root: group, name: slotId }]]) });
         for (const object of record.snapshot.objects) {
-          if (object.category === 'unknown_object' && /bench|booth|seat/i.test(object.sourceNodeName)) object.category = 'seat';
+          if (object.category === 'unknown_object' && /bench|booth|seat|stool|chair|sofa/i.test(object.sourceNodeName)) object.category = 'seat';
         }
         record.floorMeshes = record.snapshot.ground;
         record.collisionMeshes = visibleMeshes(group);
@@ -377,6 +420,26 @@ export function createRoomSlotAdapter({ root, roomSlots, loader, queries, onChan
       }
       onChange?.(slotId, record);
       return record;
+    },
+    // Initialize only after collision and affordance scans have consumed the originals.
+    updateDetail(camera) {
+      for (const record of rooms.values()) {
+        if (record.profile !== 'mercer_shop' || !record.moduleId) continue;
+        const far = camera.position.distanceTo(record.root.position) > Math.max(10, record.slot.depth + 1);
+        if (!record.overview) {
+          record.overview = createRoomOverview(record.root);
+          if (record.overview) record.root.add(record.overview);
+        }
+        if (record.overview) {
+          record.overview.visible = far;
+          if (!far && !record.detail) {
+            record.detail = createRoomDetail(record.root, record.model);
+            record.root.add(record.detail);
+          }
+          if (record.detail) record.detail.visible = !far;
+          record.model.visible = false;
+        }
+      }
     },
     detach,
     get: slotId => rooms.get(slotId),

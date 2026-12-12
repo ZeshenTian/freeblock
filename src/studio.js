@@ -1,581 +1,1112 @@
-import {
-  Color,
-  DirectionalLight,
-  FogExp2,
-  HemisphereLight,
-  PerspectiveCamera,
-  Scene,
-  Vector3,
-  WebGLRenderer,
-} from 'three';
+import { createRadarMinimap } from '../client/world/radar-minimap.js';
+import { createSpatialSoundscape } from '../client/audio/spatial-soundscape.js';
+import { createWorldController } from '../client/world/world-controller.js';
+import { createCanvasBuilder } from '../client/world/canvas-builder.js';
+import { createWorldZones } from '../client/world/world-zones.js';
+import { connectStudioLive } from './studio-live.js';
+import { createDriveCamera } from '../client/world/drive-camera.js';
+import { driveAxis } from '../client/world/player-vehicle.js';
+import { MathUtils, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import {
-  validateAndRepairBlueprint,
+  WORLD_SCALES,
+  WORLD_TIMES,
+  WORLD_WEATHERS_KIND,
+  composeWeatherPreset,
   decodeBlueprintFromHash,
-  EMBEDDED_GLB_PREFIX,
+  defaultShopUrlForSlot,
+  isRoadTile,
+  splitWeatherPreset,
+  validateAndRepairBlueprint,
 } from '../client/world/world-blueprint.js';
+import { DEFAULT_TOWN_THEME, TOWN_THEMES, TOWN_THEME_IDS } from '../client/world/town-themes.js';
+import { loadWorldCatalog } from '../client/world/world-catalog.js';
 import { compileTown } from './studio-world.js';
-
-import { connectStudioLive } from './studio-live.js';
-import { createWeatherField } from './studio-weather.js';
-
-import { createWorldController } from '../client/world/world-controller.js';
-import { parseVibePrompt, setCustomParser } from '../client/world/vibe-command-parser.js';
-import { createCanvasBuilder } from '../client/world/canvas-builder.js';
-import { createSpatialSoundscape } from '../client/audio/spatial-soundscape.js';
-import { createRadarMinimap } from '../client/world/radar-minimap.js';
-import { createWorldZones } from '../client/world/world-zones.js';
-import { createAutonomousCitizens } from '../client/director/autonomous-citizen.js';
+import { createStudioLighting } from './studio-lighting.js';
+import { createStudioSlotPicker } from './studio-slot-picker.js';
 
 const params = new URLSearchParams(location.search);
 const canvas = document.querySelector('#viewport');
-canvas.tabIndex = -1;
 const hud = document.createElement('main');
 hud.id = 'studio';
 document.body.replaceChildren(canvas, hud);
-hud.innerHTML = `<header><a href="?mode=play">FreeBlock ↗</a><strong>World Studio</strong>
-<button data-id="view"></button><button data-id="sound"></button><button data-id="lang"></button><button data-id="fold"></button></header>
-<section class="studio-tools"><select data-id="scale"></select><select data-id="theme"></select><select data-id="layout"></select>
-<button data-id="seed"></button><select data-id="slot"></select><button data-id="room"></button><select data-id="tool"></select></section>
-<form class="command-bar"><input data-id="prompt" maxlength="1000" autocomplete="off"><button type="submit" data-id="run"></button>
-<div class="prompt-actions"><button type="button" data-id="hint0"></button><button type="button" data-id="hint1"></button><button type="button" data-id="hint2"></button>
-<button type="button" data-id="undo"></button><button type="button" data-id="redo"></button><button type="button" data-id="export"></button><button type="button" data-id="import"></button><button type="button" data-id="share"></button></div></form>
-<canvas class="studio-radar" width="144" height="144" aria-label="Radar"></canvas><input type="file" hidden data-id="json" accept=".json">
-<input hidden type="file" accept=".glb" data-id="file"><output aria-live="polite"></output><span class="studio-cross" hidden>+</span>`;
-const el = (id) => hud.querySelector('[data-id="' + id + '"]');
+
+const icon = name => `<span aria-hidden="true" class="icon-box"><re-icon icon="${name}"></re-icon></span>`;
+const action = (id, glyph, extra = '') =>
+  `<button type="button" data-id="${id}" ${extra}>${icon(glyph)}<span data-id="${id}-label"></span></button>`;
+
+hud.innerHTML = `<header class="studio-topbar"><a href="?mode=play">FreeBlock ↗</a><strong>World Studio</strong>
+<button type="button" data-id="view"></button>${action('lang', 'globe')}</header>
+${action('reopen', 'sidebar', 'id="studio-reopen-btn" aria-controls="studio-dock" hidden')}
+<aside id="studio-dock" class="studio-dock" hidden>
+<div class="studio-heading"><strong>World Studio</strong><span data-id="seed-number"></span>${action('fold', 'sidebar', 'aria-controls="studio-dock"')}</div>
+${action('seed', 'shuffle', 'class="primary-btn"')}
+<div class="studio-grid studio-cities" data-id="preset" role="group"></div>
+<div class="studio-grid studio-seg-4" data-id="scale" role="group"></div>
+<div class="studio-grid studio-seg-3" data-id="time" role="group"></div>
+<div class="studio-grid studio-seg-4" data-id="weather-kind" role="group"></div>
+<button type="button" data-id="rooms" class="studio-drawer-btn" aria-controls="studio-rooms"><span data-id="rooms-label"></span>${icon('chevron-down')}</button>
+<div id="studio-rooms" hidden>
+<div class="studio-slot-map" data-id="slot-map" role="group"></div>
+<div class="studio-slot-heading" data-id="slot-title"></div>
+<div class="studio-grid studio-catalog" data-id="catalog-list" role="group"></div>
+${action('room', 'upload')}
+</div>
+<button type="button" data-id="edit" class="studio-drawer-btn" aria-controls="studio-tools"></button>
+<div id="studio-tools" hidden>
+<div class="studio-grid studio-cities" data-id="tools" role="group"></div>
+<div class="studio-grid studio-cities studio-history">
+<button type="button" data-id="undo"></button><button type="button" data-id="redo"></button>
+</div>
+</div>
+${action('export', 'download', 'class="studio-export-btn"')}
+</aside>
+<div class="studio-navigation" hidden><canvas class="studio-radar" aria-label="Town radar"></canvas><button type="button" data-id="sound"></button></div>
+<input hidden type="file" accept=".glb" data-id="file"><output aria-live="polite"></output>
+<span class="studio-load" role="status"></span><span class="studio-cross" hidden>+</span><span class="studio-help" hidden></span><span class="studio-context" hidden></span>`;
+
+const el = id => hud.querySelector(`[data-id="${id}"]`);
+const radarCanvas = hud.querySelector('.studio-radar');
+const radar = createRadarMinimap(radarCanvas);
+const sound = createSpatialSoundscape();
+let audioWanted = false;
 const state = {
   lang: params.get('lang') === 'zh' ? 'zh' : 'en',
-  view: 'build',
+  view: params.get('view') === 'build' ? 'build' : 'play',
   fold: false,
-  driving: false,
+  roomsOpen: false, editOpen: false, tool: 'view',
   ghost: false,
-  tool: 'tile',
 };
 const tr = (en, zh) => (state.lang === 'zh' ? zh : en);
-const scales = ['single_street', 'crossroads', 'district_2x2', 'town_3x3'];
-const themes = ['ny_neon_dusk', 'tokyo_shibuya_rain', 'sunlit_coastal', 'neon_chinatown'];
-const shared = decodeBlueprintFromHash(location.hash || params.get('bp') || '');
-const controller = createWorldController(
-  shared || {
-    seed: Number(params.get('seed') || 42),
-    theme: params.get('theme') || themes[0],
-    scale: params.get('scale') || scales[1],
-    baseLayout: params.get('baseLayout') || 'generated',
-  },
-);
-const sound = createSpatialSoundscape();
-const radar = createRadarMinimap(hud.querySelector('.studio-radar'));
-let citizens,
-  zones,
-  rendering = Promise.resolve(),
-  preparedTown;
+
+const SCALE_LABELS = {
+  single_street: ['1×·3', '单街·3'],
+  crossroads: ['Cross·4', '十字·4'],
+  district_2x2: ['2×2·6', '2×2·6'],
+  town_3x3: ['3×3·9', '3×3·9'],
+};
+const TIME_LABELS = {
+  day: ['Day', '白天'],
+  dusk: ['Dusk', '黄昏'],
+  night: ['Night', '夜晚'],
+};
+const WEATHER_KIND_LABELS = {
+  clear: ['Clear', '晴'],
+  overcast: ['Cloudy', '阴雾'],
+  rain: ['Rain', '雨'],
+  snow: ['Snow', '雪'],
+};
+const LEGACY_WEATHERS = new Set([
+  'day_clear', 'sunny_day', 'overcast_day', 'day_rain',
+  'golden_afternoon', 'dusk_overcast', 'dusk_wet', 'dusk_snow',
+  'neon_blaze', 'full_moon', 'night_overcast', 'night_rain', 'night_snow',
+  'snow_blizzard', 'snow_storm', 'winter_snow', 'blizzard',
+]);
+
 const scene = new Scene();
-const weather = createWeatherField(scene);
-const light = new HemisphereLight(0xfff6ef, 0xb2c0c9, 2.2);
-const sun = new DirectionalLight(0xffe0b4, 2.6);
-sun.position.set(-45, 65, 30);
-scene.add(light, sun);
 const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.info.autoReset = false;
 renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
-const camera = new PerspectiveCamera(54, 1, 0.08, 800);
+const lighting = createStudioLighting(renderer, scene);
+const picker = createStudioSlotPicker(scene);
+const camera = new PerspectiveCamera(54, 1, 0.08, 900);
 const orbit = new OrbitControls(camera, canvas);
-orbit.maxPolarAngle = Math.PI * 0.48;
-const position = new Vector3(),
-  keys = new Set();
-let world,
-  blueprint,
-  ticket = 0,
-  yaw = 0,
-  pitch = 0,
-  messageTimer;
-function notify(message) {
-  hud.querySelector('output').textContent = message;
+orbit.maxPolarAngle = Math.PI * 0.49;
+
+const position = new Vector3();
+const keys = new Set();
+const localUrls = new Set();
+const catalog = await loadWorldCatalog();
+
+let controller;
+let zones;
+let disconnectLive;
+let world;
+let blueprint;
+let ticket = 0;
+let yaw = 0;
+let pitch = 0;
+let message = '';
+let messageTimer;
+let helpUntil = 0;
+let loading = false;
+let preview;
+let progress;
+let closed = false;
+let slotId;
+let context = '';
+let previousTime = 0;
+let hudClock = 0;
+let cameraTween = null;
+
+function cancelCameraTween() {
+  cameraTween = null;
+}
+orbit.addEventListener('start', cancelCameraTween);
+
+function animateCameraTo(targetPos, targetLookAt, duration = 0.42) {
+  if (duration <= 0) {
+    cancelCameraTween();
+    camera.position.copy(targetPos);
+    orbit.target.copy(targetLookAt);
+    orbit.update();
+    return;
+  }
+  cameraTween = {
+    fromPos: camera.position.clone(),
+    toPos: targetPos.clone(),
+    fromTarget: orbit.target.clone(),
+    toTarget: targetLookAt.clone(),
+    elapsed: 0,
+    duration,
+  };
+}
+
+function stepCameraTween(dt) {
+  if (!cameraTween) return;
+  cameraTween.elapsed += dt;
+  const t = Math.min(1, cameraTween.elapsed / cameraTween.duration);
+  const eased = 1 - (1 - t) ** 3;
+  camera.position.lerpVectors(cameraTween.fromPos, cameraTween.toPos, eased);
+  orbit.target.lerpVectors(cameraTween.fromTarget, cameraTween.toTarget, eased);
+  orbit.update();
+  if (t >= 1) cameraTween = null;
+}
+
+function notify(value) {
+  message = value;
   clearTimeout(messageTimer);
-  messageTimer = setTimeout(() => (hud.querySelector('output').textContent = ''), 5500);
+  messageTimer = setTimeout(() => {
+    message = '';
+    sync();
+  }, 5500);
+  sync();
 }
-function options(id, values, labels, value) {
-  const input = el(id);
-  input.replaceChildren(...values.map((v, i) => new Option(labels[i], v)));
-  input.value = values.includes(value) ? value : (values[0] ?? '');
+
+function choices(id, entries, selected, groupLabel) {
+  const group = el(id);
+  group.setAttribute('aria-label', groupLabel);
+  const signature = JSON.stringify(entries);
+  if (group.dataset.options !== signature) {
+    group.replaceChildren(...entries.map(([value, label]) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.value = value;
+      button.textContent = label;
+      return button;
+    }));
+    group.dataset.options = signature;
+  }
+  for (const button of group.children) {
+    button.ariaPressed = String(Boolean(button.value) && button.value === selected);
+  }
 }
+
+function activeCityEntry(bp) {
+  if (!bp) return undefined;
+  return catalog.presets.find(p => p.id === bp.presetId && p.blueprint.theme === bp.theme)
+    ?? catalog.presets.find(p => p.blueprint.theme === bp.theme);
+}
+
+function currentRoomInfo(bp, slots, targetSlotId) {
+  const index = slots.findIndex(s => s.id === targetSlotId);
+  const ordinal = index >= 0 ? index + 1 : 1;
+  const spec = bp.roomSlots.find(s => s.id === targetSlotId);
+  const slotObj = slots[index];
+  if (spec?.profile === 'procedural') {
+    const procRoom = catalog.rooms.find(r => r.profile === 'procedural');
+    return {
+      ordinal,
+      catalogId: procRoom?.id ?? 'procedural_shop',
+      label: procRoom?.label[state.lang] ?? tr('Procedural Shop', '程序化店铺'),
+    };
+  }
+  const url = spec?.url ?? slotObj?.url;
+  const matched = url ? catalog.rooms.find(r => r.url && r.url === url) : null;
+  if (matched) {
+    return {
+      ordinal,
+      catalogId: matched.id,
+      label: matched.label[state.lang],
+    };
+  }
+  if (url) {
+    return {
+      ordinal,
+      catalogId: '',
+      label: tr('Custom .glb', '自定义 .glb'),
+    };
+  }
+  const fallbackDefault = catalog.rooms.find(r => r.defaultSlot === targetSlotId);
+  return {
+    ordinal,
+    catalogId: fallbackDefault?.id ?? 'procedural_shop',
+    label: fallbackDefault?.label[state.lang] ?? tr('Procedural Shop', '程序化店铺'),
+  };
+}
+
+function renderSlotMap(bp, slots) {
+  const container = el('slot-map');
+  container.setAttribute('aria-label', tr('2D block map', '2D 街区位图'));
+  const ordinalById = new Map(slots.map((s, idx) => [s.id, idx + 1]));
+  const signature = JSON.stringify([
+    bp.grid.width,
+    bp.grid.height,
+    bp.grid.tiles.map(t => [t.type, t.slotId ?? '']),
+  ]);
+  if (container.dataset.signature !== signature) {
+    container.style.gridTemplateColumns = `repeat(${bp.grid.width}, minmax(0, 1fr))`;
+    container.dataset.gridSize = String(bp.grid.width);
+    container.replaceChildren(...bp.grid.tiles.map(tile => {
+      if (tile.type === 'lot_shop') {
+        const ordinal = ordinalById.get(tile.slotId) ?? 1;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'studio-map-shop';
+        btn.value = tile.slotId;
+        btn.dataset.slotId = tile.slotId;
+        btn.textContent = String(ordinal);
+        return btn;
+      }
+      const cell = document.createElement('span');
+      const kind = isRoadTile(tile.type) ? 'is-road' : tile.type === 'plaza' ? 'is-plaza' : 'is-lot';
+      cell.className = `studio-map-cell ${kind}`;
+      cell.setAttribute('aria-hidden', 'true');
+      return cell;
+    }));
+    container.dataset.signature = signature;
+  }
+  for (const node of container.querySelectorAll('button.studio-map-shop')) {
+    const pressed = node.value === slotId;
+    node.ariaPressed = String(pressed);
+    const ordinal = ordinalById.get(node.value) ?? node.textContent;
+    node.setAttribute('aria-label', `${tr('Shop', '店铺')} #${ordinal}`);
+  }
+}
+
+const tools = [
+  ['view','Orbit','视角'], ['tile','Tile','改地块'], ['streetlight','Lamp','路灯'],
+  ['bench','Bench','长椅'], ['vending_machine','Vending','售货机'], ['sports_car','Car','车辆'],
+  ['zone','Alarm zone','警戒区'], ['npc_spawn','Citizen','市民'], ['delete','Delete','删道具'],
+];
+const builder = createCanvasBuilder({canvas, camera, scene, getWorld: () => world,
+  getTool: () => state.tool, isBuild: () => !loading && state.view === 'build' && state.editOpen && !state.fold,
+  apply: ops => launch(() => applyWorldPatch(ops)),
+});
+
 function sync() {
+  const play = state.view === 'play';
   const bp = blueprint;
   document.documentElement.lang = state.lang;
   hud.hidden = params.get('hud') === '0';
-  el('view').textContent = state.view === 'build' ? tr('Play ▸', '游玩 ▸') : tr('Build', '建造');
-  el('lang').textContent = tr('中文', 'English');
-  el('fold').textContent = state.fold ? '＋' : '−';
-  el('fold').ariaExpanded = String(!state.fold);
-  hud.querySelector('.studio-tools').hidden = state.fold || state.view === 'play';
-  hud.querySelector('.studio-cross').hidden = state.view === 'build';
-  el('seed').textContent = tr('Shuffle', '换种子') + ' · ' + bp.meta.seed;
-  hud.querySelector('header a').href = '?mode=play&lang=' + state.lang;
-  el('room').textContent = tr('Attach GLB', '装入房间');
-  el('export').textContent = tr('Export', '导出');
-  options(
-    'scale',
-    scales,
-    tr(['Single street', 'Crossroads', '2 × 2', '3 × 3'], ['单街', '十字路口', '2 × 2', '3 × 3']),
-    bp.scale,
-  );
-  options(
-    'theme',
-    themes,
-    tr(
-      ['New York · Dusk', 'Tokyo · Rain', 'Coastal · Sun', 'Chinatown · Neon'],
-      ['纽约黄昏', '东京雨街', '阳光滨海', '霓虹唐人街'],
-    ),
-    bp.theme,
-  );
-  options(
-    'layout',
-    ['generated', 'mercer_flagship'],
-    tr(['Generated', 'Mercer street'], ['生成街区', 'Mercer 原街']),
-    bp.baseLayout,
-  );
-  const slots = world?.roomSlots || [];
-  options(
-    'slot',
-    slots.map((s) => s.id),
-    slots.map(
-      (s, i) =>
-        ({
-          slot_bank_lobby: tr('Bank', '银行'),
-          slot_convenience_store: tr('Convenience store', '便利店'),
-          slot_afterglow_bar: tr('Afterglow bar', '余晖酒吧'),
-        })[s.id] || tr('Room ', '房间 ') + (i + 1),
-    ),
-    el('slot').value || slots[0]?.id,
-  );
-  const build = state.view === 'build';
-  hud.querySelector('.command-bar').hidden = !build || state.fold;
-  hud.querySelector('.studio-radar').hidden = build;
-  if (!build) builder.clear();
-  el('sound').textContent = sound.getState().muted ? tr('Sound off', '静音') : tr('Sound on', '声音开');
-  el('sound').ariaPressed = String(!sound.getState().muted);
-  el('prompt').placeholder = tr('Describe your next world edit…', '输入一句话改造街区…');
-  el('prompt').ariaLabel = el('prompt').placeholder;
-  el('run').textContent = tr('Apply ↵', '应用 ↵');
-  el('import').textContent = tr('Import', '导入');
-  el('share').textContent = tr('Copy link', '复制链接');
-  el('undo').textContent = tr('Undo', '撤销');
-  el('redo').textContent = tr('Redo', '重做');
-  el('undo').disabled = !controller.getState().canUndo;
-  el('redo').disabled = !controller.getState().canRedo;
-  [tr('Tokyo rain', '东京雨夜'), tr('Bank alarm', '银行警戒'), tr('Blizzard', '暴雪')].forEach(
-    (v, i) => (el('hint' + i).textContent = v),
-  );
-  options(
-    'tool',
-    ['tile', 'streetlight', 'bench', 'vending_machine', 'sports_car', 'police_car', 'npc_spawn'],
-    tr(
-      ['Edit tile', 'Streetlight', 'Bench', 'Vending machine', 'Sports car', 'Police car', 'Citizen'],
-      ['编辑格子', '路灯', '长椅', '售货机', '跑车', '警车', '市民'],
-    ),
-    state.tool,
-  );
-  citizens?.setLanguage(state.lang);
-  orbit.enabled = state.view === 'build';
-}
-function appearance() {
-  const day = ['sunny_day', 'day_clear', 'golden_afternoon'].includes(blueprint.weatherPreset);
-  const snow = /snow|blizzard/.test(blueprint.weatherPreset);
-  scene.background = new Color(
-    snow ? 0xc5d5e1 : day ? 0xbce6f4 : blueprint.theme === 'tokyo_shibuya_rain' ? 0x536885 : 0x806882,
-  );
-  scene.fog = new FogExp2(scene.background, day ? 0.003 : 0.0055);
-  sun.intensity = day ? 3 : 1.35;
-  weather.set(blueprint.weatherPreset);
-}
-function overview() {
-  const b = world.walkBounds,
-    span = Math.max(b.maxX - b.minX, b.maxZ - b.minZ);
-  orbit.target.set((b.minX + b.maxX) / 2, 1, (b.minZ + b.maxZ) / 2);
-  camera.position.copy(orbit.target).add(new Vector3(0.42, 0.74, 0.72).multiplyScalar(span));
-  orbit.update();
-}
-async function rebuild(raw, requiredSlot) {
-  const own = ++ticket;
-  const { blueprint: bp, warnings } = validateAndRepairBlueprint(raw);
-  if (world && JSON.stringify({ ...blueprint, weatherPreset: bp.weatherPreset }) === JSON.stringify(bp)) {
-    blueprint = bp;
-    world.blueprint = bp;
-    appearance();
-    sync();
-    return getState();
+  const editing = !play && state.editOpen && !state.fold && state.tool !== 'view';
+  orbit.enabled = !play && !editing;
+  if (!editing || loading) builder.clear();
+  hud.querySelector('.studio-navigation').hidden = !play || !bp;
+  el('sound').ariaPressed = String(audioWanted);
+  el('sound').textContent = audioWanted ? tr('Sound on','声音开') : tr('Sound off','声音关');
+  el('undo').textContent = tr('↶ Undo', '↶ 撤销');
+  el('redo').textContent = tr('↷ Redo', '↷ 重做');
+  el('undo').title = el('undo').ariaLabel = tr('Undo', '撤销');
+  el('redo').title = el('redo').ariaLabel = tr('Redo', '重做');
+  const history = controller?.historyState();
+  el('undo').disabled = !history?.canUndo || loading;
+  el('redo').disabled = !history?.canRedo || loading;
+  el('edit').textContent = tr('Edit','编辑') + (state.editOpen ? ' ▴' : ' ▾');
+  el('edit').ariaExpanded = String(state.editOpen);
+  hud.querySelector('#studio-tools').hidden = !state.editOpen;
+  choices('tools', tools.map(([id,en,zh]) => [id,tr(en,zh)]), state.tool, tr('Edit tools','编辑工具'));
+  if (play) canvas.style.cursor = '';
+
+  const dock = hud.querySelector('.studio-dock');
+  dock.hidden = state.fold || play || !bp;
+  dock.ariaHidden = String(dock.hidden);
+  el('reopen').hidden = !state.fold || play || !bp;
+  for (const id of ['fold', 'reopen']) el(id).ariaExpanded = String(!dock.hidden);
+  for (const node of hud.querySelectorAll('header :is(a,strong,[data-id="lang"])')) node.hidden = play;
+  hud.querySelector('.studio-cross').hidden = true;
+  hud.querySelector('.studio-topbar').hidden = play;
+  hud.querySelector('header a').href = `?mode=play&lang=${state.lang}`;
+  const toggle = el('view');
+  const nav = hud.querySelector('.studio-navigation');
+  if (play) {
+    if (toggle.parentElement !== nav) nav.insertBefore(toggle,el('sound'));
+    if (radarCanvas.parentElement !== toggle) toggle.replaceChildren(radarCanvas);
+  } else {
+    if (radarCanvas.parentElement === toggle) nav.prepend(radarCanvas);
+    if (toggle.parentElement === nav) el('lang').before(toggle);
+    toggle.textContent = tr('Play ▸','游玩 ▸');
   }
-  const next = preparedTown ?? (await compileTown(bp, notify, { requiredSlot, language: state.lang }));
-  preparedTown = null;
-  if (ticket !== own) {
-    next.dispose();
+  toggle.title = toggle.ariaLabel = play ? tr('Return to build · Esc','返回建造 · Esc') : tr('Play','游玩');
+  el('view').disabled = !world;
+  el('lang-label').textContent = tr('中文', 'EN');
+  el('fold').ariaLabel = tr('Fold panel', '折叠面板');
+  hud.querySelector('output').textContent = loading ? '' : message;
+  const load = hud.querySelector('.studio-load');
+  load.classList.toggle('visible', Boolean(loading && progress?.total));
+  if (progress) load.textContent = tr('Loading shops ', '正在加载店铺 ') + progress.loaded + '/' + progress.total;
+
+  const help = hud.querySelector('.studio-help');
+  const badge = hud.querySelector('.studio-context');
+  help.textContent = world?.vehicle.driving
+    ? tr(
+        'WASD / arrows drive · Mouse to look · Esc release · Space brake · L lights · H horn · E exit',
+        'WASD / 方向键驾驶 · 鼠标环顾 · Esc 释放 · 空格刹车 · L 大灯 · H 鸣笛 · E 下车',
+      )
+    : tr(
+        'WASD move · Click to look · E drive · F interact · G fly',
+        'WASD 行走 · 点击环顾 · E 驾驶 · F 互动 · G 航拍',
+      );
+  help.hidden = true;
+  help.classList.toggle('faded', performance.now() > helpUntil);
+  badge.textContent = context;
+  badge.hidden = true;
+
+  picker.setVisible(!play && !preview && Boolean(world));
+  if (!bp || !world) return;
+
+  const slots = world.roomSlots;
+  if (!slots.some(s => s.id === slotId)) slotId = slots[0]?.id;
+  picker.setSelected(slotId);
+
+  const cityEntry = activeCityEntry(bp);
+  const cityLabel = cityEntry?.label[state.lang]
+    ?? TOWN_THEMES[bp.theme]?.label[state.lang]
+    ?? tr('World', '世界');
+  const scaleLabel = tr(...(SCALE_LABELS[bp.scale] ?? [bp.scale, bp.scale]));
+
+  el('seed-number').textContent = `#${bp.meta.seed}`;
+  el('reopen-label').textContent = `${cityLabel} · ${scaleLabel} · #${bp.meta.seed}`;
+  el('seed-label').textContent = `${tr('Shuffle', '换种子')} · ${bp.meta.seed}`;
+  el('room-label').textContent = tr('Upload .glb', '上传 .glb');
+  el('export-label').textContent = tr('Export', '导出');
+
+  const cityChoices = catalog.presets.length
+    ? catalog.presets.map(p => [p.id, p.label[state.lang]])
+    : TOWN_THEME_IDS.map(id => [id, TOWN_THEMES[id].label[state.lang]]);
+  const selectedCity = catalog.presets.length ? cityEntry?.id : bp.theme;
+  choices('preset', cityChoices, selectedCity, tr('City skin', '城市皮肤'));
+
+  choices(
+    'scale',
+    WORLD_SCALES.map(value => [value, tr(...SCALE_LABELS[value])]),
+    bp.scale,
+    tr('Block scale', '街区规模'),
+  );
+  choices(
+    'time',
+    WORLD_TIMES.map(value => [value, tr(...TIME_LABELS[value])]),
+    bp.timeOfDay,
+    tr('Time of day', '时间'),
+  );
+  choices(
+    'weather-kind',
+    WORLD_WEATHERS_KIND.map(value => [value, tr(...WEATHER_KIND_LABELS[value])]),
+    bp.weather,
+    tr('Weather', '天气'),
+  );
+
+  const roomInfo = currentRoomInfo(bp, slots, slotId);
+  el('rooms').ariaExpanded = String(state.roomsOpen);
+  document.querySelector('#studio-rooms').hidden = !state.roomsOpen;
+  el('rooms-label').textContent = `${tr('Rooms', '房间')} · #${roomInfo.ordinal} ${roomInfo.label}`;
+  el('slot-title').textContent = `#${roomInfo.ordinal} · ${roomInfo.label}`;
+
+  renderSlotMap(bp, slots);
+  choices(
+    'catalog-list',
+    catalog.rooms.map(r => [r.id, r.label[state.lang]]),
+    roomInfo.catalogId,
+    tr('Room library', '房间库'),
+  );
+}
+
+// Old bookmarks stay playable while the picker is driven exclusively by the catalog.
+const legacyPreset = {
+  id: 'mercer_flagship_classic',
+  blueprint: {
+    presetId: 'mercer_flagship_classic',
+    baseLayout: 'mercer_flagship',
+    scale: 'single_street',
+    theme: 'ny_neon_dusk',
+    weatherPreset: 'dusk_wet',
+    timeOfDay: 'dusk',
+    weather: 'rain',
+  },
+  heroCamera: { position: [-3, 4, 9], target: [0, 3, -19] },
+};
+
+function findPreset(id) {
+  return catalog.presets.find(p => p.id === id) ?? (id === legacyPreset.id ? legacyPreset : undefined);
+}
+
+function computeOverviewPose(town = world) {
+  const b = town.groundBounds ?? town.walkBounds;
+  const span = Math.max(b.maxX - b.minX, b.maxZ - b.minZ);
+  const cx = (b.minX + b.maxX) / 2;
+  const cz = (b.minZ + b.maxZ) / 2;
+  const target = new Vector3(cx, 1.6, cz);
+  const camPos = new Vector3(
+    cx + span * 0.44,
+    Math.max(24, span * 0.74),
+    cz + span * 0.66,
+  );
+  return { camPos, target };
+}
+
+function frameOverview(smooth = false) {
+  if (!world) return;
+  const { camPos, target } = computeOverviewPose();
+  animateCameraTo(camPos, target, smooth ? 0.42 : 0);
+}
+
+function framePresetOrOverview() {
+  const preset = findPreset(blueprint?.presetId);
+  if (preset && blueprint?.baseLayout === 'mercer_flagship') {
+    cancelCameraTween();
+    camera.position.fromArray(preset.heroCamera.position);
+    orbit.target.fromArray(preset.heroCamera.target);
+    orbit.update();
     return;
   }
-  let nextCitizens;
+  if (preset && blueprint?.archetype !== 'auto') {
+    cancelCameraTween();
+    camera.position.fromArray(preset.heroCamera.position);
+    orbit.target.fromArray(preset.heroCamera.target);
+    orbit.update();
+    return;
+  }
+  frameOverview(false);
+}
+
+function focusSlotCamera(targetSlotId, smooth = true) {
+  if (!world) return;
+  const slot = world.roomSlots.find(s => s.id === targetSlotId);
+  if (!slot) return;
+  const nx = Math.sin(slot.yaw ?? 0);
+  const nz = Math.cos(slot.yaw ?? 0);
+  const tx = Math.cos(slot.yaw ?? 0);
+  const tz = -Math.sin(slot.yaw ?? 0);
+  const lookTarget = new Vector3(
+    slot.x - nx * 1.1,
+    Math.max(1.6, (slot.height ?? 3.4) * 0.55),
+    slot.z - nz * 1.1,
+  );
+  const camGoal = new Vector3(
+    slot.x + nx * 13.2 + tx * 4.8,
+    (slot.height ?? 3.4) + 6.8,
+    slot.z + nz * 13.2 + tz * 4.8,
+  );
+  animateCameraTo(camGoal, lookTarget, smooth ? 0.38 : 0);
+}
+
+function collectUrls() {
+  for (const url of localUrls) {
+    if (!controller?.holdsUrl(url) && !blueprint.roomSlots.some(s => s.url === url)) {
+      URL.revokeObjectURL(url);
+      localUrls.delete(url);
+    }
+  }
+}
+
+async function rebuild(raw, { requiredSlot, cameraMode = 'auto' } = {}) {
+  const own = ++ticket;
+  const savedPos = camera.position.clone();
+  const savedTarget = orbit.target.clone();
+  const hadWorld = Boolean(world);
+  const { blueprint: bp, warnings } = validateAndRepairBlueprint(raw);
+  preview?.root.removeFromParent();
+  preview = null;
+  progress = null;
+  loading = true;
+  sync();
+  let next;
   try {
-    nextCitizens = await createAutonomousCitizens({
-      spawns: bp.spawns,
-      roomSlots: next.roomSlots,
-      rooms: next.rooms,
-      roadGraph: next.roadGraph,
-      grid: next.grid,
-      walking: next.walking,
-      loader: next.loader,
-      onEvent: (event) => {
-        if (event.position) radar.pulse(event.position, event.type);
+    next = await compileTown(bp, text => warnings.push(text), {
+      requiredSlot, language: state.lang, getAudioInput: sound.getInput,
+      onHorn: at => sound.playSfx('horn', at),
+      onBaseReady(town) {
+        if (closed || ticket !== own) return;
+        preview = town;
+        if (world) world.root.visible = false;
+        picker.setVisible(false);
+        scene.add(town.root);
+        const { camPos, target } = computeOverviewPose(town);
+        animateCameraTo(camPos, target, 0);
+        lighting.set(town, bp);
+      },
+      onRoomProgress(event) {
+        if (closed || ticket !== own) return;
+        progress = event;
+        sync();
       },
     });
   } catch (error) {
-    next.dispose();
+    if (world && !closed && ticket === own) {
+      lighting.set(world, blueprint);
+      animateCameraTo(savedPos, savedTarget, 0);
+    }
     throw error;
+  } finally {
+    if (ticket === own) {
+      preview = null;
+      if (world) world.root.visible = true;
+      loading = false;
+      sync();
+    }
   }
-  if (ticket !== own) {
-    nextCitizens.dispose();
+  if (closed || ticket !== own) {
     next.dispose();
     return;
   }
-  citizens?.dispose();
-  zones?.dispose();
-  citizens = nextCitizens;
-  next.root.add(citizens.root);
-  zones = createWorldZones({ zones: bp.zones, onAction: zoneAction });
-  radar.setWorld({ ...next, zones: bp.zones });
   const previous = world;
-  const sameCity =
-    previous &&
-    blueprint.meta.seed === bp.meta.seed &&
-    blueprint.baseLayout === bp.baseLayout &&
-    blueprint.scale === bp.scale;
-  const savedPose = position.clone(),
-    savedCar = previous?.vehicle.group.position.clone();
-  const carAngle = previous?.vehicle.group.rotation.y;
-  const keepDriving = state.driving,
-    keepGhost = state.ghost;
-  builder.clear();
   world = next;
   blueprint = bp;
+  radar.setWorld({...next,roomSlots:next.rooms.values(),zones:bp.zones});
+  zones?.dispose();
+  zones = createWorldZones({zones: bp.zones, root: next.root, onAction: zoneAction});
+  if (!controller) controller = createWorldController(bp);
+  else controller.importBlueprint(bp, {source:'render'});
   scene.add(next.root);
   previous?.dispose();
-  const node =
-    blueprint.spawns.player ??
-    world.roadGraph.nodes.reduce((a, b) => (Math.hypot(b.x, b.z) < Math.hypot(a.x, a.z) ? b : a));
-  position.set(node.x, 0, node.z);
-  next.vehicle.group.position.copy(position);
-  position.x += 2;
-  next.vehicle.group.rotation.y = yaw;
-  state.driving = false;
+  picker.setWorld(world);
+
+  const car = world.vehicle;
+  position.copy(car.position);
+  position.x += Math.cos(car.yaw) * 2.5;
+  position.z -= Math.sin(car.yaw) * 2.5;
+  if (bp.spawns.player) position.copy(bp.spawns.player);
+  position.y = world.walking.floorAt(position.x, position.z, 0.4, 1.2);
+  if (!Number.isFinite(position.y) || world.walking.blocks(position)) position.copy(world.spawn);
+  yaw = Math.atan2(position.x - car.position.x, position.z - car.position.z);
+  pitch = 0;
   state.ghost = false;
-  appearance();
-  if (sameCity) {
-    const y = next.walking.floorAt(savedPose.x, savedPose.z, 0.5, 1);
-    if (Number.isFinite(y) && !next.walking.blocks({ x: savedPose.x, y, z: savedPose.z })) {
-      position.copy(savedPose);
-      state.ghost = keepGhost;
-      state.driving = keepDriving;
-      next.vehicle.group.position.copy(savedCar);
-      next.vehicle.group.rotation.y = carAngle;
-    }
-  } else overview();
+  context = '';
+  keys.clear();
+
+  lighting.set(world, { timeOfDay: bp.timeOfDay, weather: bp.weather });
+  if (state.view === 'play') {
+    cancelCameraTween();
+    walk(0);
+  } else if (cameraMode === 'overview') {
+    frameOverview(hadWorld);
+  } else if (cameraMode === 'preserve' && hadWorld) {
+    cancelCameraTween();
+    camera.position.copy(savedPos);
+    orbit.target.copy(savedTarget);
+    orbit.update();
+  } else if (cameraMode === 'preset') {
+    framePresetOrOverview();
+  } else {
+    framePresetOrOverview();
+  }
+  collectUrls();
   sync();
   if (warnings.length) notify(warnings.join(' · '));
   return getState();
 }
-async function generate(opts = {}) {
-  controller.importBlueprint({ ...opts, meta: { ...opts.meta, seed: opts.seed ?? opts.meta?.seed ?? 42 } });
-  await rendering;
-  return getState();
+
+function zoneAction(event) {
+  if (event.action === 'trigger_alarm') {
+    world.ambient.alarm(event.position);
+    radar.pulse(event.position,'alarm');
+    sound.playSfx('alarm',event.position);
+    notify(tr('Alarm!','警报！'));
+  } else if (event.action === 'show_toast') notify(event.message || event.label);
 }
-async function apply(ops, source = 'canvas') {
-  const receipt = controller.applyPatch(ops, { source });
-  await rendering;
+
+async function renderReceipt(receipt, cameraMode = 'preserve') {
+  if (receipt.applied) {
+    const next = receipt.blueprint;
+    const layout = b => JSON.stringify([b.meta,b.scale,b.theme,b.archetype,b.grid,b.roomSlots,b.spawns,b.props,b.zones,b.baseLayout,b.presetId]);
+    if (!loading && blueprint && layout(next) === layout(blueprint)) {
+      blueprint = next;
+      world.blueprint = next;
+      lighting.set(world,next);
+      sync();
+    } else await rebuild(next, {cameraMode});
+  }
   if (receipt.warnings.length) notify(receipt.warnings.join(' · '));
   return receipt;
 }
-async function promptEdit(text) {
-  const parsed = await parseVibePrompt(text, {
-    blueprint: controller.exportBlueprint(),
-    roomSlots: world.roomSlots,
-    tiles: world.tiles,
-    position,
-    lang: state.lang,
-  });
-  const receipt = await apply(parsed.ops, 'vibe');
-  const warnings = [...(parsed.warnings ?? []), ...receipt.warnings];
-  const names = {
-    set_seed: tr('Seed', '种子'),
-    set_scale: tr('Scale', '规模'),
-    set_theme: tr('Theme', '风格'),
-    set_weather: tr('Weather', '天气'),
-    set_tile: tr('Tile', '地块'),
-    place_prop: tr('Prop', '道具'),
-    add_zone: tr('Zone', '区域'),
-    spawn_npc: tr('Citizen', '市民'),
-  };
-  const changes = parsed.ops.map((o) => names[o.op] ?? o.op);
-  notify(
-    warnings.join(' · ') ||
-      (receipt.applied ? tr('Updated', '已更新') : tr('Already set', '已是当前设置')) +
-        ' · ' +
-        changes.join(' / '),
+function applyWorldPatch(ops, source = 'patch') {
+  return renderReceipt(controller.applyPatch(ops, {source}));
+}
+function historyEdit(method) {
+  return renderReceipt(controller[method]());
+}
+
+function generate(opts = {}, rebuildOptions) {
+  return rebuild(
+    { ...opts, meta: { ...opts.meta, seed: opts.seed ?? opts.meta?.seed ?? 42 } },
+    rebuildOptions,
   );
-  return { ...receipt, warnings };
 }
-async function historyStep(method) {
-  const receipt = controller[method]();
-  await rendering;
-  if (receipt.applied)
-    notify(method === 'undo' ? tr('Edit undone', '已撤销上一步') : tr('Edit restored', '已重做'));
-  return receipt;
-}
-function zoneAction(event) {
-  radar.pulse(event.position, event.action);
-  if (event.action === 'trigger_alarm') {
-    citizens?.react('alarm', event.position);
-    sound.playSfx('alarm', event.position);
-    notify(tr('Bank alarm', '银行警报'));
-  } else if (event.action === 'play_sfx') sound.playSfx(event.sfx, event.position);
-  else if (event.action === 'switch_weather' && event.weatherPreset !== blueprint.weatherPreset)
-    launch(apply([{ op: 'set_weather', value: event.weatherPreset }], 'zone'));
-  else if (event.action === 'mark_goal') notify(tr('Goal reached', '已抵达终点'));
-  else if (event.action === 'show_toast') notify(event.message || tr('Zone entered', '已进入区域'));
-}
+
 function getState() {
   return {
     ...state,
+    selectedSlotId: slotId,
+    picker: picker.getState(),
+    camera: {
+      position: camera.position.toArray(),
+      target: orbit.target.toArray(),
+      distance: Number(camera.position.distanceTo(orbit.target).toFixed(2)),
+    },
+    driving: world?.vehicle.driving,
     blueprint: structuredClone(blueprint),
     player: position.toArray(),
     yaw,
     stats: world?.stats,
-    loadedRooms: world?.rooms.values().map((r) => ({
+    themeStats: world?.themeStats,
+    landmarks: world?.landmarks.map(({ id, position: pos }) => ({
+      id,
+      position: pos,
+      visible: world.root.getObjectByName(id)?.visible,
+    })),
+    interactables: world?.interactables
+      .filter(i => !i.fallback || i.fallback.visible)
+      .map(({ id, type, position: pos, seat }) => ({ id, type, position: pos, seat })),
+    loadedRooms: world?.rooms.values().map(r => ({
       id: r.slot.id,
-      profile: r.profile,
+      profile: r.profile, moduleId:r.moduleId, bounds:r.bounds,
       entry: r.entry,
       floors: r.floorMeshes.length,
       affordances: r.affordances.summary,
     })),
-    roomSlots: world?.roomSlots.map(({ id, x, z, yaw }) => ({ id, x, z, yaw })),
+    roomSlots: world?.roomSlots.map(({ id, x, z, yaw: slotYaw, center }) => ({ id, x, z, yaw: slotYaw, center })),
     traffic: world?.traffic.stats(),
   };
 }
+
+const chase = createDriveCamera();
+function vehicleState() {
+  const car = world.vehicle;
+  const beam = car.group.getObjectByProperty('isSpotLight', true);
+  return {
+    position: car.position.toArray(),
+    yaw: car.yaw,
+    driveCamYawOffset: chase.yawOffset,
+    driveCamPitch: chase.pitch,
+    steerCurrent: car.steerCurrent,
+    cameraPosition: camera.position.toArray(),
+    driving: car.driving,
+    speed: car.speed,
+    lights: car.lights,
+    spotlight: beam?.intensity ?? 0,
+    beaconVisible: car.group.getObjectByName('Player vehicle interactive indicator')?.visible,
+    canBoard: car.canBoard(position),
+  };
+}
+
 function setView(view) {
-  if (view !== 'play' && view !== 'build') return;
+  if (!world || !['play', 'build'].includes(view)) return;
+  cancelCameraTween();
+  sound.setMuted(view !== 'play' || !audioWanted);
   state.view = view;
+  context = '';
+  helpUntil = performance.now() + 6500;
+  keys.clear();
   if (view === 'build') {
     document.exitPointerLock?.();
-    overview();
+    if (world.vehicle.driving) applyPose(world.vehicle.forceExit());
+    if (world.ambient.seated) applyPose(world.ambient.trigger(position));
+    state.ghost = false;
+    frameOverview(false);
   }
-  keys.clear();
   sync();
 }
-async function attachRoomToSlot(id, url, profile = 'baked_room') {
-  if (!world.roomSlots.some((s) => s.id === id)) throw new Error('Unknown room slot');
-  const current = controller.exportBlueprint();
-  const ops = [{ op: 'attach_room', slotId: id, url, profile }];
-  const candidate = createWorldController(current).applyPatch(ops);
-  if (!candidate.applied || candidate.warnings.length)
-    throw new Error(candidate.warnings.join(' · ') || tr('Room unchanged', '房间未变化'));
-  const compiled = await compileTown(candidate.blueprint, notify, {
-    requiredSlot: id,
-    language: state.lang,
-  });
-  if (JSON.stringify(current) !== JSON.stringify(controller.exportBlueprint())) {
-    compiled.dispose();
-    throw new Error(
-      tr('World changed during upload. Drop the room again.', '上传期间街区有变化，请重新放置房间'),
-    );
+
+function applyPose(result) {
+  if (result?.position) {
+    position.copy(result.position);
+    if (Number.isFinite(result.yaw)) yaw = result.yaw;
+    pitch = 0;
   }
-  preparedTown = compiled;
-  await apply(ops, 'room');
+}
+
+function interact() {
+  if (state.view !== 'play' || world.vehicle.driving || state.ghost) return null;
+  const result = world.ambient.trigger(position);
+  applyPose(result);
+  refreshContext();
+  return result;
+}
+
+function setTimeOfDay(nextTime) {
+  if (!WORLD_TIMES.includes(nextTime)) throw Error('Unknown time of day');
+  blueprint.timeOfDay = nextTime;
+  blueprint.weatherPreset = composeWeatherPreset(blueprint.timeOfDay, blueprint.weather);
+  controller.importBlueprint(blueprint);
+  lighting.set(world, { timeOfDay: blueprint.timeOfDay, weather: blueprint.weather });
+  sync();
+  return lighting.getState();
+}
+
+function setWeatherKind(nextWeather) {
+  if (!WORLD_WEATHERS_KIND.includes(nextWeather)) throw Error('Unknown weather kind');
+  blueprint.weather = nextWeather;
+  blueprint.weatherPreset = composeWeatherPreset(blueprint.timeOfDay, blueprint.weather);
+  controller.importBlueprint(blueprint);
+  lighting.set(world, { timeOfDay: blueprint.timeOfDay, weather: blueprint.weather });
+  sync();
+  return lighting.getState();
+}
+
+function setWeather(preset) {
+  if (!LEGACY_WEATHERS.has(preset)) throw Error('Unknown weather');
+  const split = splitWeatherPreset(preset);
+  blueprint.timeOfDay = split.timeOfDay;
+  blueprint.weather = split.weather;
+  blueprint.weatherPreset = preset;
+  controller.importBlueprint(blueprint);
+  lighting.set(world, { timeOfDay: split.timeOfDay, weather: split.weather });
+  sync();
+  return lighting.getState();
+}
+
+function setTheme(nextTheme) {
+  if (!TOWN_THEME_IDS.includes(nextTheme)) throw Error('Unknown theme');
+  return newPlan({theme:nextTheme},{cameraMode:'preserve'});
+}
+
+function selectRoomSlot(targetSlotId, { focus = true, openDrawer = true } = {}) {
+  if (!world?.roomSlots.some(s => s.id === targetSlotId)) throw Error('Unknown room slot');
+  slotId = targetSlotId;
+  if (openDrawer) {
+    state.editOpen = false;
+    state.roomsOpen = true;
+    state.fold = false;
+  }
+  if (focus && state.view === 'build') focusSlotCamera(targetSlotId, true);
+  sync();
   return getState();
 }
-function save() {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(
-    new Blob([JSON.stringify(blueprint, null, 2)], { type: 'application/json' }),
+
+function applyScenePreset(id) {
+  const preset = findPreset(id);
+  if (!preset) throw Error('Unknown scene preset');
+  return rebuild(preset.blueprint, { cameraMode: 'preset' });
+}
+
+function attachRoomToSlot(id, url, profile = 'baked_room') {
+  if (!world.roomSlots.some(s => s.id === id)) throw Error('Unknown room slot');
+  slotId = id;
+  return rebuild(
+    {
+      ...blueprint,
+      roomSlots: [...blueprint.roomSlots.filter(s => s.id !== id), { id, url, profile }],
+    },
+    { requiredSlot: id, cameraMode: 'preserve' },
   );
-  a.download = 'world.blueprint.json';
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
-function launch(promise) {
-  promise.catch((e) => notify(e.message));
+
+function attachCatalogRoom(id, catalogId) {
+  const room = catalog.rooms.find(r => r.id === catalogId);
+  if (!room) throw Error('Unknown catalog room');
+  return attachRoomToSlot(id, room.url, room.profile);
 }
-for (const [id, key] of [
-  ['theme', 'theme'],
-  ['scale', 'scale'],
-  ['layout', 'baseLayout'],
-]) {
-  el(id).onchange = () => launch(apply([{ op: 'set_' + key, value: el(id).value }], 'toolbar'));
+
+function launch(task) {
+  Promise.resolve()
+    .then(task)
+    .catch(e => notify(e.message));
 }
-el('seed').onclick = () =>
-  launch(
-    apply([{ op: 'set_seed', value: crypto.getRandomValues(new Uint32Array(1))[0] % 100000 }], 'toolbar'),
-  );
-el('tool').onchange = () => {
-  state.tool = el('tool').value;
+
+function newPlan(changes, rebuildOptions) {
+  const ops = [];
+  for (const [key,op] of [['theme','set_theme'],['scale','set_scale'],['seed','set_seed']]) {
+    if (changes[key] !== undefined) ops.push({op, value:changes[key]});
+  }
+  if (changes.scale || changes.theme) ops.unshift({op:'set_base_layout',value:'generated'});
+  return renderReceipt(controller.applyPatch(ops),rebuildOptions?.cameraMode);
+}
+
+for (const method of ['undo','redo']) el(method).onclick = () => launch(() => historyEdit(method));
+el('edit').onclick = () => {
+  state.editOpen = !state.editOpen;
+  state.roomsOpen = false;
+  sync();
+};
+el('tools').onclick = event => {
+  if (event.target.closest('button')?.value) state.tool = event.target.closest('button').value;
   builder.clear();
   sync();
 };
-el('sound').onclick = () =>
-  launch(
-    (async () => {
-      const before = sound.getState();
-      await sound.unlock();
-      sound.setMuted(before.unlocked ? !before.muted : false);
-      sync();
-    })(),
-  );
-el('undo').onclick = () => launch(historyStep('undo'));
-el('redo').onclick = () => launch(historyStep('redo'));
-el('share').onclick = () =>
-  launch(
-    navigator.clipboard
-      .writeText(controller.toShareUrl())
-      .then(() => notify(tr('Link copied', '链接已复制'))),
-  );
-el('import').onclick = () => el('json').click();
-el('json').onchange = () =>
-  launch(
-    (async () => {
-      const file = el('json').files[0];
-      if (!file) return;
-      try {
-        const raw = JSON.parse(await file.text());
-        controller.importBlueprint(raw);
-        await rendering;
-      } finally {
-        el('json').value = '';
-      }
-    })(),
-  );
-hud.querySelector('form').onsubmit = (e) => {
-  e.preventDefault();
-  launch(promptEdit(el('prompt').value));
+
+el('preset').onclick = e => {
+  const btn = e.target.closest('button');
+  if (!btn?.value) return;
+  const presetEntry = catalog.presets.find(p => p.id === btn.value);
+  if (presetEntry) {
+    launch(() => setTheme(presetEntry.blueprint.theme, presetEntry.id));
+  } else if (TOWN_THEME_IDS.includes(btn.value)) {
+    launch(() => setTheme(btn.value));
+  }
 };
-for (let i = 0; i < 3; i++)
-  el('hint' + i).onclick = () => {
-    const text = tr(
-      [
-        'Generate a rainy Tokyo 2x2 district, seed 42',
-        'Set an alarm zone at the bank and add a citizen who visits the convenience store',
-        'Change weather to a blizzard',
-      ],
-      [
-        '生成一个 2x2 的东京雨夜街区，种子 42',
-        '把银行门口设成警戒区，进去就拉警报，再加一个爱逛便利店的市民',
-        '把天气改成暴雪',
-      ],
-    )[i];
-    el('prompt').value = text;
-    launch(promptEdit(text));
-  };
+
+el('scale').onclick = e => {
+  const btn = e.target.closest('button');
+  if (btn?.value) {
+    launch(() => newPlan({ scale: btn.value, archetype: 'auto' }, { cameraMode: 'overview' }));
+  }
+};
+
+el('time').onclick = e => {
+  const btn = e.target.closest('button');
+  if (btn?.value) launch(() => setTimeOfDay(btn.value));
+};
+
+el('weather-kind').onclick = e => {
+  const btn = e.target.closest('button');
+  if (btn?.value) launch(() => setWeatherKind(btn.value));
+};
+
+el('seed').onclick = () =>
+  launch(() => newPlan(
+    { seed: crypto.getRandomValues(new Uint32Array(1))[0] % 100000 },
+    { cameraMode: 'preserve' },
+  ));
+
+el('slot-map').onclick = e => {
+  const btn = e.target.closest('button.studio-map-shop');
+  if (btn?.value) selectRoomSlot(btn.value, { focus: true, openDrawer: true });
+};
+
+el('catalog-list').onclick = e => {
+  const btn = e.target.closest('button');
+  if (btn?.value && slotId) launch(() => attachCatalogRoom(slotId, btn.value));
+};
+
 el('lang').onclick = () => {
   state.lang = tr('zh', 'en');
+  refreshContext();
   sync();
 };
-el('fold').onclick = () => {
+
+el('sound').onclick = async () => {
+  audioWanted = audioWanted ? false : await sound.unlock();
+  sound.setMuted(!audioWanted || state.view !== 'play');
+  sync();
+};
+el('rooms').onclick = () => {
+  state.editOpen = false;
+  state.roomsOpen = !state.roomsOpen;
+  sync();
+};
+
+el('reopen').onclick = el('fold').onclick = () => {
   state.fold = !state.fold;
   sync();
 };
-el('view').onclick = () => setView(state.view === 'build' ? 'play' : 'build');
-el('export').onclick = save;
-el('room').onclick = () => el('file').click();
 
-async function upload(file, id) {
-  if (!file || !file.name.toLowerCase().endsWith('.glb') || file.size > 4000000)
-    throw new Error(tr('Choose a GLB up to 4 MB', '请选择 4 MB 以内的 GLB'));
-  const encoded = await new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result.slice(reader.result.indexOf(',') + 1));
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(file);
-  });
-  await attachRoomToSlot(id, EMBEDDED_GLB_PREFIX + encoded);
-}
-el('file').onchange = () => launch(upload(el('file').files[0], el('slot').value));
-const builder = createCanvasBuilder({
-  canvas,
-  camera,
-  scene,
-  getWorld: () => world,
-  getTool: () => state.tool,
-  isBuild: () => state.view === 'build',
-  apply: (ops) => launch(apply(ops)),
-  upload: (file, id) => launch(upload(file, id)),
-  notify: () => notify(tr('Drop onto a shop', '请拖到店铺槽位')),
-});
-canvas.onclick = () => {
-  if (state.view === 'play') canvas.requestPointerLock()?.catch(() => {});
+el('view').onclick = () => {
+  setView(state.view === 'play' ? 'build' : 'play');
+  el('view').blur();
 };
-addEventListener('mousemove', (e) => {
-  if (document.pointerLockElement !== canvas) return;
-  yaw -= e.movementX * 0.002;
-  pitch = Math.max(-1.3, Math.min(1.3, pitch - e.movementY * 0.002));
+
+el('export').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(blueprint, null, 2)], { type: 'application/json' }));
+  a.download = 'world.blueprint.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+
+async function upload(file, targetSlot = slotId) {
+  if (!file || !file.name.toLowerCase().endsWith('.glb') || file.size > 4_000_000) {
+    throw Error(tr('Choose a GLB up to 4 MB', '请选择 4 MB 以内的 GLB'));
+  }
+  const url = URL.createObjectURL(file);
+  localUrls.add(url);
+  try {
+    await attachRoomToSlot(targetSlot, url);
+  } catch (e) {
+    URL.revokeObjectURL(url);
+    localUrls.delete(url);
+    throw e;
+  }
+}
+
+el('room').onclick = () => el('file').click();
+el('file').onchange = () => {
+  const file = el('file').files[0];
+  el('file').value = '';
+  if (file) launch(() => upload(file, slotId));
+};
+
+canvas.ondragover = e => e.preventDefault();
+canvas.ondrop = e => {
+  e.preventDefault();
+  const file = e.dataTransfer?.files?.[0];
+  if (state.view !== 'build' || !file) return;
+  const hitSlot = picker.pickAtClientPoint(e.clientX, e.clientY, camera, canvas);
+  const targetSlot = hitSlot || slotId;
+  if (hitSlot) {
+    slotId = hitSlot;
+    state.editOpen = false;
+    state.roomsOpen = true;
+    sync();
+  }
+  launch(() => upload(file, targetSlot));
+};
+
+let dragging = false;
+let dragged = false;
+let buildPointerDown = null;
+
+canvas.addEventListener('pointerdown', e => {
+  if (e.button !== 0) return;
+  if (state.view === 'play') {
+    dragging = true;
+    dragged = false;
+    buildPointerDown = null;
+  } else if (state.view === 'build' && orbit.enabled) {
+    buildPointerDown = { x: e.clientX, y: e.clientY };
+  }
 });
-addEventListener('blur', () => keys.clear());
-addEventListener('keyup', (e) => keys.delete(e.code));
-addEventListener('keydown', (e) => {
-  if (!world || e.target.matches('input,textarea,select') || e.ctrlKey || e.metaKey) return;
+
+canvas.addEventListener('pointermove', e => {
+  if (state.view !== 'build' || buildPointerDown || !world) return;
+  const hovered = picker.pickAtClientPoint(e.clientX, e.clientY, camera, canvas);
+  picker.setHovered(hovered);
+  canvas.style.cursor = hovered ? 'pointer' : '';
+});
+
+addEventListener('pointerup', e => {
+  dragging = false;
+  if (buildPointerDown && state.view === 'build' && e.button === 0) {
+    const down = buildPointerDown;
+    buildPointerDown = null;
+    if (e.target === canvas && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 5) {
+      const hitSlot = picker.pickAtClientPoint(e.clientX, e.clientY, camera, canvas);
+      if (hitSlot) selectRoomSlot(hitSlot, { focus: true, openDrawer: true });
+    }
+  } else {
+    buildPointerDown = null;
+  }
+});
+
+canvas.onclick = () => {
+  if (!dragged && state.view === 'play') canvas.requestPointerLock?.()?.catch(() => {});
+};
+
+addEventListener('mousemove', e => {
+  const locked = document.pointerLockElement === canvas;
+  if (state.view !== 'play' || (!locked && !dragging)) return;
+  if (dragging && (e.movementX || e.movementY)) dragged = true;
+  if (world.vehicle.driving) {
+    chase.look(e.movementX, e.movementY);
+  } else {
+    yaw -= e.movementX * 0.002;
+    pitch = MathUtils.clamp(pitch - e.movementY * 0.002, -1.3, 1.3);
+  }
+});
+
+addEventListener('blur', () => {
+  dragging = false;
+  buildPointerDown = null;
+  keys.clear();
+});
+
+addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('keydown', e => {
+  if (!world || e.target.matches('input,textarea,select')) return;
+  if ((e.ctrlKey || e.metaKey) && state.view === 'build' && !loading) {
+    if (e.code === 'KeyZ') {
+      e.preventDefault();
+      launch(() => historyEdit(e.shiftKey ? 'redo' : 'undo'));
+      return;
+    }
+    if (e.code === 'KeyY') {
+      e.preventDefault();
+      launch(() => historyEdit('redo'));
+      return;
+    }
+  }
+  if (e.ctrlKey || e.metaKey) return;
   if (state.view === 'build' && ['KeyW', 'KeyG', 'KeyE'].includes(e.code)) setView('play');
   if (state.view !== 'play') return;
+  if (e.code === 'Escape') { setView('build'); return; }
+  if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
   keys.add(e.code);
   if (e.repeat) return;
+  const car = world.vehicle;
+  if (e.code === 'KeyE' && !state.ghost && !world.ambient.seated) applyPose(car.toggle(position));
+  if (e.code === 'KeyG' && !car.driving && !world.ambient.seated) state.ghost = !state.ghost;
+  if (e.code === 'KeyL') car.toggleLights();
   if (e.code === 'KeyH') {
-    sound.playSfx('horn', position);
-    citizens?.react('horn', position);
-    radar.pulse(position, 'horn');
+    if (!car.driving) { world.ambient.honk(position); sound.playSfx('horn',position); }
+    else car.honk();
+    radar.pulse(car.driving ? car.position : position,'horn');
   }
-  if (e.code === 'KeyG') {
-    state.ghost = !state.ghost;
-    state.driving = false;
-  }
-  if (e.code === 'KeyE') {
-    if (state.driving || world.vehicle.group.position.distanceTo(position) < 5) {
-      state.driving = !state.driving;
-      state.ghost = false;
-      if (state.driving) position.copy(world.vehicle.group.position);
-      else position.x += 2;
-    }
-  }
+  if (e.code === 'KeyF') interact();
+  refreshContext();
   sync();
 });
-function move(dt) {
-  const axis = (a, b) => Number(keys.has(a)) - Number(keys.has(b));
-  const forward = axis('KeyW', 'KeyS'),
-    side = axis('KeyD', 'KeyA');
-  if (state.driving) yaw -= side * dt * 1.7;
-  const speed = state.driving ? 14 : state.ghost ? 12 : 4.2;
-  const strafe = state.driving ? 0 : side;
-  const dx = (-Math.sin(yaw) * forward + Math.cos(yaw) * strafe) * dt * speed;
-  const dz = (-Math.cos(yaw) * forward - Math.sin(yaw) * strafe) * dt * speed;
-  const b = world.walkBounds;
-  function advance(x, z) {
-    if (x < b.minX || x > b.maxX || z < b.minZ || z > b.maxZ) return;
-    const y = world.walking.floorAt(x, z, position.y + 0.35, 2);
-    if (
-      state.ghost ||
-      (Number.isFinite(y) && !world.walking.blocks({ x, y, z }, state.driving ? 0.84 : 0.28))
-    ) {
-      position.x = x;
-      position.z = z;
-      if (!state.ghost) position.y = y;
+
+function refreshContext() {
+  if (!world) return;
+  let next = '';
+  if (state.view === 'play' && !state.ghost && !world.vehicle.driving) {
+    const seat = world.ambient.seated;
+    const target = world.ambient.nearest(position);
+    const labels = {
+      bench: tr('[F] Sit', '[F] 坐下休息'),
+      bank_alarm: tr('[F] Bank alarm', '[F] 银行警报'),
+      bar_music: tr('[F] Play jazz', '[F] 酒吧音乐'),
+      shop_bell: tr('[F] Ring bell', '[F] 店门铃'),
+      cafe_espresso: tr('[F] Brew espresso', '[F] 启动意式咖啡机'),
+      ramen_noren: tr('[F] Ring chime / boil', '[F] 摇门铃 / 煮拉面'),
+      arcade_coin: tr('[F] Insert coin', '[F] 投币启动街机'),
+      laundromat_drum: tr('[F] Start washer', '[F] 启动滚筒洗衣机'),
+      barber_clipper: tr('[F] Barber clippers', '[F] 启动灯柱与剪发器'),
+      antique_clock: tr('[F] Chime & gramophone', '[F] 座钟报时 / 留声机'),
+    };
+    if (seat) next = tr('[F] Stand up', '[F] 起身');
+    else if (world.vehicle.canBoard(position)) next = tr('[E] Drive the red coupe', '[E] 驾驶红跑车');
+    else next = labels[target?.type] ?? '';
+  }
+  const feedback = world.ambient.getState().feedback;
+  if (state.view === 'play' && feedback) next = feedback.label[state.lang];
+  context = next;
+  sync();
+}
+
+const axis = (a, b) => Number(keys.has(a)) - Number(keys.has(b));
+function walk(dt) {
+  if (!world.ambient.seated) {
+    const forward = axis('KeyW', 'KeyS');
+    const side = axis('KeyD', 'KeyA');
+    const step = (dt * (state.ghost ? 12 : 4.2)) / Math.max(1, Math.hypot(forward, side));
+    const advance = (x, z) => {
+      const b = world.walkBounds;
+      if (x < b.minX || x > b.maxX || z < b.minZ || z > b.maxZ) return;
+      if (state.ghost) {
+        position.x = x;
+        position.z = z;
+        return;
+      }
+      const y = world.walking.floorAt(x, z, position.y + 0.35, 1);
+      if (Number.isFinite(y) && !world.walking.blocks({ x, y, z }) && !world.traffic.isBlocked(x, z, 0.28)) {
+        position.set(x, y, z);
+      }
+    };
+    if (forward || side) {
+      advance(position.x + (-Math.sin(yaw) * forward + Math.cos(yaw) * side) * step, position.z);
+      advance(position.x, position.z + (-Math.cos(yaw) * forward - Math.sin(yaw) * side) * step);
+    }
+    if (state.ghost) position.y = Math.max(0, position.y + dt * 10 * axis('Space', 'ShiftLeft'));
+    else if (!Number.isFinite(world.walking.floorAt(position.x, position.z, position.y + 0.35, 1))) {
+      position.y = world.walking.floorAt(position.x, position.z, world.walkBounds.maxY, 100) || 0;
     }
   }
-  if (dx) advance(position.x + dx, position.z);
-  if (dz) advance(position.x, position.z + dz);
-  if (state.ghost) position.y = Math.max(0, position.y + dt * 10 * axis('Space', 'ShiftLeft'));
-  else if (!Number.isFinite(world.walking.floorAt(position.x, position.z, position.y + 0.35, 2)))
-    position.y = 0;
   camera.rotation.order = 'YXZ';
   camera.rotation.set(pitch, yaw, 0);
   camera.position.copy(position);
-  camera.position.y += 1.65;
-  if (state.driving) {
-    world.vehicle.group.position.copy(position);
-    world.vehicle.group.rotation.y = yaw + Math.PI;
-    camera.position.add(new Vector3(Math.sin(yaw) * 5, 2, Math.cos(yaw) * 5));
-    camera.lookAt(position.x, position.y + 1, position.z);
-  }
+  camera.position.y += world.ambient.seated ? 1 : 1.65;
 }
+
 function resize() {
   renderer.setSize(innerWidth, innerHeight, false);
   camera.aspect = innerWidth / innerHeight;
@@ -583,114 +1114,157 @@ function resize() {
 }
 addEventListener('resize', resize);
 resize();
-let previousTime = 0,
-  signalClock = 0;
-function stepWorld(dt) {
-  if (!world) return;
-  if (state.view === 'play') move(dt);
-  world.traffic.step(
-    dt,
-    {
-      position: world.vehicle.group.position,
-      yaw: world.vehicle.group.rotation.y,
-      width: world.vehicle.width,
-      length: world.vehicle.length,
-    },
-    [
-      ...citizens.getPositions(),
-      ...(!state.driving && !state.ghost && state.view === 'play' ? [position] : []),
-    ],
-  );
-  const traffic = world.traffic.stats();
-  citizens.tick(dt, { traffic, player: position });
-  if (state.view === 'play') {
-    zones.step(dt, { player: position, vehicle: state.driving ? position : null });
-    radar.render(dt, { position, yaw, traffic: traffic.cars, npcs: citizens.getState() });
-  }
-  sound.update(dt, {
-    position: state.view === 'play' ? position : null,
-    slots: world.roomSlots,
-    weather: blueprint.weatherPreset,
-    yaw,
-    vehicle: state.driving ? { position, speed: keys.has('KeyW') ? 14 : 0 } : null,
-  });
-  signalClock -= dt;
-  if (signalClock <= 0) {
-    world.updateSignals?.(world.traffic.stats().signals);
-    signalClock = 0.15;
-  }
-  weather.step(dt, camera);
-  renderer.render(scene, camera);
-}
-renderer.setAnimationLoop((time) => {
-  const dt = Math.min(0.05, (time - previousTime) / 1000);
+sync();
+
+renderer.setAnimationLoop(time => {
+  renderer.info.reset();
+  const dt = Math.min(0.08, (time - previousTime) / 1000);
   previousTime = time;
-  stepWorld(dt);
+  if (preview) {
+    renderer.render(scene, camera);
+    return;
+  }
+  if (!world) return;
+  const play = state.view === 'play';
+  const car = world.vehicle;
+  if (!play) stepCameraTween(dt);
+  car.tick(dt, {
+    playerPosition: play ? position : null,
+    throttle: driveAxis(keys, 'KeyW', 'ArrowUp', 'KeyS', 'ArrowDown'),
+    steer: driveAxis(keys, 'KeyA', 'ArrowLeft', 'KeyD', 'ArrowRight'),
+    brake: keys.has('Space'),
+    locked: !play,
+  });
+  if (play && car.driving) {
+    position.copy(car.position);
+    chase.update(camera, car, world.walking, dt);
+  } else {
+    chase.reset();
+    if (play) walk(dt);
+  }
+  if (play) zones.step(dt,{player:position, vehicle:car.driving ? car.position : undefined});
+  world.ambient.tick(dt, position, state.lang, play && !car.driving ? camera.position : null);
+  const people = world.ambient.residents().slice();
+  if (play && !state.ghost && !car.driving) people.push(position);
+  world.traffic.step(dt, car.dynamicEntity(), people);
+  hudClock -= dt;
+  if (hudClock <= 0) {
+    world.updateSignals(world.traffic.stats().signals);
+    refreshContext();
+    hudClock = 0.2;
+  }
+  lighting.step(dt, camera);
+  if (play) {
+    radar.render(dt,{position,yaw,traffic:[...world.traffic.stats().cars,{position:car.position}],npcs:world.ambient.citizenState(),lang:state.lang});
+    sound.update(dt,{position,yaw,slots:world.rooms.values(),weather:blueprint.weather,vehicle:car.driving ? car : null});
+  }
+  world.rooms.updateDetail(camera);
+  renderer.render(scene, camera);
 });
+
 window.__freeblockDebug = {
   getStudioState: getState,
-  setPlayerPose({ x, z, yaw: facing = yaw }) {
-    const b = world.walkBounds;
-    if (![x, z, facing].every(Number.isFinite) || x < b.minX || x > b.maxX || z < b.minZ || z > b.maxZ)
-      return false;
-    const y = world.walking.floorAt(x, z, 0.4, 1);
-    if (!Number.isFinite(y) || world.walking.blocks({ x, y, z })) return false;
-    position.set(x, y, z);
-    yaw = facing;
+  getMinimapStats: () => radar.getStats(), getSoundscapeState: () => sound.getState(),
+  getCitizenState: () => world?.ambient.citizenState() ?? [],
+  applyWorldPatch, exportBlueprint: () => controller.exportBlueprint(),
+  undo: () => historyEdit('undo'), redo: () => historyEdit('redo'),
+  toShareUrl: () => controller.toShareUrl(), getZoneLog: () => zones.getLog(),
+  probeCanvas: (x,y) => builder.probe(x,y),
+  setStudioSubMode: setView,
+  generateTown: generate,
+  applyScenePreset,
+  setTheme,
+  setTimeOfDay,
+  setWeatherKind,
+  setWeather,
+  selectRoomSlot,
+  attachRoomToSlot,
+  attachCatalogRoom,
+  getLightingState: () => lighting.getState(),
+  getVehicleState: vehicleState,
+  getAmbientState: () => world.ambient.getState(),
+  triggerNearestInteraction: interact,
+  setCameraPose({ position: pos, target }) {
+    cancelCameraTween();
+    if (Array.isArray(pos) && pos.length === 3) camera.position.fromArray(pos);
+    if (Array.isArray(target) && target.length === 3) orbit.target.fromArray(target);
+    orbit.update();
     return true;
   },
-  probeCanvas: (x, y) => builder.probe(x, y),
-  projectPoint({ x, y = 0, z }) {
-    const p = new Vector3(x, y, z).project(camera),
-      r = canvas.getBoundingClientRect();
-    return { x: r.left + ((p.x + 1) * r.width) / 2, y: r.top + ((1 - p.y) * r.height) / 2 };
+  boardVehicle({ headlights = true } = {}) {
+    if (!world) return false;
+    setView('play');
+    if (!world.vehicle.driving) {
+      applyPose(world.vehicle.toggle(world.vehicle.position));
+    }
+    if (headlights && !world.vehicle.lightsOn) world.vehicle.toggleLights();
+    sync();
+    return Boolean(world.vehicle.driving);
   },
-  stepFrame: (dt) => stepWorld(Math.max(0, Math.min(0.1, Number(dt) || 0))),
+  setPlayerPose({ x, z, yaw: facing = yaw, pitch: lookPitch = 0, force = false }) {
+    const b = world.walkBounds;
+    const rawY = world.walking.floorAt(x, z, 0.4, 1);
+    const y = Number.isFinite(rawY) ? rawY : (force ? 0 : NaN);
+    if (
+      ![x, y, z, facing, lookPitch].every(Number.isFinite) ||
+      (!force && (
+        x < b.minX ||
+        x > b.maxX ||
+        z < b.minZ ||
+        z > b.maxZ ||
+        world.walking.blocks({ x, y, z })
+      ))
+    ) {
+      return false;
+    }
+    position.set(x, y, z);
+    yaw = facing;
+    pitch = lookPitch;
+    return true;
+  },
   routeBetween: (start, end) => world.grid.route(start, end),
-  generateTown: generate,
-  runVibePrompt: promptEdit,
-  applyWorldPatch: (ops) => apply(ops, 'debug'),
-  undoWorld: () => historyStep('undo'),
-  redoWorld: () => historyStep('redo'),
-  getSoundscapeState: () => sound.getState(),
-  getZoneLog: () => zones.getLog(),
-  getAutonomousNpcs: () => citizens.getState(),
-  getMinimapStats: () => radar.getStats(),
-  setCustomParser,
-  exportBlueprint: () => controller.exportBlueprint(),
-  importBlueprint: async (raw) => {
-    const r = controller.importBlueprint(raw);
-    await rendering;
-    return r;
-  },
-  toShareUrl: () => controller.toShareUrl(),
-  attachRoomToSlot,
-  getRenderStats: () => ({
-    ...world?.stats,
-    calls: renderer.info.render.calls,
-    geometries: renderer.info.memory.geometries,
-  }),
-  setStudioSubMode: setView,
+  getRenderStats: () => ({ ...world?.stats, calls: renderer.info.render.calls, ...renderer.info.memory }),
 };
-controller.subscribe((receipt) => {
-  rendering = rebuild(receipt.blueprint);
-});
-await rebuild(controller.exportBlueprint());
-const disconnectLive = await connectStudioLive(controller, notify).catch((error) => {
-  notify(error.message);
-  return () => {};
-});
-addEventListener('pagehide', (e) => {
+
+addEventListener('pagehide', e => {
   if (e.persisted) return;
+  closed = true;
   renderer.setAnimationLoop(null);
-  disconnectLive();
-  citizens?.dispose();
-  zones?.dispose();
-  sound.dispose();
+  disconnectLive?.();
   radar.dispose();
+  sound.dispose();
   builder.dispose();
+  zones?.dispose();
+  picker.dispose();
   world?.dispose();
   orbit.dispose();
-  weather.dispose();
+  lighting.dispose();
   renderer.dispose();
+  clearTimeout(messageTimer);
+  localUrls.forEach(url => URL.revokeObjectURL(url));
 });
+
+const shared = decodeBlueprintFromHash(location.hash || params.get('bp') || '');
+const preset = findPreset(params.get('preset'));
+const requestedWeatherParam = params.get('weather');
+const initialTimeParam = params.get('time');
+const initialWeatherKind = WORLD_WEATHERS_KIND.includes(requestedWeatherParam) ? requestedWeatherParam : undefined;
+const initialWeatherPreset = requestedWeatherParam && !initialWeatherKind ? requestedWeatherParam : undefined;
+
+await generate(
+  shared ??
+    preset?.blueprint ?? {
+      baseLayout: params.get('baseLayout') || 'generated',
+      seed: Number(params.get('seed') || 42),
+      theme: params.get('theme') || DEFAULT_TOWN_THEME,
+      scale: params.get('scale') || 'crossroads',
+      timeOfDay: WORLD_TIMES.includes(initialTimeParam) ? initialTimeParam : undefined,
+      weather: initialWeatherKind,
+      weatherPreset: initialWeatherPreset,
+    },
+  { cameraMode: preset ? 'preset' : 'overview' },
+);
+if (catalog.warnings.length) notify(catalog.warnings.join(' · '));
+
+controller.subscribe(receipt => { if (receipt.source === 'live') launch(() => renderReceipt(receipt)); });
+disconnectLive = await connectStudioLive(controller, notify).catch(error => { notify(error.message); });

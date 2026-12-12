@@ -1,4 +1,4 @@
-import { encodeBlueprintToHash, validateAndRepairBlueprint, MAX_ROOM_URL, TILE_TYPES } from './world-blueprint.js';
+import { encodeBlueprintToHash, validateAndRepairBlueprint, defaultShopUrlForSlot, splitWeatherPreset, WORLD_WEATHERS_KIND, TILE_TYPES } from './world-blueprint.js';
 import { TOWN_THEMES } from './town-themes.js';
 
 const MAX_HISTORY = 40;
@@ -9,12 +9,13 @@ const clone = (value) => structuredClone(value);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 const scalars = {
-  set_seed: ['seed', (value) => typeof value === 'number'],
+  set_seed: ['seed', Number.isFinite],
   set_scale: ['scale', (value) => typeof value === 'string' && value.length <= 90],
   set_theme: ['theme', identifier],
-  set_weather: ['weatherPreset', identifier],
+  set_time: ['timeOfDay', identifier],
+  set_weather: ['weather', identifier],
   set_base_layout: ['baseLayout', identifier],
-  set_traffic_count: ['trafficCount', (value) => typeof value === 'number'],
+  set_traffic_count: ['trafficCount', Number.isFinite],
 };
 
 function getScalar(operation, key) {
@@ -28,7 +29,7 @@ export function validatePatchOps(ops) {
   return ops.flatMap((operation, index) => {
     if (!record(operation) || typeof operation.op !== 'string') return [`Operation ${index + 1} has no command.`];
     const { op } = operation;
-    const numeric = (value) => typeof value === 'number';
+    const numeric = Number.isFinite;
     const coords = (entry) => record(entry) && numeric(entry.x) && numeric(entry.z);
     let valid = false;
     if (Object.hasOwn(scalars, op)) {
@@ -36,7 +37,7 @@ export function validatePatchOps(ops) {
       valid = accepts(getScalar(operation, key));
     } else if (op === 'set_tile') valid = coords(operation) && TILE_TYPES.includes(operation.type);
     else if (op === 'attach_room') {
-      valid = identifier(operation.slotId) && typeof operation.url === 'string' && operation.url.length <= MAX_ROOM_URL
+      valid = identifier(operation.slotId) && typeof operation.url === 'string' && operation.url.length <= 2048
         && ['mercer_shop', 'baked_room', 'procedural'].includes(operation.profile ?? 'baked_room');
     } else if (op === 'place_prop') {
       const prop = operation.prop ?? operation;
@@ -46,7 +47,8 @@ export function validatePatchOps(ops) {
       const zone = operation.zone ?? operation;
       const bounds = zone.bounds ?? zone;
       valid = coords(zone.position ?? zone) || ['minX', 'maxX', 'minZ', 'maxZ'].every(name => numeric(bounds[name]));
-    } else if (op === 'spawn_npc') {
+    } else if (op === 'remove_npc') valid = true;
+    else if (op === 'spawn_npc') {
       const npc = operation.npc ?? operation;
       valid = record(npc) && (!npc.position || coords(npc.position));
     }
@@ -61,8 +63,13 @@ function upsert(target, entry) {
 }
 
 function authoredTiles(blueprint) {
-  const { baseLayout, theme, meta, scale } = blueprint;
-  const defaults = validateAndRepairBlueprint({ baseLayout, theme, meta, scale }).blueprint.grid.tiles;
+  const { baseLayout, theme, meta, scale, archetype, grid } = blueprint;
+  const recipe = { baseLayout, theme, meta, scale, archetype };
+  const seeded = validateAndRepairBlueprint(recipe).blueprint.grid;
+  // Replaying an implicit shore as an explicit override changes the seeded
+  // draw sequence. Only override it when the author actually changed sides.
+  const defaults = !grid.coastSide || seeded.coastSide === grid.coastSide ? seeded.tiles
+    : validateAndRepairBlueprint({ ...recipe, grid: { coastSide: grid.coastSide } }).blueprint.grid.tiles;
   return blueprint.grid.tiles.filter((tile, index) => !same(tile, defaults[index]));
 }
 
@@ -76,17 +83,23 @@ function patchBlueprint(value, operations) {
       const [key] = scalars[op];
       const value = getScalar(operation, key);
       if (!relayout && (
-        op === 'set_scale' && value !== next.scale || op === 'set_seed' && value !== next.meta.seed
+        op === 'set_theme' && value !== next.theme || op === 'set_scale' && value !== next.scale || op === 'set_seed' && value !== next.meta.seed
         || op === 'set_base_layout' && value !== next.baseLayout
       )) {
         relayout = true;
-        tiles = authoredTiles(next);
+        tiles = authoredTiles(next).map(tile => ({ ...tile }));
       }
       if (op === 'set_seed') next.meta.seed = value;
       else if (op === 'set_traffic_count') next.spawns.trafficCount = value;
       else {
-        if (op === 'set_theme' && Object.hasOwn(TOWN_THEMES, value) && next.weatherPreset === TOWN_THEMES[next.theme]?.weatherPreset) {
-          next.weatherPreset = TOWN_THEMES[value].weatherPreset;
+        if (op === 'set_theme' && Object.hasOwn(TOWN_THEMES, value)) {
+          next.roomSlots = next.roomSlots.filter(slot => slot.url !== defaultShopUrlForSlot(slot.id, next.theme) || slot.profile === 'procedural');
+          delete next.presetId;
+        }
+        if (op === 'set_weather' && !WORLD_WEATHERS_KIND.includes(value)) {
+          next.weatherPreset = value;
+          Object.assign(next, splitWeatherPreset(value));
+          continue;
         }
         if (op === 'set_base_layout' && value !== next.baseLayout) {
           // Keep custom room attachments, and let the new base supply its own default profile.
@@ -110,9 +123,13 @@ function patchBlueprint(value, operations) {
       upsert(next.zones, operation.zone ?? operation);
     } else if (op === 'remove_zone') {
       next.zones = next.zones.filter((zone) => zone.id !== operation.id);
+    } else if (op === 'remove_npc') {
+      next.spawns.autonomousNpcs = [];
+      next.spawns.citizenEnabled = false;
     } else if (op === 'spawn_npc') {
+      delete next.spawns.citizenEnabled;
       const npc = operation.npc ?? operation;
-      upsert(next.spawns.autonomousNpcs, { ...npc, id: npc.id || `citizen_${next.spawns.autonomousNpcs.length + 1}` });
+      next.spawns.autonomousNpcs = [{ ...npc, id: npc.id || 'citizen_1' }];
     }
   }
   next.grid = relayout ? { tiles } : { ...next.grid, tiles };
@@ -127,6 +144,10 @@ export function createWorldController(initialBlueprint, { getUrl = () => globalT
 
   function receipt(applied, warnings, source) {
     return { applied, warnings: [...warnings], blueprint: clone(blueprint), source, canUndo: past.length > 0, canRedo: future.length > 0 };
+  }
+
+  function holdsUrl(url) {
+    return [blueprint, ...past, ...future].some(b => b.roomSlots.some(slot => slot.url === url));
   }
 
   function publish(warnings, source) {
@@ -144,6 +165,8 @@ export function createWorldController(initialBlueprint, { getUrl = () => globalT
   }
 
   return {
+    holdsUrl,
+    historyState: () => ({canUndo:past.length > 0, canRedo:future.length > 0}),
     applyPatch(ops, { source = 'patch' } = {}) {
       const errors = validatePatchOps(ops);
       if (errors.length) return receipt(false, errors, source);

@@ -53,6 +53,7 @@ import {
 } from 'three/webgpu';
 import { normalView, positionView, texture, uv, vec2 } from 'three/tsl';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { cityStreetSigns } from '../client/world/street-signs.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { disposeModelAssets } from '../client/world/dispose-assets.js';
@@ -72,6 +73,7 @@ import { createActions, registerWorldFixture } from '../client/world/mercer/acti
 import { createFixtureMarkers, createNewsstand } from '../client/world/fixture-markers.js';
 import { observeRoomInteractions } from '../client/director/room-interactions.js';
 import { mercerVehicle } from '../client/world/mercer-vehicle.js';
+import { createDriveCamera } from '../client/world/drive-camera.js';
 import { createPlayerVehicle } from '../client/world/player-vehicle.js';
 import { createStreetTraffic } from '../client/world/street-traffic.js';
 import slotsManifest from '../client/world/mercer/assets/street-slots.json' with { type: 'json' };
@@ -131,7 +133,7 @@ const AUTONAV_CELL_SIZE = 0.45;
 const AUTONAV_NPC_MODEL_URL = './worlds/assets/mercer/npc/office.glb';
 const AUTONAV_NPC_MOCAP_URL = './worlds/assets/mercer/npc/street-mocap.glb';
 
-// Natural eye-level encounter on sunny Mercer Street outside 24/7 Store with First Reserve Bank down the block.
+// Natural eye-level encounter on sunny FreeBlock Street outside 24/7 Store with First Reserve Bank down the block.
 const AUTONAV_ENCOUNTER = {
   npcPos: { x: -6.9, y: 0, z: -2.6 },
   npcYaw: 0.34,
@@ -199,9 +201,9 @@ const SLOT_CAMERAS = {
 
 const SLOT_PRESETS = [
   { id: 'empty', type: 'empty', labelEn: 'Empty (Hologram)', labelZh: '空槽位（全息框）' },
-  { id: 'mod_convenience_store', type: 'glb', url: MODULE_CATALOG.mod_convenience_store.url, labelEn: '24/7 Store', labelZh: '24/7 便利店' },
-  { id: 'mod_bank_lobby', type: 'glb', url: MODULE_CATALOG.mod_bank_lobby.url, labelEn: 'Bank Lobby', labelZh: '银行大堂' },
-  { id: 'mod_afterglow_bar', type: 'glb', url: MODULE_CATALOG.mod_afterglow_bar.url, labelEn: 'Afterglow Bar', labelZh: '余晖酒馆' },
+  { id: 'mod_convenience_store', type: 'glb', url: MODULE_CATALOG.mod_convenience_store.url, labelEn: '24/7 Store', labelZh: '24/7 Store' },
+  { id: 'mod_bank_lobby', type: 'glb', url: MODULE_CATALOG.mod_bank_lobby.url, labelEn: 'Bank Lobby', labelZh: 'Bank Lobby' },
+  { id: 'mod_afterglow_bar', type: 'glb', url: MODULE_CATALOG.mod_afterglow_bar.url, labelEn: 'Afterglow Bar', labelZh: 'Afterglow Bar' },
   { id: 'egg_cyber_cube', type: 'egg', labelEn: EASTER_EGG_CATALOG.egg_cyber_cube.labelEn, labelZh: EASTER_EGG_CATALOG.egg_cyber_cube.labelZh },
   { id: 'egg_vending_hub', type: 'egg', labelEn: EASTER_EGG_CATALOG.egg_vending_hub.labelEn, labelZh: EASTER_EGG_CATALOG.egg_vending_hub.labelZh },
 ];
@@ -255,7 +257,7 @@ const I18N = {
     toast_ghost_on: 'Ghost Mode ON — clip through walls & fly (E/Q rise/drop)',
     toast_ghost_off: 'Walk Mode — Rapier3D physics & curb step active',
     toast_ghost_safe_land: 'Returned safely to nearest walkable ground',
-    toast_walk_reset: 'Reset to Mercer street curb spawn',
+    toast_walk_reset: 'Reset to street curb spawn',
     toast_walk_tour_curb: 'Tour: stepping over 16 cm curb & entering First Reserve Bank',
     toast_walk_tour_ghost: 'Tour: Ghost Mode wall-clip ascent & overpass overview',
     autonav_title: 'Auto-Nav',
@@ -293,7 +295,7 @@ const I18N = {
     npc_arrived_bank: 'Here we are — First Reserve Bank.',
     npc_arrived_store: 'Here we are — the 24/7 Store.',
     npc_arrived_bar: 'Here we are — Afterglow Bar.',
-    npc_arrived_overpass: 'Here we are — Mercer Overpass.',
+    npc_arrived_overpass: 'Here we are — Street Overpass.',
     npc_yes: 'Yes, take me there',
     npc_no: 'Not now',
     npc_explore_anywhere: 'Click Anywhere (Aerial)',
@@ -418,7 +420,7 @@ const I18N = {
     toast_ghost_off: '已切回物理行走 — Rapier3D 碰撞与跨牙子生效',
     toast_ghost_safe_land: '已自动安全落回最近可行走地面',
     toast_walk_reset: '已回到街边马路牙子出生点',
-    toast_walk_tour_curb: '巡演：跨越 16 cm 马路牙子并走入第一储备银行',
+    toast_walk_tour_curb: '巡演：跨越 16 cm 马路牙子并走入Bank Lobby',
     toast_walk_tour_ghost: '巡演：幽灵模式穿墙升空掠过高架桥',
     autonav_title: '自动寻路',
     rescan_scene: '一键重新扫描',
@@ -429,9 +431,9 @@ const I18N = {
     nav_waypoints: 'A* 路点',
     nav_scan_ms: '扫描耗时',
     nav_guide_label: '带我去（向导带路）',
-    guide_store: '24/7 便利店',
-    guide_bank: '银行大堂',
-    guide_bar: '余晖酒馆',
+    guide_store: '24/7 Store',
+    guide_bank: 'Bank Lobby',
+    guide_bar: 'Afterglow Bar',
     guide_overpass: '高架桥',
     follow_guide: '跟随向导镜头',
     nav_routes_label: '演示寻路路线',
@@ -448,13 +450,13 @@ const I18N = {
     cam_shops: '店铺门洞',
     cam_street: '街头对话',
     npc_speaker: '江远 · 街区向导',
-    npc_offer_bank: '要去第一储备银行吗？我带你过去。',
-    npc_offer_store: '要找 24/7 便利店吗？跟我来。',
-    npc_offer_bar: '想去余晖酒馆看看吗？我带你过去。',
+    npc_offer_bank: '要去Bank Lobby吗？我带你过去。',
+    npc_offer_store: '要找 24/7 Store吗？跟我来。',
+    npc_offer_bar: '想去Afterglow Bar看看吗？我带你过去。',
     npc_offer_overpass: '要去高架桥那边吗？我带路。',
-    npc_arrived_bank: '到了，这就是第一储备银行。',
-    npc_arrived_store: '到了，24/7 便利店就在这儿。',
-    npc_arrived_bar: '到了，余晖酒馆就在眼前。',
+    npc_arrived_bank: '到了，这就是Bank Lobby。',
+    npc_arrived_store: '到了，24/7 Store就在这儿。',
+    npc_arrived_bar: '到了，Afterglow Bar就在眼前。',
     npc_arrived_overpass: '到了，前面就是高架桥。',
     npc_yes: '好的，带我去',
     npc_no: '先不用',
@@ -499,9 +501,9 @@ const I18N = {
     meshes: '网格数',
     materials: '材质数',
     mod_street: '主街底盘',
-    mod_store: '24/7 便利店',
-    mod_bank: '银行大堂',
-    mod_bar: '余晖酒馆',
+    mod_store: '24/7 Store',
+    mod_bank: 'Bank Lobby',
+    mod_bar: 'Afterglow Bar',
     mod_all: '整街漫游',
     shade_lit: '实体贴图',
     shade_clay: '灰白模',
@@ -989,7 +991,7 @@ async function main() {
   controls.dampingFactor = 0.08;
   controls.maxDistance = 120;
 
-  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).register(cityStreetSigns);
   const useDerivativeNormals = REVISION === '180' && backend === 'WebGPU';
   const clayMat = new MeshStandardMaterial({ color: 0xd9dee6, roughness: 0.85, metalness: 0.05 });
   const wireMat = new MeshBasicMaterial({ color: 0x49d4c3, wireframe: true });
@@ -1559,6 +1561,7 @@ async function main() {
   let walkNavSurfaceMesh = null;
   let walkNavSurfaceVisible = false;
   let walkInitialized = false;
+  const chase = createDriveCamera();
   let walkPointerDragging = false;
   let walkLastPointer = { x: 0, y: 0 };
   let walkDemoState = null; // { kind: 'curb_walk' | 'ghost_fly', phase: number, elapsed: number }
@@ -1648,17 +1651,13 @@ async function main() {
     });
   }
 
-  function followWalkCar() {
+  function followWalkCar(dt = 0) {
     if (!playerVehicle) return;
-    if (Math.abs(camera.fov - 48) > 0.05) {
+    if (camera.fov !== 48) {
       camera.fov = 48;
       camera.updateProjectionMatrix();
     }
-    const { position: p, yaw } = playerVehicle;
-    const dx = Math.sin(yaw);
-    const dz = Math.cos(yaw);
-    camera.position.set(p.x - dx * 4.5, p.y + 2.45, p.z - dz * 4.5);
-    camera.lookAt(p.x + dx * 3, p.y + 0.85, p.z + dz * 3);
+    chase.update(camera, playerVehicle, walkCollider, dt);
   }
 
   function toggleWalkCar({ forceBoard = false, showFeedback = true } = {}) {
@@ -1672,6 +1671,7 @@ async function main() {
       walkPose.y = playerVehicle.position.y;
       walkPose.z = playerVehicle.position.z;
     }
+    if (!playerVehicle.driving) chase.reset();
     const result = playerVehicle.toggle(walkPose);
     if (!result.handled) return result;
     if (playerVehicle.driving) {
@@ -2298,7 +2298,7 @@ async function main() {
       if (!ghostController.enabled) ghostController.setEnabled(true, { syncFromCamera: false });
       const tTotal = walkDemoState.elapsed;
       if (tTotal < 2.6) {
-        // Phase 0: Clip straight through bank wall & roof out over Mercer Ave while ascending.
+        // Phase 0: Clip straight through bank wall & roof out over FreeBlock Ave while ascending.
         const gs = ghostController.getState();
         ghostController.setPose(gs.position, gs.yaw + dt * 0.16, Math.min(0.24, gs.pitch + dt * 0.04));
         stepGhostFlight({ moveF: 1, moveR: 0, moveY: 0.65, boost: false, dt });
@@ -5592,7 +5592,7 @@ async function main() {
     if (town.cameraView === 'god') {
       applyGodCamera(dt, moveF, moveR);
     } else if (town.car?.driving) {
-      followCar();
+      followCar(dt);
     } else {
       applyWalkCamera();
     }
@@ -5792,15 +5792,13 @@ async function main() {
     return ok;
   }
 
-  function followCar() {
+  function followCar(dt = 0) {
+    if (!town.car) return;
     if (camera.fov !== 48) {
       camera.fov = 48;
       camera.updateProjectionMatrix();
     }
-    const { position: p, yaw } = town.car;
-    const dx = Math.sin(yaw), dz = Math.cos(yaw);
-    camera.position.set(p.x - dx * 4.5, p.y + 2.45, p.z - dz * 4.5);
-    camera.lookAt(p.x + dx * 3, p.y + .85, p.z + dz * 3);
+    chase.update(camera, town.car, walkCollider, dt);
   }
 
   function boardOrExitCar() {
@@ -5809,6 +5807,7 @@ async function main() {
       town.cameraView = 'street';
       town.godBlend = null;
     }
+    if (!town.car.driving) chase.reset();
     const result = town.car.toggle(walkPose);
     if (town.car.driving) followCar();
     else if (result.position) setWalkPose({ ...result.position, yaw: town.car.yaw + Math.PI, pitch: 0 });
@@ -5885,7 +5884,6 @@ async function main() {
     town.traffic.step(dt, town.car.dynamicEntity(), pedestrians);
     town.director.tick(dt, town.traffic.stats().blocked);
     town.cast.tick(dt);
-    if (town.cameraView === 'street' && town.car.driving) followCar();
   }
 
   const scratchProject = new Vector3();
@@ -6685,9 +6683,7 @@ async function main() {
       } else {
         walkClickOrigin = null;
       }
-      const canDragView = appMode === 'walk'
-        ? (!ghostController.enabled && !playerVehicle?.driving)
-        : (town.cameraView === 'god' || !town.car.driving);
+      const canDragView = playing() || !ghostController.enabled;
       if (canDragView && e.button === 0) {
         if (appMode === 'walk') stopWalkDemo();
         walkPointerDragging = true;
@@ -6737,6 +6733,8 @@ async function main() {
             town.godRig.z = Math.max(-8.0, Math.min(12.5, town.godRig.z - dy * scale));
             applyTownCameraPose(0);
           }
+        } else if (appMode === 'walk' ? playerVehicle?.driving : town.car.driving) {
+          chase.look(dx, dy);
         } else if ((appMode === 'walk' && !ghostController.enabled) || (playing() && !town.car.driving)) {
           if (movedFromDown >= 4) {
             walkPose.yaw -= dx * 0.004;
@@ -7081,7 +7079,7 @@ async function main() {
       if (walkDemoState) {
         tickWalkDemo(dt);
       } else if (playerVehicle?.driving) {
-        followWalkCar();
+        followWalkCar(dt);
         walkTelemetry.speed = Math.abs(playerVehicle.speed);
         walkTelemetry.floorY = playerVehicle.position.y;
         walkTelemetry.blocked = false;
@@ -7329,7 +7327,7 @@ async function main() {
           if (autoNavReady && autoNavBot?.root?.visible) pedestrians.push(autoNavBot.root.position);
           streetTraffic.step(stepDt, playerVehicle.dynamicEntity(), pedestrians);
         }
-        if (playerVehicle.driving && !manualCamera) followWalkCar();
+        if (playerVehicle.driving && !manualCamera) followWalkCar(duration);
         syncWalkUI();
         return getVehicleState();
       },

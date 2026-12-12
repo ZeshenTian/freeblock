@@ -1,4 +1,5 @@
 import * as T from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 function vehicleModel(group, wheels, headMat, tailMat, length, width, resources) {
   let disposed = false;
@@ -15,7 +16,7 @@ function vehicleModel(group, wheels, headMat, tailMat, length, width, resources)
 
 function makeFallback(name, length, width) {
   const group = new T.Group();
-  group.name = name || 'Mercer coupe';
+  group.name = name || 'FreeBlock coupe';
   group.userData.ciwCharacterLayer = true;
   const body = new T.Group();
   body.scale.set(width / 1.842, length / 3.61, length / 3.61);
@@ -49,15 +50,33 @@ function makeFallback(name, length, width) {
     box(head, side * .56, .652, 1.727, .32, .113, .05);
     box(tail, side * .59, .672, -1.727, .31, .11, .05);
   }
+  // The body panels never move relative to each other. Merge before adding
+  // the rotating wheels, keeping the front and rear light materials independent.
+  for (const material of [paint, trim, silver, head, tail]) {
+    const parts = body.children.filter(part => part.material === material);
+    for (const part of parts) {
+      part.updateMatrix();
+      part.geometry.applyMatrix4(part.matrix);
+      part.removeFromParent();
+    }
+    const combined = mergeGeometries(parts.map(part => part.geometry));
+    mesh(combined, material, 0, 0, 0);
+    for (const part of parts) part.geometry.dispose();
+  }
   const tire = new T.CylinderGeometry(.282, .282, .22, 16);
   const hub = new T.CylinderGeometry(.16, .16, .024, 12);
   tire.rotateZ(Math.PI / 2);
   hub.rotateZ(Math.PI / 2);
+  // Each axle rotates as a unit. Sharing a mesh for the left and right
+  // tires preserves both silhouettes while reducing shadow and color draws.
   const wheels = [];
-  for (const side of [-1, 1]) for (const z of [-1.05, 1.08]) {
-    const wheel = mesh(tire, trim, .8 * side, .28, z);
-    const center = mesh(hub, silver, .921 * side, .28, z);
-    wheels.push(wheel, center);
+  for (const [part, material, spacing] of [[tire, trim, .8], [hub, silver, .921]]) {
+    const left = part.clone().translate(-spacing, 0, 0);
+    const right = part.translate(spacing, 0, 0);
+    const pair = mergeGeometries([left, right]);
+    left.dispose();
+    right.dispose();
+    for (const z of [-1.05, 1.08]) wheels.push(mesh(pair, material, 0, .28, z));
   }
   const resources = new Set();
   body.traverse(node => {

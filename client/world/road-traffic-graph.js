@@ -1,5 +1,6 @@
-import { DynamicDrawUsage, Group, InstancedMesh, Matrix4 } from 'three';
+import { DynamicDrawUsage, Float32BufferAttribute, MeshStandardMaterial, Group, InstancedMesh, Matrix4 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { bakeStaticGeometry } from './static-mesh-batch.js';
 import { mercerVehicle } from './mercer-vehicle.js';
 
 const CAR_LENGTH = 3.6;
@@ -28,7 +29,7 @@ function compileLanes(roadGraph) {
       if (!start || !end) continue;
       const length = Math.hypot(end.x - start.x, end.z - start.z);
       if (length < CAR_LENGTH + 1) continue;
-      const reach = Math.min(3.9, length * .25);
+      const reach = Math.min(4.65, length * .30);
       const dx = (end.x - start.x) / length;
       const dz = (end.z - start.z) / length;
       const lane = {
@@ -90,9 +91,39 @@ function locateCar(car, y) {
   model.group.rotation.y = car.yaw;
 }
 
-// The fallback coupes share batched body parts. Tail lights retain independent intensity.
-function batchFallbacks(root, cars) {
+// The authored fleet uses solid paints, metals and trims. Keep their individual
+// PBR response in vertex attributes so each make needs just one opaque body pass.
+function fleetBodyMaterial() {
+  const material = new MeshStandardMaterial({vertexColors:true});
+  material.onBeforeCompile = shader => {
+    shader.vertexShader = 'attribute vec2 fleetSurface; varying vec2 vFleetSurface;\n' + shader.vertexShader
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFleetSurface = fleetSurface;');
+    shader.fragmentShader = 'varying vec2 vFleetSurface;\n' + shader.fragmentShader
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vFleetSurface.x;')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vFleetSurface.y;');
+  };
+  return material;
+}
+
+function bakeFleetSurface(part, material) {
+  const count = part.attributes.position.count;
+  const colors = new Float32Array(count * 3), surface = new Float32Array(count * 2);
+  for (let i=0;i<count;i++) {
+    material.color.toArray(colors,i*3);
+    surface[i*2]=material.roughness;
+    surface[i*2+1]=material.metalness;
+  }
+  for (const name of Object.keys(part.attributes)) {
+    if (name !== 'position' && name !== 'normal') part.deleteAttribute(name);
+  }
+  part.setAttribute('color',new Float32BufferAttribute(colors,3));
+  part.setAttribute('fleetSurface',new Float32BufferAttribute(surface,2));
+}
+
+// Cars of the same make share batched body parts. Tail lights retain independent intensity.
+function batchFleet(root, cars) {
   const batches = [];
+  const bodyMaterial = fleetBodyMaterial();
   const pose = new Matrix4();
   for (const name of modelNames) {
     const fleet = cars.filter(car => car.model.group.name === name);
@@ -102,8 +133,14 @@ function batchFallbacks(root, cars) {
     const byMaterial = new Map();
     source.group.traverse(node => {
       if (!node.isMesh || node.material === source.tailMat) return;
-      if (!byMaterial.has(node.material)) byMaterial.set(node.material, []);
-      byMaterial.get(node.material).push(node.geometry.clone().applyMatrix4(node.matrixWorld));
+      const original = node.material;
+      const solid = original.isMeshStandardMaterial && !original.transparent && !original.map && !original.normalMap
+        && !original.emissive?.getHex() && !original.vertexColors && !original.metalnessMap && !original.roughnessMap;
+      const part = bakeStaticGeometry(node,node.matrixWorld);
+      const material = solid ? bodyMaterial : original;
+      if (solid) bakeFleetSurface(part,original);
+      if (!byMaterial.has(material)) byMaterial.set(material,[]);
+      byMaterial.get(material).push(part);
     });
     for (const [material, parts] of byMaterial) {
       const geometry = mergeGeometries(parts);
@@ -149,6 +186,7 @@ function batchFallbacks(root, cars) {
       }
     },
     dispose() {
+      bodyMaterial.dispose();
       for (const { batch } of batches) {
         batch.geometry.dispose();
         batch.dispose();
@@ -157,7 +195,7 @@ function batchFallbacks(root, cars) {
   };
 }
 
-export function createRoadTrafficGraph(roadGraph, { street, count = 6, onEvent } = {}) {
+export function createRoadTrafficGraph(roadGraph, { street, count = 6, onEvent, batch = !street } = {}) {
   const root = new Group();
   root.name = 'Generated town traffic';
   root.userData.ciwNavigationExcluded = true;
@@ -170,22 +208,37 @@ export function createRoadTrafficGraph(roadGraph, { street, count = 6, onEvent }
     model.group.rotation.order = 'YXZ';
     return { index, model, home: lane, steps: 0, traveled: 0, speed: 0 };
   });
-  const visuals = street ? null : batchFallbacks(root, cars);
-  if (street) root.add(...cars.map(car => car.model.group));
+  const visuals = batch ? batchFleet(root, cars) : null;
+  if (!visuals) root.add(...cars.map(car => car.model.group));
   const reservations = new Map();
+  let playerJunction = null;
+  const junctions = roadGraph.nodes.filter(node => node.neighbors.length >= 3);
+  function permitPlayer(point, yaw) {
+    const junction = junctions.find(node => Math.max(Math.abs(point.x - node.x), Math.abs(point.z - node.z)) < 6.6);
+    if (!junction) {
+      playerJunction = null;
+      return true;
+    }
+    if (playerJunction === junction.id) return true;
+    const axis = Math.abs(Math.sin(yaw)) > Math.abs(Math.cos(yaw)) ? 'east_west' : 'north_south';
+    if (reservations.has(junction.id) || roadSignalPhase(junction, clock) !== axis) return false;
+    playerJunction = junction.id;
+    return true;
+  }
   let clock = 0;
   let disposed = false;
 
   function reset() {
     if (disposed) return;
     clock = 0;
+    playerJunction = null;
     reservations.clear();
     for (const car of cars) {
       Object.assign(car, {
         lane: car.home, progress: car.home.distance * .48, turn: null,
         steps: 0, traveled: 0, speed: 2.6, pitch: 0, dive: 0, jamTime: 0,
         jam: false, reason: null, lastBrake: -Infinity, lastHorn: -Infinity,
-        lastStop: null,
+        lastStop: null, hornUntil: 0, hornsHeard: 0,
       });
       car.model.group.rotation.x = 0;
       car.model.tailMat.emissiveIntensity = .28;
@@ -233,7 +286,7 @@ export function createRoadTrafficGraph(roadGraph, { street, count = 6, onEvent }
       }
       if (car.lane.distance - car.progress < 6) {
         const phase = roadSignalPhase(car.lane.end, clock);
-        const owner = reservations.get(car.lane.end.id);
+        const owner = reservations.get(car.lane.end.id) || playerJunction === car.lane.end.id;
         const next = nextLane(car);
         const outgoingBlocked = cars.some(other => other !== car && !other.turn && other.lane === next && other.progress < CAR_LENGTH + .65);
         if (!next || owner || outgoingBlocked || (phase !== 'uncontrolled' && phase !== car.lane.axis)) {
@@ -252,7 +305,7 @@ export function createRoadTrafficGraph(roadGraph, { street, count = 6, onEvent }
   function advance(car, dt, player, pedestrians) {
     const { gap, reason } = gapAhead(car, player, pedestrians);
     const previous = car.speed;
-    const pace = car.turn ? 3.2 : MAX_SPEED;
+    const pace = clock < car.hornUntil ? 1.2 : car.turn ? 3.2 : MAX_SPEED;
     // A short gap limits both following speed and the maximum swept distance.
     const target = Math.max(0, Math.min(pace, Math.sqrt(2 * 6 * Math.max(0, gap - .36))));
     const braking = target < previous;
@@ -319,6 +372,15 @@ export function createRoadTrafficGraph(roadGraph, { street, count = 6, onEvent }
       visuals?.update();
     },
     reset,
+    permitPlayer,
+    hearHorn(point) {
+      for (const car of cars) {
+        const p = car.model.group.position;
+        if (Math.hypot(point.x - p.x, point.z - p.z) > 24) continue;
+        car.hornUntil = clock + 1.6;
+        car.hornsHeard++;
+      }
+    },
     isBlocked(x, z, radius = .35) {
       return !disposed && cars.some(car => {
         const p = car.model.group.position;
@@ -336,7 +398,7 @@ export function createRoadTrafficGraph(roadGraph, { street, count = 6, onEvent }
         cars: cars.map(car => ({
           x: car.model.group.position.x, z: car.model.group.position.z,
           speed: car.speed, yaw: car.yaw, pitch: car.pitch, jam: car.jam, reason: car.reason,
-          lastStop: car.lastStop, from: car.lane.start.id, to: car.lane.end.id,
+          lastStop: car.lastStop, hornsHeard: car.hornsHeard, from: car.lane.start.id, to: car.lane.end.id,
           crossings: car.steps, traveled: car.traveled, direction: Math.sign(car.lane.dz || car.lane.dx),
         })),
       };

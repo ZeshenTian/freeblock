@@ -21,7 +21,7 @@ const GRAVITY = -9.4;
 
 export function createCoffeeProps({ parent = null, floorAt = () => 0 } = {}) {
   const root = new Group();
-  root.name = 'Mercer coffee props';
+  root.name = 'FreeBlock coffee props';
   root.userData.ciwCharacterLayer = true;
   root.userData.ciwNavigationExcluded = true;
   root.userData.__ignoreStats = true;

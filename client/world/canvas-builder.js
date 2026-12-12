@@ -19,8 +19,7 @@ export function createCanvasBuilder({
   getTool,
   isBuild,
   apply,
-  upload,
-  notify,
+
 }) {
   const ray = new Raycaster(),
     pointer = new Vector2(),
@@ -66,6 +65,7 @@ export function createCanvasBuilder({
       (s) => x >= s.bounds.minX && x <= s.bounds.maxX && z >= s.bounds.minZ && z <= s.bounds.maxZ,
     );
     const tool = getTool();
+    if (tool === 'view') return;
     hovered = { tile, slot, x, y, z };
     if (dragging) {
       if (!slot) return;
@@ -135,6 +135,10 @@ export function createCanvasBuilder({
           type: cycle[(cycle.indexOf(type) + 1) % cycle.length],
         },
       ]);
+    } else if (tool === 'delete') {
+      remove(nearest());
+    } else if (tool === 'zone') {
+      apply([{ op:'add_zone', zone:{ x,z,radius:2.4,label:'警戒区 / Alarm zone',actions:[{type:'trigger_alarm'}] } }]);
     } else if (tool === 'npc_spawn') {
       apply([{ op: 'spawn_npc', npc: { x, y, z } }]);
     } else {
@@ -156,20 +160,6 @@ export function createCanvasBuilder({
       e.preventDefault();
       remove(nearest() ?? selected);
     }
-  });
-  listen(canvas, 'dragover', (e) => {
-    e.preventDefault();
-    pick(e, true);
-  });
-  listen(canvas, 'dragleave', clear);
-  listen(canvas, 'drop', (e) => {
-    e.preventDefault();
-    pick(e, true);
-    const slot = hovered?.slot;
-    clear();
-    if (!isBuild()) return;
-    if (slot) upload(e.dataTransfer.files[0], slot.id);
-    else notify();
   });
   clear();
   return {
