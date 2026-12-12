@@ -118,3 +118,30 @@ test('a guide visits the pickup, resumes after a horn and returns to the tour', 
   assert.ok(tour.getState().visited.includes('12'));
   assert.equal(tour.getState().guiding, false);
 });
+
+test('a thin curb between open grid cells permits a validated detour but a wall does not', async () => {
+  const { Mesh, BoxGeometry } = await import('three');
+  const { createWalkGrid } = await import('../client/world/walk-grid.js');
+  const ground = new Mesh(new BoxGeometry(6, 0.1, 6));
+  const start = { x: -2.25, y: 0, z: 0.15 },
+    goal = { x: 2.25, y: 0, z: 0.15 };
+  for (const extent of [0.6, Infinity]) {
+    const grid = createWalkGrid(
+      [ground],
+      {
+        raycastGround: () => 0,
+        hasBodyClearance: ({ x, z }) => Math.abs(x) > 0.095 || Math.abs(z) > extent,
+      },
+      { walkBounds: { minX: -3, maxX: 3, minZ: -3, maxZ: 3 } },
+    );
+    assert.equal(grid.segmentIsClear(start, goal), false);
+    const { points } = grid.route(start, goal);
+    if (!Number.isFinite(extent)) assert.equal(points, null);
+    else {
+      assert.deepEqual(points?.at(-1), goal);
+      points.forEach((point, i) => assert.ok(grid.segmentIsClear(points[i - 1] ?? start, point)));
+    }
+  }
+  ground.geometry.dispose();
+  ground.material.dispose();
+});

@@ -212,7 +212,7 @@ export function createWalkGrid(ground, queries, { gridCellSize: size = .3, npcRa
   function distanceTo(a, b) {
     return layered && Number.isFinite(b.y) ? Math.hypot(horizontal(a, b), a.y - b.y) : horizontal(a, b);
   }
-  function route(start, goal, { maxVisited } = {}) {
+  function route(start, goal, { maxVisited, checkEdges = false } = {}) {
     if (walkBounds) {
       if (!inside(start.x, start.z)) return { points: null, blockedNear: start };
       const goalY = sample(goal.x, goal.z);
@@ -251,7 +251,12 @@ export function createWalkGrid(ground, queries, { gridCellSize: size = .3, npcRa
               end = farther;
             }
           }
-          if (end < i) return { points: null, blockedNear: from };
+          if (end < i) {
+            // A thin obstacle can lie between two walkable cells. Retry only failed
+            // shortcuts with swept edge checks so A* can choose a different corner.
+            if (!layered && !checkEdges) return route(start, goal, { maxVisited, checkEdges: true });
+            return { points: null, blockedNear: from };
+          }
           from = raw[end];
           points.push(from);
           i = end + 1;
@@ -267,6 +272,7 @@ export function createWalkGrid(ground, queries, { gridCellSize: size = .3, npcRa
           if (!pass(position.y)) continue;
           const cost = next.cost + distanceTo(next.position, position), index = indexOf({ x, z, position });
           if (cost >= (costs.get(index) ?? Infinity)) continue;
+          if (checkEdges && !layered && !segmentIsClear(next.position, position)) continue;
           if (layered) {
             const key = indexOf(next) + '/' + index;
             if (!links.has(key)) {
