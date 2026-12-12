@@ -29,7 +29,3 @@ All 10 architectural `.glb` modules and `street-slots.json` below are **100% ori
 | --- | ---: | --- |
 | `public/worlds/assets/mercer/npc/office.glb` | `3.30 MB` | MakeHuman System Assets & Hair (`CC0`), Margaret Toigo `toigo_male_suit_3` (`CC0`), Elvaerwyn `elvs_male_trouser` (`CC BY`), reyshapes `Briefcase` (`CC0`) |
 | `public/worlds/assets/mercer/npc/street-mocap.glb` | `1.20 MB` | Quaternius Universal Animation Library 1 & 2 (`CC0 1.0`), CMU Graphics Lab Motion Capture Database (embedded use permitted; funded by NSF EIA-0196217), Ian Mason 100STYLE (`CC BY 4.0`) |
-
-## Soul Studio typography
-
-`public/fonts/geist.woff2` · Geist Project Authors · [Geist](https://github.com/vercel/geist-font) · [SIL Open Font License 1.1](public/fonts/GEIST-LICENSE.txt).

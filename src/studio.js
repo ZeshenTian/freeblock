@@ -25,11 +25,7 @@ import { compileTown } from './studio-world.js';
 import { createStudioLighting } from './studio-lighting.js';
 import { createStudioSlotPicker } from './studio-slot-picker.js';
 
-import { createSoulPanel } from './soul-panel.js';
-
 const params = new URLSearchParams(location.search);
-const soulMode = params.get('soul') === '1';
-let soul;
 const canvas = document.querySelector('#viewport');
 const hud = document.createElement('main');
 hud.id = 'studio';
@@ -76,7 +72,7 @@ const sound = createSpatialSoundscape();
 let audioWanted = false;
 const state = {
   lang: params.get('lang') === 'zh' ? 'zh' : 'en',
-  view: !soulMode && params.get('view') === 'build' ? 'build' : 'play',
+  view: params.get('view') === 'build' ? 'build' : 'play',
   fold: false,
   roomsOpen: false, editOpen: false, tool: 'view',
   ghost: false,
@@ -302,7 +298,7 @@ function sync() {
   const play = state.view === 'play';
   const bp = blueprint;
   document.documentElement.lang = state.lang;
-  hud.hidden = Boolean(soul) || params.get('hud') === '0';
+  hud.hidden = params.get('hud') === '0';
   const editing = !play && state.editOpen && !state.fold && state.tool !== 'view';
   orbit.enabled = !play && !editing;
   if (!editing || loading) builder.clear();
@@ -1024,7 +1020,7 @@ addEventListener('blur', () => {
 
 addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('keydown', e => {
-  if (soulMode || !world || e.target.matches('input,textarea,select')) return;
+  if (!world || e.target.matches('input,textarea,select')) return;
   if ((e.ctrlKey || e.metaKey) && state.view === 'build' && !loading) {
     if (e.code === 'KeyZ') {
       e.preventDefault();
@@ -1151,7 +1147,7 @@ renderer.setAnimationLoop(time => {
     return;
   }
   if (!world) return;
-  const play = !soulMode && state.view === 'play';
+  const play = state.view === 'play';
   const car = world.vehicle;
   if (!play) stepCameraTween(dt);
   car.tick(dt, {
@@ -1180,7 +1176,6 @@ renderer.setAnimationLoop(time => {
     refreshContext();
     hudClock = world.ambient.playing ? .04 : .2;
   }
-  soul?.update(world.ambient.citizenState()[0], dt);
   lighting.step(dt, camera);
   if (play) {
     radar.render(dt,{position,yaw,target:world.ambient.storyTarget,traffic:[...world.traffic.stats().cars,{position:car.position}],npcs:world.ambient.citizenState(),lang:state.lang});
@@ -1286,7 +1281,7 @@ await generate(
       baseLayout: params.get('baseLayout') || 'generated',
       seed: Number(params.get('seed') || 42),
       theme: params.get('theme') || DEFAULT_TOWN_THEME,
-      scale: soulMode ? 'town_3x3' : params.get('scale') || 'crossroads',
+      scale: params.get('scale') || 'crossroads',
       timeOfDay: WORLD_TIMES.includes(initialTimeParam) ? initialTimeParam : undefined,
       weather: initialWeatherKind,
       weatherPreset: initialWeatherPreset,
@@ -1295,11 +1290,5 @@ await generate(
 );
 if (catalog.warnings.length) notify(catalog.warnings.join(' · '));
 
-if (soulMode) {
-  canvas.style.pointerEvents = 'none';
-  soul = createSoulPanel(world, camera, state.lang, lang => { state.lang = lang; });
-  sync();
-} else {
-  controller.subscribe(receipt => { if (receipt.source === 'live') launch(() => renderReceipt(receipt)); });
-  disconnectLive = await connectStudioLive(controller, notify).catch(error => { notify(error.message); });
-}
+controller.subscribe(receipt => { if (receipt.source === 'live') launch(() => renderReceipt(receipt)); });
+disconnectLive = await connectStudioLive(controller, notify).catch(error => { notify(error.message); });

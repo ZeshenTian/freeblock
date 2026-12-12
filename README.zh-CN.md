@@ -1,7 +1,7 @@
 <div align="center">
 
-<a href="https://zeshentian.github.io/freeblock/?mode=studio&soul=1&lang=zh">
-  <img src="docs/media/day11-soul.jpg" alt="角色灵魂工作台" width="100%" />
+<a href="https://zeshentian.github.io/world-studio/?lang=zh">
+  <img src="docs/media/day10-cover.jpg" alt="World Studio · 纽约、涩谷、滨海、唐人街四城实机" width="100%" />
 </a>
 
 # FreeBlock
@@ -12,7 +12,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Three.js WebGPU](https://img.shields.io/badge/Three.js-WebGPU%20%2F%20WebGL2-black.svg)](#快速运行)
-[![当前进度](https://img.shields.io/badge/Release-Day%2011%20%C2%B7%20v0.4.1--soul--studio-brightgreen.svg)](#最新更新)
+[![当前进度](https://img.shields.io/badge/Release-Day%2010%20%C2%B7%20v0.4.0--world--studio-brightgreen.svg)](#最新更新)
 [![在线试玩 World Studio](https://img.shields.io/badge/%E2%9C%A8%20%E5%9C%A8%E7%BA%BF%E8%AF%95%E7%8E%A9%20World%20Studio-GitHub%20Pages-0071e3.svg)](https://zeshentian.github.io/world-studio/?lang=zh)
 [![观看 20 秒预告片](https://img.shields.io/badge/%E2%96%B6%20%E8%A7%82%E7%9C%8B%2020%E7%A7%92%E9%A2%84%E5%91%8A%E7%89%87-MP4-ff2e63.svg)](https://github.com/ZeshenTian/freeblock/releases/download/v0.1/freeblock-teaser-zh.mp4)
 
@@ -21,8 +21,6 @@
 ---
 
 ## 快速运行
-
-**Day 11 · [打开角色灵魂工作台](https://zeshentian.github.io/freeblock/?mode=studio&soul=1&lang=zh)**
 
 [玩四城九店的新联动](https://zeshentian.github.io/freeblock/?mode=studio&lang=zh&view=play&scale=town_3x3&seed=42&theme=tokyo_shibuya_rain) · 进洗衣房按 F，拿币后跟着雷达金圈去街机厅。三次闪灯按中两次就能获胜。也可以去古董店找唱片，带到酒吧打开点唱机。[制作与复测](RUNBOOK.md)
 
@@ -129,10 +127,6 @@ npm run dev
 
 ## 最新更新
 
-### Day 11 · 角色灵魂工作台 (v0.4.1)
-
-同一个市民，改三个数，就能看到他进咖啡馆找座、去街机厅点亮机台，或钻进拉面店坐下。角色卡可以导出为 JSON，发给朋友就能复现这组偏好。 [打开角色灵魂工作台](https://zeshentian.github.io/freeblock/?mode=studio&soul=1&lang=zh) · [Day 11](docs/drops/day-11.zh-CN.md)
-
 ### Day 10（`v0.4.0` · 第一章收官）— World Studio 1.0、画布编辑、热同步与自主市民
 
 对应分支：[`day10`](https://github.com/ZeshenTian/freeblock/tree/day10)（已合入 `main` 并上线 [World Studio 独立版](https://zeshentian.github.io/world-studio/?lang=zh) / [FreeBlock Pages](https://zeshentian.github.io/freeblock/?mode=studio&lang=zh)）· 详情：[Day 10](docs/drops/day-10.zh-CN.md) · 编辑与接口指南：[`docs/VIBE-WORLD-STUDIO.md`](docs/VIBE-WORLD-STUDIO.md) · 独立开源仓：[`ZeshenTian/world-studio`](https://github.com/ZeshenTian/world-studio)
@@ -194,7 +188,7 @@ npm run dev
 
 | 天数 | 状态 | 当日开源内容 | 更新详情 | 分支 |
 | --- | --- | --- | --- | --- |
-| **Day 11** | ✅ 已开源 | 角色灵魂工作台 · v0.4.1 | [Day 11](docs/drops/day-11.zh-CN.md) | [`day11`](https://github.com/ZeshenTian/freeblock/tree/day11) |
+| **Day 11** | 🔜 即将开源 | 角色灵魂工作台：可迁移角色卡、性格特质与自主使用场景物件 | — | — |
 | **Day 12** | 🔜 即将开源 | 模块化 3D 外貌工作台（体型五官滑条、模块化穿搭与染色） | — | — |
 | **Day 13** | 🔜 即将开源 | 完整 Character Studio（`v0.5`）：外貌 + 灵魂 + 趣味预设与随机生成 | — | — |
 | **Day 14** | 🔜 即将开源 | 街区内实时 3D 换装特写镜头与街头变装体验 | — | — |

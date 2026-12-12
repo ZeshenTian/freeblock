@@ -5978,9 +5978,6 @@ async function main() {
     const studioLink = document.querySelector('.studio-link');
     studioLink.textContent = currentLang === 'zh' ? '造城工作台' : 'World Studio';
     studioLink.href = '?mode=studio&lang=' + currentLang;
-    const soulLink = document.querySelector('#soul-link');
-    soulLink.textContent = currentLang === 'zh' ? '角色灵魂工作台' : 'Soul Studio';
-    soulLink.href = '?mode=studio&soul=1&lang=' + currentLang;
     const dict = I18N[currentLang];
     const subtitleEl = document.getElementById('subtitle-text');
     if (subtitleEl) {
