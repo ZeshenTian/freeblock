@@ -230,7 +230,8 @@ function download(personal) {
   if (!draft.card.data.name.trim()) { showTab('persona'); notice({label:'nameRequired'}); return; }
   try {
     const data = personal ? backup(draft.card,history) : publicCard(draft.card);
-    const file = new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+    const file = new Blob([JSON.stringify(data)],{type:'application/json'});
+    if (file.size > 1048576) return notice({label:'tooLarge'});
     const link = document.createElement('a');
     link.href = URL.createObjectURL(file);
     link.download = draft.card.data.name + (personal ? '.private.json' : '.json');
@@ -336,7 +337,9 @@ $('save-character').onclick = () => {
 translateExamples();
 localize();
 stage = createStage($('stage'), catalog);
-choose(residents.find(entry => entry.key === read('active')) || residents[0]);
+const returnKey = sessionStorage.getItem('freeblock.return-soul');
+sessionStorage.removeItem('freeblock.return-soul');
+choose(residents.find(entry => entry.key === (returnKey || read('active'))) || residents[0]);
 if (document.querySelector('meta[name="freeblock-live-api"]')) {
   api(endpoint).then(config => {
     if (config.available) provider = config.provider || tr('online');

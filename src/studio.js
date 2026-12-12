@@ -295,7 +295,8 @@ const builder = createCanvasBuilder({canvas, camera, scene, getWorld: () => worl
   apply: ops => launch(() => applyWorldPatch(ops)),
 });
 
-const visit = createVisit(renderer,params,hud,()=>world,position,notify,tr);
+const visit = createVisit(renderer,params,hud,()=>world,position,notify,tr,
+  () => controller?.getState().canUndo ? new URL(controller.toShareUrl()).hash : '');
 
 function sync() {
   const play = state.view === 'play';

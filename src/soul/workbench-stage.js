@@ -1,6 +1,6 @@
 import {
-  Color, DirectionalLight, HemisphereLight, MathUtils, Matrix3,
-  Matrix4, PerspectiveCamera, Quaternion, Scene, Vector3, WebGLRenderer,
+  Color, DirectionalLight, HemisphereLight, MathUtils,
+  PerspectiveCamera, Quaternion, Scene, Vector3, WebGLRenderer,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { disposeModelAssets } from './dispose-model-assets.js';
@@ -19,7 +19,6 @@ function relaxArms(model) {
   model.updateMatrixWorld(true);
   const start = new Vector3(), end = new Vector3(), aim = new Vector3();
   const parent = new Quaternion(), difference = new Quaternion(), world = new Quaternion();
-  let carryCup = () => {};
   function direct(bone, child, x, z) {
     if (!bone?.parent || !child) return;
     bone.getWorldPosition(start);
@@ -36,54 +35,9 @@ function relaxArms(model) {
     const lower = model.getObjectByName(side + 'LowerArm');
     const hand = model.getObjectByName(side + 'Hand');
     const direction = side === 'left' ? 1 : -1;
-    const sourceWrist = side === 'left' && hand?.getWorldQuaternion(new Quaternion());
     direct(upper, lower, direction * .24, -.06);
     direct(lower, hand, direction * .04, .19);
-    if (sourceWrist && lower && hand.parent) {
-      const relaxedElbow = lower.quaternion.clone(), relaxedWrist = hand.quaternion.clone();
-      // The cup follows the left hand's authored orientation.
-      direct(lower, hand, direction * .10, .82);
-      hand.parent.getWorldQuaternion(parent).invert();
-      hand.quaternion.copy(parent.multiply(sourceWrist));
-      const carryElbow = lower.quaternion.clone(), carryWrist = hand.quaternion.clone();
-      carryCup = holding => {
-        lower.quaternion.copy(holding ? carryElbow : relaxedElbow);
-        hand.quaternion.copy(holding ? carryWrist : relaxedWrist);
-      };
-      carryCup(false);
-    }
   }
-  return carryCup;
-}
-
-function fitCup(entry, part, height) {
-  if (!part?.meshes.length || entry.fittedCups.has(part)) return;
-  const hand = entry.root.getObjectByName('leftHand');
-  const thumb = entry.root.getObjectByName('leftThumbDistal');
-  const index = entry.root.getObjectByName('leftIndexIntermediate');
-  if (!hand || !thumb || !index) return;
-  const thumbPosition = thumb.getWorldPosition(new Vector3());
-  const indexPosition = index.getWorldPosition(new Vector3());
-  const grip = thumbPosition.clone().lerp(indexPosition, .48);
-  const towardsFingers = grip.clone().sub(hand.getWorldPosition(new Vector3())).normalize();
-  const acrossGrip = thumbPosition.clone().sub(indexPosition).normalize();
-  const scale = height / entry.baseHeight;
-  const center = new Box3();
-  for (const mesh of part.meshes) center.expandByObject(mesh, true);
-  const offset = grip.addScaledVector(towardsFingers, .038 * scale).addScaledVector(acrossGrip, .023 * scale);
-  offset.y -= .044 * scale;
-  offset.sub(center.getCenter(new Vector3()));
-  // The detached cup uses the hand as its rigid skin joint.
-  const transform = new Matrix4(), direction = new Matrix3();
-  for (const mesh of part.meshes) {
-    const handIndex = mesh.skeleton.bones.indexOf(hand);
-    if (handIndex === -1) continue;
-    transform.copy(mesh.matrixWorld).multiply(mesh.bindMatrixInverse).multiply(hand.matrixWorld)
-      .multiply(mesh.skeleton.boneInverses[handIndex]).multiply(mesh.bindMatrix);
-    const fitted = offset.clone().applyMatrix3(direction.setFromMatrix4(transform).invert());
-    mesh.geometry.translate(fitted.x, fitted.y, fitted.z);
-  }
-  entry.fittedCups.add(part);
 }
 
 export function keepApronCuffSkin(entry) {
@@ -239,11 +193,7 @@ export function createStage(container, catalog, { onBusy = () => {}, onError = (
 
   function applyFoundryLook(entry, body) {
     const { appearance = {}, height } = body;
-    const accessory = entry.assembler.parts.get('leftHand');
-    const cup = accessory?.item.id === 'coffee-cup' ? accessory : null;
-    entry.carryCup(Boolean(cup));
     applyCustomization(entry.gltf, foundryValues(appearance, height), entry.baseHeight);
-    fitCup(entry, cup, height);
     keepApronCuffSkin(entry);
     fitFoundryLayers(entry.assembler);
     applyFoundrySurface(entry.assembler, appearance, entry.baseHeight);
@@ -252,7 +202,7 @@ export function createStage(container, catalog, { onBusy = () => {}, onError = (
   function createFoundryView(gltf, body) {
     const root = gltf.scene;
     applyCharacterMaterials(root, { msaa });
-    const carryCup = relaxArms(root);
+    relaxArms(root);
     const assembler = new ModularAssembler(gltf, catalog, body.gender, loader, { msaa });
     const expression = new ExpressionDriver(gltf);
     const chest = root.getObjectByName('chest');
@@ -260,7 +210,7 @@ export function createStage(container, catalog, { onBusy = () => {}, onError = (
     const breathOffset = new Quaternion(), chestAxis = new Vector3(1, 0, 0);
     let elapsed = 0;
     return {
-      root, assembler, gltf, carryCup, baseHeight: catalog.bodies[body.gender].height, fittedCups: new WeakSet(),
+      root, assembler, gltf, baseHeight: catalog.bodies[body.gender].height,
       tick(dt) {
         elapsed += dt;
         expression.clearOffsets();

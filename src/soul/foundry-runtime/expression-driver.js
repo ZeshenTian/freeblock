@@ -1,5 +1,4 @@
 import {Euler, Quaternion, MathUtils} from 'three';
-import {isSpeechFrame} from './lipsync.js';
 
 const tracking={upperChest:.12,neck:.28,head:.52,leftEye:.28,rightEye:.28};
 const scratch=new Euler(0,0,0,'YXZ'), change=new Quaternion(), parentWorld=new Quaternion();
@@ -146,7 +145,7 @@ export class ExpressionDriver {
         weights.eyeLookDownRight = Math.max(weights.eyeLookDownRight || 0, eyeV);
       }
     }
-    const speech = isSpeechFrame(audio) || Object.entries(audio).some(([name,value]) => isMouth(name) && value > .001);
+    const speech = Object.entries(audio).some(([name,value]) => isMouth(name) && value > .001);
     this.speechMix = speech ? 1 : Math.max(0,this.speechMix-dt/.12);
     mouthWeights(weights,this.manual,audio,this.speechMix);
     for (const name of new Set([...this.active,...Object.keys(weights)])) {

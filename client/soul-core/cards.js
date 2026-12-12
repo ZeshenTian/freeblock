@@ -107,4 +107,3 @@ export function parseCharacterCard(value) {
   }
   return card;
 }
-

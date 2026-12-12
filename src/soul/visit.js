@@ -32,12 +32,13 @@ async function assemble(renderer, body) {
   } finally { loader.dispose(); }
 }
 
-export function createVisit(renderer,params,hud,getWorld,position,notify,tr) {
+export function createVisit(renderer,params,hud,getWorld,position,notify,tr,currentHash) {
   if (params.get('soul') !== 'town') return;
   const data = JSON.parse(sessionStorage.getItem('freeblock.visit') || 'null');
   function edit() {
+    if (data) sessionStorage.setItem('freeblock.return-soul',data.key);
     params.set('soul','1');
-    location.assign('?'+params+location.hash);
+    location.assign('?'+params+(currentHash() || location.hash));
   }
   if (!data) { edit(); return; }
   const body = Object.hasOwn(catalog.roster,data.id) ? catalog.roster[data.id] : catalog.roster.creator;
@@ -66,7 +67,10 @@ export function createVisit(renderer,params,hud,getWorld,position,notify,tr) {
     following = value;
     toggle.textContent = following ? tr('Walk','步行') : tr('Follow','跟拍');
   }
-  button('replay','Replay','重放',()=>location.reload());
+  button('replay','Replay','重放',()=>{
+    window.history.replaceState(null,'','?'+params+(currentHash() || location.hash));
+    location.reload();
+  });
   button('return-soul','Edit character','改人设',edit);
   hud.append(bar);
   const aim = new Vector3(), delta = new Vector3(), probe = new Vector3();
