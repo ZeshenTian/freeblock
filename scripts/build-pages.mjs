@@ -15,12 +15,13 @@ execFileSync(process.execPath, [path.join(root, 'scripts/build.mjs')], {
 await rm(outDir, { recursive: true, force: true });
 await mkdir(path.join(outDir, 'dist'), { recursive: true });
 
-for (const file of releaseFiles) {
+const characterFiles = ['character.html', 'character/studio.css', ...[0,1,2,3].map(i => 'character/'+i+'.webp')];
+for (const file of [...releaseFiles, ...characterFiles.map(name => 'public/' + name)]) {
   const target = path.join(outDir,file.slice('public/'.length));
   await mkdir(path.dirname(target),{recursive:true});
   await writeFile(target,await checkedFile(root,file));
 }
-for (const file of ['index.html','style.css','dist/app.js','dist/studio.js','dist/soul.js',
+for (const file of ['index.html','style.css','dist/app.js','dist/character.js','dist/studio.js','dist/soul.js',
   'dist/basis/basis_transcoder.js','dist/basis/basis_transcoder.wasm']) {
   await cp(path.join(root,file),path.join(outDir,file));
 }

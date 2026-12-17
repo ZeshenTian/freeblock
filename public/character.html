@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Character Studio · FreeBlock</title>
+    <link rel="stylesheet" href="./character/studio.css" />
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <header inert>
+      <h1>
+        <svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">
+          <path d="m16 1 13 7.5L16 16 3 8.5ZM2 11l12.5 7.2V31L2 23.7zm16 7.2L30 11v6.5l-12 7z" /></svg
+        >Character Studio
+      </h1>
+      <div class="history">
+        <button id="undo" title="撤销 (⌘Z)" aria-label="撤销" disabled>
+          <span class="icon-box" aria-hidden="true"
+            ><svg viewBox="0 0 24 24"><path d="M9 4 3 10l6 6M4 10h10a6 6 0 0 1 0 12" /></svg
+          ></span>
+        </button>
+        <button id="redo" title="重做 (⇧⌘Z)" aria-label="重做" disabled>
+          <span class="icon-box" aria-hidden="true"
+            ><svg viewBox="0 0 24 24"><path d="m15 4 6 6-6 6m5-6H10a6 6 0 0 0 0 12" /></svg
+          ></span>
+        </button>
+      </div>
+      <button id="load">导入<span>角色卡</span></button
+      ><input type="file" id="file" accept=".json,application/json" hidden />
+      <button id="save">导出<span>角色卡</span></button>
+    </header>
+    <main>
+      <aside id="cast">
+        <h2>基础角色</h2>
+        <nav id="presets" aria-label="基础角色"></nav>
+        <div class="setup">
+          <label
+            >灯光<select id="light">
+              <option>柔光棚</option>
+              <option>暖阳</option>
+              <option>冷调轮廓</option>
+            </select></label
+          >
+          <label
+            >姿态<select id="pose">
+              <option>放松</option>
+              <option>跨步</option>
+              <option>展开双臂</option>
+              <option>回眸</option>
+            </select></label
+          >
+        </div>
+      </aside>
+      <section id="stage" aria-label="三维角色预览">
+        <canvas aria-label="拖动旋转，滚轮或双指缩放，方向键旋转，加减键缩放" tabindex="0"></canvas>
+        <div id="view">
+          <button data-zoom="0">面部</button><button data-zoom="3">眼部</button><button data-zoom="1">半身</button
+          ><button data-zoom="2">全身</button>
+        </div>
+        <div id="tools">
+          <button id="compare" title="按住对比初始比例与配色，保留当前衣物">按住对比</button
+          ><button id="shot" title="保存高清 PNG" aria-label="保存高清 PNG">
+            <span class="icon-box" aria-hidden="true"
+              ><svg viewBox="0 0 24 24">
+                <path d="M3 7h4l2-3h6l2 3h4v13H3Z" />
+                <circle cx="12" cy="13" r="4" /></svg
+            ></span>
+          </button>
+        </div>
+        <output id="status" aria-live="polite">正在装配角色…</output>
+        <div id="views">
+          <button data-angle="0">正面</button><button data-angle="45">45°</button><button data-angle="90">侧面</button
+          ><button data-angle="180">背面</button>
+        </div>
+      </section>
+      <aside id="editor">
+        <label class="identity"
+          >姓名<input disabled id="name" maxlength="80" autocomplete="off" spellcheck="false"
+        /></label>
+        <nav id="tabs" aria-label="调整部位"></nav>
+        <div id="panel"></div>
+      </aside>
+    </main>
+    <script type="module" src="./dist/character.js"></script>
+  </body>
+</html>

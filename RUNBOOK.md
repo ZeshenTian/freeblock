@@ -34,3 +34,18 @@ node tools/shop-craft/check-shop-style.mjs
 `npm ci && npm run dev` 后打开终端地址加 `?mode=studio&soul=1&lang=zh`。本机 Ollama 已安装模型时，用 `FREEBLOCK_SOUL_MODEL=ollama OLLAMA_MODEL=qwen2.5:0.5b npm run dev`。也支持显式注入 OPENCODE_API_KEY 的 Go 套餐，二者并存时默认 Go。发送会提交预览所列记忆和对话到所选提供商。仅回环开发服提供试聊，静态站和未配置环境不生成回复。
 
 在空目录名下运行 `node scripts/export-soul-studio.mjs --out artifacts/day11/demo`，再带同一路径加 `--check`。进入该目录执行 `npm ci && npm test && npm run dev`。重做实验时先固定种子和玩家距离，再看物件是否实际变化。合批后源 model 会隐藏，判断物件移除时需同时看渲染替身与节点状态。回归见 scripts/test-soul-life.mjs。
+
+## Character Studio
+
+Run `npm ci && npm run dev` and follow the Character Studio link on the street or open `/character.html`. Run `node scripts/qa-character-review.mjs` with Chrome and Playwright available (set `FREEBLOCK_PLAYWRIGHT` to the module path and `CHARACTER_PORT` if the port differs from 4173). Check `artifacts/character-review/` for images and the restored card.
+
+To prepare a clean standalone tree, choose a fresh folder under `artifacts/standalone/` and run from the repository root.
+
+```sh
+node scripts/export-character-studio.mjs --out artifacts/standalone/preview
+cd artifacts/standalone/preview
+npm ci && npm test && npm run build
+npm run dev
+```
+
+The export follows the editor import graph and checks model hashes against the shared manifest. Review the diff against the standalone repository before updating it. The export never overwrites an existing directory.

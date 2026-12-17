@@ -40,3 +40,7 @@ All 10 architectural `.glb` modules and `street-slots.json` below are **100% ori
 - Three.js r180 distributes [Basis Universal](https://github.com/BinomialLLC/basis_universal) by Binomial, copied unchanged at build time under [Apache 2.0](public/soul/BASIS-LICENSE.txt).
 
 The MIT adaptation also covers the JSON portions of SDK server/npc/characters (cards, portable, lorebook, context), character-core, template/personality/contracts, studio routes and model routing. Street behavior adapts character-autonomy, autonomy, ambient-life, street-reflex and seat/street gesture actions to FreeBlock navigation and interaction receipts. No private event packs, remote model URLs from cards, new motion packs or model weights are included.
+
+## Character Studio
+
+The editor reuses the audited Soul Studio models, studio environment and font. FreeBlock contributors provide the procedural hair, eyelashes, fitted training set, apron, pleated skirt and four rendered thumbnails under MIT. See the [standalone credits](https://github.com/ZeshenTian/character-studio/blob/main/ASSETS.md) for individual sources.

@@ -24,5 +24,5 @@ async function bundle(entry, filename) {
   await rename(tempFile, output);
 }
 await cp(path.join(root, 'node_modules/three/examples/jsm/libs/basis'), path.join(root, 'dist/basis'), {recursive:true});
-await Promise.all([bundle('main.js', 'app.js'), bundle('soul/studio.js', 'soul.js'), bundle('studio.js', 'studio.js')]);
+await Promise.all([bundle('main.js', 'app.js'), bundle('character/main.js', 'character.js'), bundle('soul/studio.js', 'soul.js'), bundle('studio.js', 'studio.js')]);
 console.log('[FreeBlock] Built play and studio entries');

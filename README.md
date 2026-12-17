@@ -1,10 +1,10 @@
 <div align="center">
 
-<a href="https://zeshentian.github.io/freeblock/?mode=studio&soul=1&lang=en"><img src="docs/media/day11-soul.jpg" alt="Soul Studio" width="100%" /></a>
+<a href="https://zeshentian.github.io/freeblock/character.html"><img src="docs/media/character-editor.jpg" alt="Character Studio" width="100%" /></a>
 
-**[Day 11 · Soul Studio](https://zeshentian.github.io/freeblock/?mode=studio&soul=1&lang=en)** · [v0.4.5](docs/drops/day-11.md)
+**[Day 16 · Character Studio](https://zeshentian.github.io/freeblock/character.html)** · [Standalone repository](https://github.com/ZeshenTian/character-studio)
 
-Wave to A-Yin, change curiosity alone and watch her choose again on the same street. Preview prompts online. Send through a locally configured service.
+Start with four presets. Sculpt a face, dye an outfit and write a personality and goal. Save a PNG portrait or export a V3 character card.
 
 # FreeBlock
 
@@ -14,7 +14,7 @@ Wave to A-Yin, change curiosity alone and watch her choose again on the same str
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Three.js WebGPU](https://img.shields.io/badge/Three.js-WebGPU%20%2F%20WebGL2-black.svg)](#quick-start)
-[![Current Drop](https://img.shields.io/badge/Release-Day%2011%20%C2%B7%20v0.4.5--soul--studio-brightgreen.svg)](#whats-new)
+[![Current Drop](https://img.shields.io/badge/Editor-Character%20Studio-brightgreen.svg)](#whats-new)
 [![Live World Studio](https://img.shields.io/badge/%E2%9C%A8%20Play%20World%20Studio-GitHub%20Pages-0071e3.svg)](https://zeshentian.github.io/world-studio/)
 [![Watch Teaser](https://img.shields.io/badge/%E2%96%B6%20Watch%2020s%20Teaser-MP4-ff2e63.svg)](https://github.com/ZeshenTian/freeblock/releases/download/v0.1/freeblock-teaser-en.mp4)
 
@@ -117,8 +117,8 @@ npm run dev
       <p align="center"><em><a href="https://zeshentian.github.io/freeblock/">M1 World &amp; Weather Workbench (Live Demo)</a> — Drag real-time rain-to-snow, vivid neon, daylight/full moon &amp; Lego street slots right in the browser.</em></p>
     </td>
     <td width="50%">
-      <img src="docs/media/character-studio.jpg" alt="FreeBlock Character Studio — Modular 3D outfits and Hair &amp; Wardrobe workbench" width="100%" />
-      <p align="center"><em>Character Studio (Coming in Chapter 2) — Real-time 3D body, face, hair, modular outfits, color dyes &amp; persona cards applied straight to the street.</em></p>
+      <a href="https://zeshentian.github.io/freeblock/character.html"><img src="docs/media/character-editor.jpg" alt="Character Studio" width="100%" /></a>
+      <p align="center"><em>Character Studio · WebGL 2 · PNG · Character Card V3</em></p>
     </td>
   </tr>
 </table>
@@ -128,6 +128,10 @@ npm run dev
 ---
 
 ## What's New
+
+### [Character Studio](https://zeshentian.github.io/freeblock/character.html)
+
+Open Character Studio in the street toolbar or run `npm ci && npm run dev` and visit `/character.html`. Edit locally in a WebGL 2 browser. Reopen the exported card in the editor. Street characters stay unchanged. [Standalone repository](https://github.com/ZeshenTian/character-studio) · [Source](src/character)
 
 ### Day 11 · [Soul Studio](docs/drops/day-11.md)
 
@@ -195,11 +199,8 @@ Every drop lands on its own branch (`day1`, `day2`, ...) with a dedicated page, 
 | Day | Status | What Drops | Details | Branch |
 | --- | --- | --- | --- | --- |
 | **Day 11** | ✅ | [Soul Studio](https://zeshentian.github.io/freeblock/?mode=studio&soul=1&lang=en) | [Day 11](docs/drops/day-11.md) | [day11](https://github.com/ZeshenTian/freeblock/tree/day11) |
-| **Day 12** | 🔜 Coming Soon | Modular 3D Appearance Workbench (body morphs, modular wardrobe & color dyes) | — | — |
-| **Day 13** | 🔜 Coming Soon | Full Character Studio (`v0.5`): Appearance + Soul + presets & randomizer | — | — |
-| **Day 14** | 🔜 Coming Soon | In-world real-time 3D dressing camera & live street makeover | — | — |
-| **Day 15** | 🔜 Coming Soon | 28-clip street locomotion & gesture library + layered blending & eye tracking | — | — |
-| **Day 16** | 🔜 Coming Soon | Streaming sentence voice, barge-in interrupt & 52-blendshape lip-sync | — | — |
+| **Day 12–15** | Local development | Art direction and town maps | — | — |
+| **Day 16** | ✅ | [Character Studio](https://zeshentian.github.io/freeblock/character.html) | [Day 16](docs/drops/day-16.md) | [day16](https://github.com/ZeshenTian/freeblock/tree/day16) |
 | **Day 17** | 🔜 Coming Soon | `<0.1s` street reflexes, anti-overlap 3D bubbles & full-body interaction demo | — | — |
 | **Day 18** | 🔜 Coming Soon | 5-tier community relationship graph & anti-OOC personality guard | — | — |
 | **Day 19** | 🔜 Coming Soon | Extensible social attributes & rules plugin contract *(flexible slot)* | — | — |

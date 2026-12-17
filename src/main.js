@@ -5977,6 +5977,7 @@ async function main() {
     document.documentElement.lang = currentLang;
     const studioLink = document.querySelector('.studio-link');
     studioLink.textContent = currentLang === 'zh' ? '造城工作台' : 'World Studio';
+    document.getElementById('character-link').textContent = currentLang === 'zh' ? '捏人工作台' : 'Character Studio';
     studioLink.href = '?mode=studio&lang=' + currentLang;
     const dict = I18N[currentLang];
     const subtitleEl = document.getElementById('subtitle-text');

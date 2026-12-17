@@ -1,8 +1,14 @@
+# Day 16 · Character Studio
+
+[在线捏人](https://zeshentian.github.io/freeblock/character.html) · [独立仓](https://github.com/ZeshenTian/character-studio) · [中文指南](https://github.com/ZeshenTian/character-studio/blob/main/README.zh-CN.md)
+
+主街顶部打开捏人工作台。支持四个预设、50 个滑杆、穿搭染色、手写角色设定、PNG 和 V3 JSON 往返。公开版不包含小镇地图、模型生成服务或自动替换主街角色。导入旧卡时请保留原件，导出仅保留工作台支持的字段。
+
 # Day 11 · 角色灵魂工作台 v0.4.5
 
 [试玩](https://zeshentian.github.io/freeblock/?mode=studio&soul=1&lang=zh) · [操作指南](drops/day-11.zh-CN.md) · [创建角色](../skills/soul-studio/SKILL.md)
 
-复用 Foundry 摄影棚与编辑面板。四位市民可独立保存，支持私备与分享。网页可检查最终上下文，本地服务可试聊。进街后可挥手、跟拍和重放。外貌编辑和独立仓发布留给后续阶段。
+复用 Foundry 摄影棚与编辑面板。四位市民可独立保存，支持私备与分享。网页可检查最终上下文，本地服务可试聊。进街后可挥手、跟拍和重放。
 
 # World Studio · 四城近景和跨店任务
 

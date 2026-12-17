@@ -28,8 +28,9 @@ const result = new Map();
 for (const file of files) {
   if (!(await lstat(path.join(root,file))).isFile()) throw Error(file);
   let data = await checkedFile(root,file);
-  if (file==='scripts/build.mjs') data = data.toString().replace("bundle('main.js', 'app.js'), ",'');
-  if (file==='scripts/build-pages.mjs') data = data.toString().replace("'dist/app.js',",'');
+  if (file==='scripts/build.mjs') data = data.toString().replace("bundle('main.js', 'app.js'), bundle('character/main.js', 'character.js'), ",'');
+  if (file==='scripts/build-pages.mjs') data = data.toString().replace("'dist/app.js','dist/character.js',",'')
+    .replace(/^const characterFiles = .*$/m,'const characterFiles = [];');
   if (file==='src/studio.js') data = data.toString().replace('?mode=play&lang=', '?mode=studio&soul=1&lang=');
   if (/^package(-lock)?\.json$/.test(file)) {
     const pkg = JSON.parse(data);

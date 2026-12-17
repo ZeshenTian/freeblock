@@ -1,10 +1,10 @@
 <div align="center">
 
-<a href="https://zeshentian.github.io/freeblock/?mode=studio&soul=1&lang=zh"><img src="docs/media/day11-soul.jpg" alt="角色灵魂工作台" width="100%" /></a>
+<a href="https://zeshentian.github.io/freeblock/character.html"><img src="docs/media/character-editor.jpg" alt="Character Studio · 捏人工作台" width="100%" /></a>
 
-**[Day 11 · 角色灵魂工作台](https://zeshentian.github.io/freeblock/?mode=studio&soul=1&lang=zh)** · [v0.4.5](docs/drops/day-11.zh-CN.md)
+**[Day 16 · Character Studio · 捏人工作台](https://zeshentian.github.io/freeblock/character.html)** · [独立开源仓](https://github.com/ZeshenTian/character-studio)
 
-给阿音挥手，再只改一项好奇心，看看她在同一个街角会做什么。网页可预览提示词，发送需要本机模型服务。
+从四位预设角色开始，调五官、换装染色，写下性格与目标。保存高清 PNG 或导出 V3 角色卡。
 
 # FreeBlock
 
@@ -14,7 +14,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Three.js WebGPU](https://img.shields.io/badge/Three.js-WebGPU%20%2F%20WebGL2-black.svg)](#快速运行)
-[![当前进度](https://img.shields.io/badge/Release-Day%2011%20%C2%B7%20v0.4.5--soul--studio-brightgreen.svg)](#最新更新)
+[![当前进度](https://img.shields.io/badge/Editor-Character%20Studio-brightgreen.svg)](#最新更新)
 [![在线试玩 World Studio](https://img.shields.io/badge/%E2%9C%A8%20%E5%9C%A8%E7%BA%BF%E8%AF%95%E7%8E%A9%20World%20Studio-GitHub%20Pages-0071e3.svg)](https://zeshentian.github.io/world-studio/?lang=zh)
 [![观看 20 秒预告片](https://img.shields.io/badge/%E2%96%B6%20%E8%A7%82%E7%9C%8B%2020%E7%A7%92%E9%A2%84%E5%91%8A%E7%89%87-MP4-ff2e63.svg)](https://github.com/ZeshenTian/freeblock/releases/download/v0.1/freeblock-teaser-zh.mp4)
 
@@ -117,8 +117,8 @@ npm run dev
       <p align="center"><em><a href="https://zeshentian.github.io/freeblock/">M1 街区光影与雨雪工作台（在线试玩）</a> — 浏览器内实时拖滑雨转雪、艳丽霓虹闪烁、阴晴满月与乐高槽位热插拔。</em></p>
     </td>
     <td width="50%">
-      <img src="docs/media/character-studio.jpg" alt="FreeBlock 角色工作台 — 多套 3D 穿搭与实时换装界面" width="100%" />
-      <p align="center"><em>角色工作台（第二章开源） — 实时调节形体五官、自由搭配发型穿搭与染色、配置性格与记忆卡片并直接应用到街区。</em></p>
+      <a href="https://zeshentian.github.io/freeblock/character.html"><img src="docs/media/character-editor.jpg" alt="Character Studio · 捏人工作台" width="100%" /></a>
+      <p align="center"><em>Character Studio · 捏人工作台 · WebGL 2 · PNG · Character Card V3</em></p>
     </td>
   </tr>
 </table>
@@ -128,6 +128,10 @@ npm run dev
 ---
 
 ## 最新更新
+
+### [Character Studio · 捏人工作台](https://zeshentian.github.io/freeblock/character.html)
+
+主街顶部点「捏人工作台」，或运行 `npm ci && npm run dev` 后打开 `/character.html`。在浏览器中编辑，草稿保存在本机。角色卡可重新导入，主街暂不自动换人。 [独立开源仓](https://github.com/ZeshenTian/character-studio) · [Source](src/character)
 
 ### Day 11 · [角色灵魂工作台](docs/drops/day-11.zh-CN.md)
 
@@ -195,11 +199,8 @@ npm run dev
 | 天数 | 状态 | 当日开源内容 | 更新详情 | 分支 |
 | --- | --- | --- | --- | --- |
 | **Day 11** | ✅ | [角色灵魂工作台](https://zeshentian.github.io/freeblock/?mode=studio&soul=1&lang=zh) | [Day 11](docs/drops/day-11.zh-CN.md) | [day11](https://github.com/ZeshenTian/freeblock/tree/day11) |
-| **Day 12** | 🔜 即将开源 | 模块化 3D 外貌工作台（体型五官滑条、模块化穿搭与染色） | — | — |
-| **Day 13** | 🔜 即将开源 | 完整 Character Studio（`v0.5`）：外貌 + 灵魂 + 趣味预设与随机生成 | — | — |
-| **Day 14** | 🔜 即将开源 | 街区内实时 3D 换装特写镜头与街头变装体验 | — | — |
-| **Day 15** | 🔜 即将开源 | 28 套街头行走/手势动作库、分层融合与视线追踪 | — | — |
-| **Day 16** | 🔜 即将开源 | 流式逐句语音、随时打断机制与 52 混合形状口型同步 | — | — |
+| **Day 12–15** | 本地开发 | 美术迭代与小镇地图 | — | — |
+| **Day 16** | ✅ | [Character Studio · 捏人工作台](https://zeshentian.github.io/freeblock/character.html) | [Day 16](docs/drops/day-16.zh-CN.md) | [day16](https://github.com/ZeshenTian/freeblock/tree/day16) |
 | **Day 17** | 🔜 即将开源 | `<0.1s` 街头条件反射、防重叠 3D 气泡与完整全身互动演示 | — | — |
 | **Day 18** | 🔜 即将开源 | 5 档社区关系图谱与防 OOC 人设守卫 | — | — |
 | **Day 19** | 🔜 即将开源 | 社会属性与规则插件契约 *（可扩展槽位）* | — | — |
