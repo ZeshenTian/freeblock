@@ -1,0 +1,66 @@
+.notebook {border:none;background:#fffefa;color:#181b19;border-radius:20px;padding:20px;width:min(600px,calc(100vw - 24px));max-height:calc(100dvh - 24px);box-shadow:0 4px 10px #37251824;font:14px/1.5 system-ui;box-sizing:border-box;overscroll-behavior:contain}
+.notebook::backdrop {background:#34281e54;backdrop-filter:blur(4px)}
+.notebook header,.notebook nav,.notebook form {display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0}
+.notebook header {justify-content:space-between;font-size:18px;margin-top:0}
+.notebook button,.notebook input,.notebook select {border:1px solid #dce0dc;border-radius:12px;background:#fff;color:inherit;padding:8px 12px;font:600 13px system-ui;cursor:pointer}
+.notebook input {flex:1;min-width:100px;accent-color:#2d6651;cursor:auto}
+.notebook button:is(:hover,[aria-pressed=true]),.notebook form button {background:#2d6651;color:white;border-color:#2d6651}
+.notebook small,.notebook span {color:#606660}
+.notebook .branches {display:grid;grid-template-columns:38% 1fr;gap:16px}
+.notebook .branches>div {max-height:50dvh;overflow:auto;padding-right:4px}
+.notebook .branches b,.notebook .branches strong {display:block;margin:8px 0}
+.notebook .branches button {margin:4px;padding:8px}
+.notebook .past {text-decoration:line-through;text-decoration-color:#c4a788}
+.notebook .kin {margin:8px 0}
+.notebook p {margin:8px 0;border-top:1px solid #dce0dc;padding-top:4px;font-size:14px}
+.notebook .chat {max-height:36dvh;overflow:auto;overflow-wrap:anywhere}
+.notebook .chat p {white-space:pre-wrap;background:#f4e9d5;width:fit-content;padding:8px 12px;border:0;border-radius:12px;max-width:80%}
+.notebook .chat .mine {margin-left:auto;background:#e4ebdb}
+@media(max-height:460px){.notebook {padding:12px 20px;font-size:13px}.notebook header {font-size:15px}.notebook .branches>div {max-height:42dvh}.notebook .chat {max-height:32dvh}}
+
+.notebook :focus-visible {outline:2px solid #2d6651;outline-offset:2px}
+.notebook .pair {display:flex;gap:4px;flex-wrap:wrap}
+.notebook summary {cursor:pointer;color:#606660;font-size:13px;padding:4px 0;width:fit-content}
+.notebook details[open] summary {color:#245342}
+.notebook .chat small {font-size:12px}
+.notebook .chat:empty {display:none}
+.notebook .chat:not(:empty) {margin:8px 0;padding:0 4px}
+.notebook .chat p:not(.mine) {background:transparent;padding:4px 0;margin:4px 0}
+.notebook .chat .mine {background:#e0eee5}
+.notebook .chat+nav button {border-color:transparent;background:#f2f3ef}
+.notebook .chat+nav button:hover {background:#e0eee5;color:#245342}
+.notebook button:disabled {opacity:.6;cursor:wait}
+.notebook input[type=text],.notebook form input {font-size:16px;font-weight:400}
+@media(max-height:460px) {
+  .notebook button,.notebook select,.notebook input {padding:4px 8px;min-height:32px}
+  .notebook header,.notebook nav,.notebook form {margin:4px 0}
+  .notebook .branches>div {max-height:calc(100dvh - 184px)}
+}
+@media(max-width:470px) {
+  .notebook {padding:12px}
+  .notebook .branches {grid-template-columns: minmax(0,2fr) minmax(0,3fr);gap:8px}
+  .notebook .branches button {max-width:100%;margin:4px 0;overflow-wrap:anywhere}
+  .notebook header {font-size:16px}
+  .notebook header button {flex:none}
+  .notebook input[type=range] {flex-basis:68%}
+}
+
+.notebook .branches>div,.notebook .kin {display:flex;flex-wrap:wrap;align-items:center;align-content:flex-start;gap:4px}
+.notebook .branches :is(b,strong,p,.kin) {flex-basis:100%;margin:4px 0}
+.notebook .branches button {margin:0}
+.notebook .branches>div>p {overflow-wrap:anywhere}
+.notebook .branches>div {scroll-padding:4px;padding:4px}
+.notebook .branches>div>button {font-weight:500}
+.notebook .branches button.past {color:#746958;background:transparent}
+.notebook .branches button[aria-pressed=true] {color:white;background:#2d6651}
+.notebook.conversation input {min-width:0}
+.notebook details[open] nav {margin-bottom:0}
+@media(max-height:460px) {
+  .notebook.conversation:has(details[open]) .chat {max-height:18dvh}
+  .notebook form input {padding:4px 8px}
+}
+@media(max-height:360px) {
+  .notebook.conversation {padding:8px 12px}
+  .notebook.conversation:has(details[open]) > :is(small,nav) {display:none}
+  .notebook.conversation:has(details[open]) .chat {max-height:20dvh}
+}

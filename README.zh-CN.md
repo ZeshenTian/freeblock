@@ -5,20 +5,28 @@
 
 [English](README.md) · [更新日志](CHANGELOG.md) · [20 秒实机预告片](https://github.com/ZeshenTian/freeblock/releases/download/v0.1/freeblock-teaser-zh.mp4)
 
-**FreeBlock v1.0** 是一个直接在浏览器中运行的**升级版开源 3D AI 小镇**——集成了可走进的 3D 街区与九家商铺、零 API Key 的确定性因果行为引擎、捏人与灵魂工作台，以及可快进 60 年的多代人生模拟器。
+## FreeBlock 2.0 · 浏览器 3D AI 小镇
 
-### 在线直达 — 零 API Key 即可试玩
+[在线试玩 2.0](https://zeshentian.github.io/freeblock/?lang=zh)
+
+点一个居民看她今天为什么出门。跟着阿达穿过 Mercer 主街，试试让面包店少招一个人，看看她会去哪里，又会遇见谁。
+
+在 Node.js 22.13+ 运行 `npm ci && npm run dev`，打开终端里的本机地址。默认英文，用 `?lang=zh` 切中文。构建后单独打开 `dist/ai-town.html` 即可离线玩。居民决策与对话默认使用本地规则，无需密钥。进度只保存在当前浏览器。[操作与存档说明](playground/ai-town/README.md)
+
+本地旧入口仍可用，Mercer 主街 `?mode=play`，世界编辑器 `?mode=studio`，灵魂工作台 `?mode=studio&soul=1`。下表为既有线上版本。
+
+### 旧版在线体验
 
 | 工作台 / 场景 | 在线入口 | 核心体验 |
 | --- | --- | --- |
-| **1. Mercer 3D 主街** | **[进入 Mercer 主街](https://zeshentian.github.io/freeblock/?lang=zh)** | 触发全街咖啡追逐、车流避让、自动寻路与实时街头小报 |
+| **1. Mercer 3D 主街** | **[进入 Mercer 主街](https://zeshentian.github.io/freeblock/?mode=play&lang=zh)** | 触发全街咖啡追逐、车流避让、自动寻路与实时街头小报 |
 | **2. World Studio 造城** | **[打开 World Studio](https://zeshentian.github.io/freeblock/?mode=studio&view=build&lang=zh)** | 切换纽约/涩谷/滨海/唐人街四城风格，摆放 9 家可进入商铺并即刻试玩 |
 | **3. Character Studio 捏人** | **[打开捏人工作台](https://zeshentian.github.io/freeblock/character.html)** | 50 个滑杆精调五官身材与服装配色，导出可复用的 PNG 与 JSON 角色卡 |
 | **4. Behavior Studio 行为因果** | **[打开行为工作台](https://zeshentian.github.io/freeblock/behavior.html?lang=zh)** | 调节 21 项经济/社交/个人参数，观察 6 位居民行为分叉并一键回溯因果链 |
 | **5. Multi-Generation 60 年模拟** | **[打开多代小镇模拟](https://zeshentian.github.io/freeblock/generations/?lang=zh)** | 快进 60 年+，经历求学、择业、开店、成家、立遗嘱与下一代接班传承 |
 | **+ Soul Studio 性格对照** | **[打开灵魂工作台](https://zeshentian.github.io/freeblock/?mode=studio&soul=1&lang=zh)** | 固定种子 42 做性格变量对照实验（本地开发服可接入 Ollama / 云端模型试聊） |
 
-[![暮色中，黄色轿车驶过 Mercer 主街](docs/media/street-dusk.jpg)](https://zeshentian.github.io/freeblock/?lang=zh)
+[![暮色中，黄色轿车驶过 Mercer 主街](docs/media/street-dusk.jpg)](https://zeshentian.github.io/freeblock/?mode=play&lang=zh)
 
 ---
 
@@ -61,9 +69,11 @@
 +-----------------------------------------------------------------------+
 | 2. 3D 渲染与物理层      Three.js (WebGPU/WebGL2)、Rapier3D、Meshopt   |
 +-----------------------------------------------------------------------+
-| 1. 开源便携资产层       MIT 街区商铺 GLB、CC0 角色与动作、JSON 蓝图   |
+| 1. 开源便携资产层       MIT 街区商铺 GLB、角色与动作¹、JSON 蓝图   |
 +-----------------------------------------------------------------------+
 ```
+
+¹ 第三方角色和动作素材包含 CC0、CC BY 及 CMU 素材。再分发前请核对[署名与使用条件](ASSETS.md)。
 
 **推荐二开方向：**
 - **替换或新增 3D 店铺**：将 Meshopt 压缩后的 `.glb` 放入 `public/worlds/assets/shops/` 并在 `public/worlds/room-catalog.json` 注册门洞与座位（详见[世界生成指南](docs/WORLD-GENERATOR.md)）。

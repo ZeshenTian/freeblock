@@ -49,3 +49,11 @@ The editor reuses the audited Soul Studio models, studio environment and font. F
 
 - **Behavior Studio** (`src/behavior/`, `src/lake/life/`, `public/behavior.html`, `public/behavior/style.css`): **100% original pure-code MIT modules** using procedural Three.js primitives and inline SVG portraits. Zero external binary assets are added to `public/`.
 - **Multi-Generation Town Simulator** (`examples/generations/`): **100% original pure-code MIT modules** using procedural SVG scenery and native ES modules with zero external runtime dependencies or binary assets.
+
+## AI Town observer (2.0)
+
+AI Town reuses the Mercer base street above and FreeBlock’s own shop interiors,
+animations and daily-life simulation. Parts of the ten character meshes in
+`playground/ai-town/scene/twinbridge.bin` derive from Google GNM Body v4.0
+under Apache 2.0. See [attribution, modifications and license](playground/ai-town/NOTICE.txt).
+The offline HTML includes the character notices and Three.js license.

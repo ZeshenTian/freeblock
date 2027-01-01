@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>FreeBlock · 3D AI Town</title>
+  <link rel="icon" href="data:,">
+  <style>
+    body { margin: 0; background: #eee7cf; color: #483326; font-family: system-ui, sans-serif }
+    #street, #controls { position: fixed; inset: 0; overflow: hidden }
+    #controls { pointer-events: none; z-index: 1 }
+    #failure { position: fixed; inset: 40% 8% auto; text-align: center; padding: 20px; background: #fffaf0; z-index: 2 }
+  </style>
+</head>
+<body>
+  <main id="street" aria-label="3D AI Town"></main>
+  <div id="controls"></div>
+  <p id="failure" role="alert" hidden>小镇加载失败，请检查浏览器是否支持 WebGL 2，然后刷新重试。</p>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

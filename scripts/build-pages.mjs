@@ -22,11 +22,19 @@ for (const file of [...releaseFiles, ...[...characterFiles, ...behaviorFiles].ma
   await mkdir(path.dirname(target),{recursive:true});
   await writeFile(target,await checkedFile(root,file));
 }
-for (const file of ['index.html','style.css','dist/app.js','dist/character.js','dist/studio.js','dist/soul.js','dist/behavior.js',
+for (const file of ['index.html','style.css','dist/ai-town.html','LICENSE','ASSETS.md','dist/app.js','dist/character.js','dist/studio.js','dist/soul.js','dist/behavior.js',
   'dist/basis/basis_transcoder.js','dist/basis/basis_transcoder.wasm']) {
   await cp(path.join(root,file),path.join(outDir,file));
 }
-await cp(path.join(root, 'examples/generations'), path.join(outDir, 'generations'), { recursive: true });
+await mkdir(path.join(outDir, 'generations'));
+for (const file of ['index.html','style.css','app.js','game.js','i18n.js','story.js','town.js']) {
+  await writeFile(path.join(outDir,'generations',file),await checkedFile(root,'examples/generations/'+file));
+}
+await mkdir(path.join(outDir,'playground/ai-town'),{recursive:true});
+await cp(path.join(root,'playground/ai-town/NOTICE.txt'),path.join(outDir,'playground/ai-town/NOTICE.txt'));
+for (const name of ['three','three-mesh-bvh']) {
+  await cp(path.join(root,'node_modules',name,'LICENSE'),path.join(outDir,name+'-LICENSE.txt'));
+}
 await writeFile(path.join(outDir, '.nojekyll'), '');
 
 console.log('[FreeBlock] Static GitHub Pages bundle ready at dist-pages/');

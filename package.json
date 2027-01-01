@@ -1,6 +1,6 @@
 {
   "name": "freeblock",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "FreeBlock — Next-gen open-source 3D AI Town in the browser: walk-in shops, zero-LLM causal behavior engine, character & soul studios, and multi-generation simulation.",
   "type": "module",
   "license": "MIT",

@@ -15,5 +15,5 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: node --test scripts/test-*.mjs
+      - run: node --test scripts/test-*.mjs playground/ai-town/*.test.mjs playground/ai-town/{sim,scene}/*.test.mjs
       - run: npm run build:pages

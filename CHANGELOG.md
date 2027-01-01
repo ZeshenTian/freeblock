@@ -2,6 +2,13 @@
 
 All notable milestones in **FreeBlock** are documented here.
 
+## [2.0.0] — 3D AI Town on Mercer Street
+
+- Follow residents into shops, make plans with them, and inspect the events behind their choices.
+- Change hiring rules and replay the day to compare jobs, earnings and encounters.
+- Play in English or Chinese online or from the standalone HTML. The default simulation runs locally with rule-based dialogue.
+- Open the previous Mercer demo with `?mode=play`. Studio remains available at `?mode=studio`.
+
 ## [1.0.0] — Next-Gen Open-Source 3D AI Town (Milestone Release)
 
 - **Behavior Studio (`/behavior.html`)**: Integrated the zero-LLM causal social simulator with 6 autonomous residents, 21 tunable day-one parameters, 8 behavior categories, counterfactual experiment presets (including Flower Bridge Invite & Bread Price Experiment), click-to-trace causal graphs, shareable URL/JSON recipes, and full English/Chinese (`?lang=en|zh`) UI.

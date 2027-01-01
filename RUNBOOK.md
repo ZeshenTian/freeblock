@@ -6,6 +6,10 @@
 - WASD 移动，鼠标转向，F 互动，H 鸣笛，Esc 回建造。先洗衣再去街机厅，或先让座钟报时再去酒吧。详见[制作指南](docs/VIBE-WORLD-STUDIO.md)。
 - 离线玩可先 `npm run build:pages`，将整个 dist-pages 目录复制到本机，运行 `python3 -m http.server 4173 --bind 127.0.0.1 --directory dist-pages`。保留本地服务即可断外网。网页书签需要站点可达，包内没有离线缓存安装器。
 
+## FreeBlock 2.0 · 默认入口与回归
+
+已安装依赖后运行 `node playground/ai-town/build.mjs --serve`，打开终端打印的本地网址。也可以直接打开生成的 `dist/ai-town.html`。浏览器自动恢复上次进度并暂停。原主街用 `?mode=play`。运行 `node --test playground/ai-town/*.test.mjs playground/ai-town/{sim,scene}/*.test.mjs && npm run build:pages`，再运行 `node playground/ai-town/verify.mjs && node playground/ai-town/verify-life.mjs`。测试和操作见[试玩说明](playground/ai-town/README.md)。
+
 ## 开发回归
 
 ```sh

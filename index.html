@@ -3,6 +3,13 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script>
+    // Preserve explicit workbench and legacy demo URLs, including subpath hosting.
+    const route = new URLSearchParams(location.search);
+    if (route.get('mode') === 'town' || (![...route.keys()].some(key => key !== 'lang') && !location.hash)) {
+      location.replace('./dist/ai-town.html' + location.search);
+    }
+  </script>
   <title>FreeBlock — Play Town &amp; 3D Street Workbench</title>
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="./style.css" />

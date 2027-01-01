@@ -25,4 +25,5 @@ async function bundle(entry, filename) {
 }
 await cp(path.join(root, 'node_modules/three/examples/jsm/libs/basis'), path.join(root, 'dist/basis'), {recursive:true});
 await Promise.all([bundle('main.js', 'app.js'), bundle('character/main.js', 'character.js'), bundle('soul/studio.js', 'soul.js'), bundle('studio.js', 'studio.js'), bundle('behavior/mini.js', 'behavior.js')]);
-console.log('[FreeBlock] Built play and studio entries');
+await import('../playground/ai-town/build.mjs');
+console.log('[FreeBlock] Built town, play and studio entries');

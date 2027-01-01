@@ -5,20 +5,28 @@
 
 [简体中文](README.zh-CN.md) · [Changelog](CHANGELOG.md) · [20-second teaser](https://github.com/ZeshenTian/freeblock/releases/download/v0.1/freeblock-teaser-en.mp4)
 
-**FreeBlock v1.0** is a next-gen open-source **3D AI Town** that runs directly in your browser—combining walk-in 3D shops, a zero-API-key deterministic causal behavior engine, character & soul studios, and a 60+ year multi-generation life simulator.
+## FreeBlock 2.0 · 3D AI Town
 
-### Play Online — Zero API Key Required
+[Play FreeBlock 2.0](https://zeshentian.github.io/freeblock/)
+
+Follow Ada across Mercer Street to the bakery. Give each shop one vacancy instead of two, then compare where she went, whom she met and how much she earned.
+
+With Node.js 22.13+, run `npm ci && npm run dev` and open the printed URL for English or add `?lang=zh` for Chinese. After building, open `dist/ai-town.html` directly for offline play. Resident decisions and dialogue use local rules by default. No API key is required. Saves stay in this browser. [Controls and simulation limits](playground/ai-town/README.md)
+
+Local workbenches remain accessible at `?mode=play` (Mercer), `?mode=studio` and `?mode=studio&soul=1`. The links below point to previously released experiences.
+
+### Existing online demos
 
 | Studio / Experience | Live Demo | What You Can Do |
 | --- | --- | --- |
-| **1. Mercer Street (3D District)** | **[Open Mercer Street](https://zeshentian.github.io/freeblock/?lang=en)** | Trigger a live coffee heist across a 3D street with vehicles, auto-nav, and an instant street tabloid |
+| **1. Mercer Street (3D District)** | **[Open Mercer Street](https://zeshentian.github.io/freeblock/?mode=play&lang=en)** | Trigger a live coffee heist across a 3D street with vehicles, auto-nav, and an instant street tabloid |
 | **2. World Studio (Town Builder)** | **[Open World Studio](https://zeshentian.github.io/freeblock/?mode=studio&view=build&lang=en)** | Switch 4 city themes, place 9 walk-in shops, edit props, and jump straight into first/third-person play |
 | **3. Character Studio (3D Sculptor)** | **[Open Character Studio](https://zeshentian.github.io/freeblock/character.html)** | Sculpt facial/body proportions with 50 sliders, dye outfits, and export reusable PNG/JSON character cards |
 | **4. Behavior Studio (Causal Engine)** | **[Open Behavior Studio](https://zeshentian.github.io/freeblock/behavior.html?lang=en)** | Tune 21 economic, social, and personal parameters; watch 6 residents adapt and inspect full causal chains |
 | **5. Multi-Generation Simulator** | **[Open 60-Year Sim](https://zeshentian.github.io/freeblock/generations/?lang=en)** | Fast-forward 60+ years through school, career, shops, family, inheritance, and multi-generation handoffs |
 | **+ Soul Studio (Personality A/B)** | **[Open Soul Studio](https://zeshentian.github.io/freeblock/?mode=studio&soul=1&lang=en)** | Replay the same town seed with modified personality traits (and optional local Ollama / LLM chat in dev) |
 
-[![A yellow car on Mercer Street at dusk](docs/media/street-dusk.jpg)](https://zeshentian.github.io/freeblock/?lang=en)
+[![A yellow car on Mercer Street at dusk](docs/media/street-dusk.jpg)](https://zeshentian.github.io/freeblock/?mode=play&lang=en)
 
 ---
 
@@ -61,9 +69,11 @@
 +-----------------------------------------------------------------------+
 | 2. 3D World & Physics   Three.js (WebGPU/WebGL2), Rapier3D, Meshopt   |
 +-----------------------------------------------------------------------+
-| 1. Portable Assets      MIT GLB Shops, CC0 Avatars/Mocap, JSON Cards  |
+| 1. Portable Assets      MIT GLB Shops, Avatars/Mocap¹, JSON Cards  |
 +-----------------------------------------------------------------------+
 ```
+
+¹ Third-party character and motion assets include CC0, CC BY and CMU material. See [asset credits and reuse terms](ASSETS.md) before redistributing them.
 
 **Where to hack or fork:**
 - **Swap or add 3D shops**: Drop a Meshopt-compressed `.glb` into `public/worlds/assets/shops/` and register its doorway/seats in `public/worlds/room-catalog.json` ([World Generator Guide](docs/WORLD-GENERATOR.md)).
