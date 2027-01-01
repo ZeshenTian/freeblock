@@ -26,6 +26,7 @@ for (const file of ['index.html','style.css','dist/app.js','dist/character.js','
   'dist/basis/basis_transcoder.js','dist/basis/basis_transcoder.wasm']) {
   await cp(path.join(root,file),path.join(outDir,file));
 }
+await cp(path.join(root, 'examples/generations'), path.join(outDir, 'generations'), { recursive: true });
 await writeFile(path.join(outDir, '.nojekyll'), '');
 
 console.log('[FreeBlock] Static GitHub Pages bundle ready at dist-pages/');

@@ -133,6 +133,15 @@ export function createStaticServer(baseRoot = root, { liveWorld = false } = {}) 
       if (await serveWithinBoundary(req, res, path.join(baseRoot, 'index.html'), baseRoot)) return;
     } else if (pathname === '/style.css') {
       if (await serveWithinBoundary(req, res, path.join(baseRoot, 'style.css'), baseRoot)) return;
+    } else if (pathname === '/generations') {
+      const search = new URL(req.url || '/', 'http://127.0.0.1').search;
+      res.writeHead(302, { Location: `/generations/${search}` });
+      res.end();
+      return;
+    } else if (pathname.startsWith('/generations/')) {
+      const genDir = path.join(baseRoot, 'examples/generations');
+      const rel = pathname === '/generations/' ? 'index.html' : pathname.slice('/generations/'.length);
+      if (await serveWithinBoundary(req, res, path.join(genDir, rel), genDir)) return;
     } else if (pathname.startsWith('/dist/')) {
       const rel = pathname.slice('/dist/'.length);
       if (await serveWithinBoundary(req, res, path.join(outDir, rel), outDir)) return;
