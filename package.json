@@ -1,7 +1,7 @@
 {
   "name": "freeblock",
-  "version": "0.4.5",
-  "description": "FreeBlock World Studio — bilingual town editing, nine walk-in shops and an autonomous citizen",
+  "version": "1.0.0",
+  "description": "FreeBlock — Next-gen open-source 3D AI Town in the browser: walk-in shops, zero-LLM causal behavior engine, character & soul studios, and multi-generation simulation.",
   "type": "module",
   "license": "MIT",
   "engines": {

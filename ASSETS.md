@@ -44,3 +44,8 @@ The MIT adaptation also covers the JSON portions of SDK server/npc/characters (c
 ## Character Studio
 
 The editor reuses the audited Soul Studio models, studio environment and font. FreeBlock contributors provide the procedural hair, eyelashes, fitted training set, apron, pleated skirt and four rendered thumbnails under MIT. See the [standalone credits](https://github.com/ZeshenTian/character-studio/blob/main/ASSETS.md) for individual sources.
+
+## Behavior Studio & Multi-Generation Simulator (`v1.0`)
+
+- **Behavior Studio** (`src/behavior/`, `src/lake/life/`, `public/behavior.html`, `public/behavior/style.css`): **100% original pure-code MIT modules** using procedural Three.js primitives and inline SVG portraits. Zero external binary assets are added to `public/`.
+- **Multi-Generation Town Simulator** (`examples/generations/`): **100% original pure-code MIT modules** using procedural SVG scenery and native ES modules with zero external runtime dependencies or binary assets.

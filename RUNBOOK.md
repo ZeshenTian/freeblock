@@ -49,3 +49,9 @@ npm run dev
 ```
 
 The export follows the editor import graph and checks model hashes against the shared manifest. Review the diff against the standalone repository before updating it. The export never overwrites an existing directory.
+
+## Behavior Studio & Multi-Generation Simulator (v1.0)
+
+- **Behavior Studio**: Run `npm run dev` and open `/behavior.html?lang=en` or `/behavior.html?lang=zh`. Pure procedural Three.js scene + deterministic zero-LLM causal engine (`src/lake/life/` + `src/behavior/`). Unit tests: `node --test scripts/test-behavior-studio.mjs`.
+- **Multi-Generation Simulator**: Open `/generations/?lang=en` or `/generations/?lang=zh` (served directly from `examples/generations/`, copied to `dist-pages/generations/` on `npm run build:pages`). Zero external dependencies. Unit tests: `node --test scripts/test-generations.mjs`.
+- **Full v1.0 acceptance**: `node --test scripts/test-*.mjs && npm run build:pages`.
